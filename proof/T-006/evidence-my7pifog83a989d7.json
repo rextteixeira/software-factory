@@ -1,0 +1,18 @@
+{
+  "by": "antigravity",
+  "session": "eeedf16291",
+  "fingerprint": "4780d06248b77835",
+  "at": "2026-12-28T20:05:19.639Z",
+  "covers": [
+    4
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const b = makeSandbox(); try { for (const e of [\"docs/**\",\"**/*.md\"]) { const r = b.newTicket({ touch: e, gates: \"no\" }); console.log(`EXIT=${r.status} | ${r.output.trim().replace(/\\n/g,\" \")}`); } } finally { b.close(); }'",
+  "expect": [
+    "EXIT=0 | Created T-001",
+    "EXIT=0 | Created T-002"
+  ],
+  "exit": 0,
+  "seconds": 3.6,
+  "output": "EXIT=0 | Created T-001 \"Greet people politely\" on branch factory/T-001. Next: node factory/cli.mjs brief T-001\nEXIT=0 | Created T-002 \"Greet people politely\" on branch factory/T-002. Next: node factory/cli.mjs brief T-002\n"
+}
