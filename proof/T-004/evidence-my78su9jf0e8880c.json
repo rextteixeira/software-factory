@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "b84343069a",
+  "fingerprint": "86c589b8d67fac9a",
+  "at": "2026-12-28T12:17:31.134Z",
+  "covers": [
+    3
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; for (const touch of [\"src/greet.mjs\", \"tickets/**\"]) { const b = makeSandbox(); try { b.newTicket({ kind: \"chore\", verify: \"\", touch, gates: \"yes\" }); const r = b.build(\"T-001\", { \"tickets/TEMPLATE.md\": \"Updated\\n\" }); console.log(touch, r.ok); console.log(r.output); } finally { b.close(); } }'",
+  "expect": [
+    "src/greet.mjs false",
+    "tickets/** false",
+    "[scope] tickets/TEMPLATE.md is not listed under touch."
+  ],
+  "exit": 0,
+  "seconds": 4.1,
+  "output": "src/greet.mjs false\nAttempt 1 of 3 failed:\n  x [scope] tickets/TEMPLATE.md is not listed under touch.\n      Undo that change, or ask the lead for a ticket that covers it.\n\ntickets/** false\nAttempt 1 of 3 failed:\n  x [scope] tickets/TEMPLATE.md is not listed under touch.\n      Undo that change, or ask the lead for a ticket that covers it.\n\n"
+}
