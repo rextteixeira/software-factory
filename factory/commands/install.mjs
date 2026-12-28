@@ -152,8 +152,8 @@ export function install({ args: [folder] }) {
     const why = plan.before ? "This project changed these factory files. Move the changes into the software-factory project first" : "These files already exist and are different. Move them first";
     throw new Stop(`${why}. Nothing was changed.\n${showLines(plan.blocked)}`);
   }
-  const { limits, night, agents } = readJson(inKit(CONFIG_FILE));
-  const config = { ...guessChecks(target), limits, night, agents };
+  const { lookInAfterMinutes, limits, night, agents } = readJson(inKit(CONFIG_FILE));
+  const config = { ...guessChecks(target), lookInAfterMinutes, limits, night, agents };
   const settings = mergeSettings(join(target, ".claude/settings.json"));
   const guide = guideFor(join(target, "AGENTS.md"));
   git(["switch", "-q", "-c", BRANCH], { cwd: target });

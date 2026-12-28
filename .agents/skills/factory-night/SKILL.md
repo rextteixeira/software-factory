@@ -18,10 +18,13 @@ You're the lead with nobody to ask. Read `.agents/skills/factory-lead/SKILL.md` 
 
 1. Run `node factory/cli.mjs night`. It lists the next step for each ticket. When it refuses, go to the end.
 2. Do one step per ticket with `brief` and `delegate_task`, as in the lead skill. Work on at most two tickets at once.
-3. End your turn and wait for the agents to report. Don't poll them.
-4. When a ticket reaches `rex`, run `finish` if the status says so, and move on.
+3. End your turn and wait for the agents to report. Don't poll or set a timer.
+4. Each time an agent's report wakes you, run `node factory/cli.mjs status`. Follow the lead skill's look-in steps for every builder marked `worth a look`.
+5. When a ticket reaches `rex`, run `finish` if the status says so, and move on.
 
-Never ask a question. If something needs Rex, park the ticket with the exact decision and take the next one. If an agent passes its time limit, cancel it with `task_cancel` and park the ticket. If two tickets in a row are parked for the same reason, run `stop --why "..."`, because the problem is bigger than the tickets.
+If the only agent still running hangs, nothing wakes you. That ticket waits until Rex is back.
+
+Never ask a question. If something needs Rex, park the ticket with the exact decision and take the next one. If two tickets in a row are parked for the same reason, run `stop --why "..."`, because the problem is bigger than the tickets.
 
 A plan limit is a reason to stop early, not to lower the bar. Never write a ticket at night. Never merge.
 

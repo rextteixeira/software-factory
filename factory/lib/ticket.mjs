@@ -11,15 +11,17 @@ function section(body, heading) {
   return match ? match[1].trim() : "";
 }
 
+export const TICKET_HEADER = /^---\n([\s\S]*?\n)---/;
+
 export function parseTicket(text) {
-  const match = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(text.replaceAll("\r\n", "\n"));
+  const match = TICKET_HEADER.exec(text.replaceAll("\r\n", "\n"));
   if (!match) return null;
   const fields = {};
   for (const line of match[1].split("\n")) {
     const pair = /^([a-z_]+):\s*(.*)$/.exec(line);
     if (pair) fields[pair[1]] = pair[2].trim();
   }
-  const body = match[2];
+  const body = match.input.slice(match[0].length);
   const risk = fields.risk || "normal";
   return {
     id: fields.id ?? "",
@@ -31,7 +33,6 @@ export function parseTicket(text) {
     gates: YES.test(fields.gates ?? ""),
     changesTests: YES.test(fields.changes_tests ?? ""),
     lines: fields.lines ? Number(fields.lines) : null,
-    minutes: fields.minutes ? Number(fields.minutes) : null,
     verify: fields.verify ?? "",
     outcome: section(body, "Outcome"),
     doneWhen: [...section(body, "Done when").matchAll(/^\d+\.\s+(.+)$/gm)].map((item) => item[1].trim()),
@@ -65,10 +66,10 @@ export function ticketProblems(ticket, config) {
     need(ticket.verify !== "", "verify: give the command that fails today and passes when this is done");
     need(ticket.verify === "" || runsTests(ticket.verify, config), "verify: run a test file, or one of the project's own checks. Any other command could fail today for the wrong reason.");
   }
-  for (const [name, value] of [["lines", ticket.lines], ["minutes", ticket.minutes]]) {
-    if (value === null) continue;
-    need(Number.isInteger(value) && value > 0, `${name}: use a whole number`);
-    need(value <= config.limits[name] * 2, `${name}: ${value} is too big, split the ticket (limit ${config.limits[name] * 2})`);
+  if (ticket.lines !== null) {
+    const max = config.limits.lines * 2;
+    need(Number.isInteger(ticket.lines) && ticket.lines > 0, "lines: use a whole number");
+    need(ticket.lines <= max, `lines: ${ticket.lines} is too big, split the ticket (limit ${max})`);
   }
   ticket.doneWhen.forEach((item, index) => {
     const word = VAGUE.exec(item)?.[0];

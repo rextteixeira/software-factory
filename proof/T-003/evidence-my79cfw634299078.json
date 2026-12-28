@@ -1,0 +1,18 @@
+{
+  "by": "antigravity",
+  "session": "5bd110a1d4",
+  "fingerprint": "526d978a00031a10",
+  "at": "2026-12-28T12:32:48.776Z",
+  "covers": [
+    2
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { readFileSync } from \\\"node:fs\\\"; import { makeSandbox, TICKET } from \\\"./test/helpers/sandbox.mjs\\\"; const tpl = readFileSync(\\\"tickets/TEMPLATE.md\\\",\\\"utf8\\\"); if (/^minutes:/m.test(tpl)) throw new Error(\\\"template has minutes\\\"); const box = makeSandbox(); try { const n = box.newTicket({ title: \\\"Draft with huge budget\\\", minutes: 9000, body: TICKET.body + \\\"\\nminutes: 10\\n\\\" }); if (!n.ok) throw new Error(n.output); console.log(n.output.trim()); const txt = box.run(\\\"git\\\",[\\\"show\\\",\\\"origin/factory/T-001:tickets/T-001.md\\\"]).output; const hdr = txt.split(\\\"---\\\")[1]; if (/^minutes:/m.test(hdr)) throw new Error(hdr); console.log(\\\"HEADER:\\n\\\" + hdr.trim()); console.log(\\\"BODY_TAIL:\\\", txt.trim().split(\\\"\\n\\\").at(-1)); } finally { box.close(); }\"",
+  "expect": [
+    "Created T-001",
+    "kind: feature"
+  ],
+  "exit": 0,
+  "seconds": 1,
+  "output": "Created T-001 \"Draft with huge budget\" on branch factory/T-001.\nNext: node factory/cli.mjs brief T-001\nHEADER:\nid: T-001\ntitle: Draft with huge budget\nkind: feature\ntouch: src/greet.mjs, test/polite.test.mjs, docs/features/**\nverify: node --test test/polite.test.mjs\nBODY_TAIL: minutes: 10\n"
+}

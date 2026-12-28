@@ -1,0 +1,20 @@
+{
+  "by": "antigravity",
+  "session": "d55268a4c9",
+  "fingerprint": "24cf87654e7a60a0",
+  "at": "2026-12-28T12:41:11.928Z",
+  "covers": [
+    5
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import assert from \"node:assert/strict\"; import { readFileSync, writeFileSync } from \"node:fs\"; import { join } from \"node:path\"; import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; import { stateFolder } from \"./factory/lib/ledger.mjs\"; const box = makeSandbox(); try { assert.ok(box.newTicket().ok); const setCfg = (fn) => { const c = JSON.parse(readFileSync(join(box.main, \"factory.config.json\"), \"utf8\")); fn(c); writeFileSync(join(box.main, \"factory.config.json\"), JSON.stringify(c, null, 2) + \"\\n\"); box.run(\"git\", [\"add\", \"factory.config.json\"]); box.run(\"git\", [\"commit\", \"--no-verify\", \"-q\", \"-m\", \"cfg\"]); box.run(\"git\", [\"push\", \"--no-verify\", \"-q\", \"origin\", \"main\"]); }; const ago = (m) => new Date(Date.now() - m * 60_000).toISOString(); const led = (m) => writeFileSync(join(stateFolder(box.main), \"ledger.jsonl\"), JSON.stringify({ at: ago(m), type: \"take\", ticket: \"T-001\", role: \"builder\", by: \"codex\" }) + \"\\n\"); const st = () => box.run(process.execPath, [\"factory/cli.mjs\", \"status\"]).output.split(\"\\n\")[1].trim(); setCfg((c) => { delete c.lookInAfterMinutes; c.limits.minutes = 15; }); led(15); const l15 = st(); led(16); const l16 = st(); assert.ok(/15 min ago$/.test(l15)); assert.ok(/16 min ago,.*look$/.test(l16)); assert.ok(box.run(process.execPath, [\"factory/cli.mjs\", \"brief\", \"T-001\", \"--as\", \"builder\"]).ok); assert.ok(box.run(process.execPath, [\"factory/cli.mjs\", \"selfcheck\"]).ok); assert.ok(box.newTicket({ title: \"Legacy second ticket\" }).ok); setCfg((c) => { c.lookInAfterMinutes = 20; c.limits.minutes = 5; }); led(10); const b10 = st(); led(21); const b21 = st(); assert.ok(/10 min ago$/.test(b10)); assert.ok(/21 min ago,.*look$/.test(b21)); console.log(\"old15=\" + l15); console.log(\"old16=\" + l16); console.log(\"both10=\" + b10); console.log(\"both21=\" + b21); } finally { box.close(); }'",
+  "expect": [
+    "old15=started 15 min ago",
+    "old16=started 16 min ago, worth a look",
+    "both10=started 10 min ago",
+    "both21=started 21 min ago, worth a look"
+  ],
+  "exit": 0,
+  "seconds": 4.5,
+  "output": "old15=started 15 min ago\nold16=started 16 min ago, worth a look\nboth10=started 10 min ago\nboth21=started 21 min ago, worth a look\n"
+}

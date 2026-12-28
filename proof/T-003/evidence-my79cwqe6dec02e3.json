@@ -1,0 +1,20 @@
+{
+  "by": "antigravity",
+  "session": "5bd110a1d4",
+  "fingerprint": "526d978a00031a10",
+  "at": "2026-12-28T12:33:08.228Z",
+  "covers": [
+    5
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { readFileSync } from \\\"node:fs\\\"; import { join } from \\\"node:path\\\"; import { CONFIG_FILE } from \\\"./factory/lib/config.mjs\\\"; import { record } from \\\"./factory/lib/ledger.mjs\\\"; import { makeSandbox } from \\\"./test/helpers/sandbox.mjs\\\"; const box = makeSandbox(); try { const n = box.newTicket(); if (!n.ok) throw new Error(n.output); const p = join(box.main, CONFIG_FILE); const cfg = JSON.parse(readFileSync(p,\\\"utf8\\\")); delete cfg.lookInAfterMinutes; cfg.limits.minutes = 7; box.write(box.main, { [CONFIG_FILE]: JSON.stringify(cfg, null, 2) }); box.run(\\\"git\\\",[\\\"add\\\",CONFIG_FILE]); box.run(\\\"git\\\",[\\\"commit\\\",\\\"--no-verify\\\",\\\"-q\\\",\\\"-m\\\",\\\"old\\\"]); box.run(\\\"git\\\",[\\\"push\\\",\\\"--no-verify\\\",\\\"-q\\\",\\\"origin\\\",\\\"main\\\"]); const lead = box.factory(\\\"claude\\\"); for (const cmd of [[\\\"status\\\"],[\\\"brief\\\",\\\"T-001\\\"],[\\\"report\\\"],[\\\"night\\\"],[\\\"selfcheck\\\"]]) { if (!lead(cmd).ok) throw new Error(cmd.join(\\\" \\\")); } const take = (m) => record({type:\\\"take\\\",ticket:\\\"T-001\\\",role:\\\"builder\\\"}, box.main, new Date(Date.now() - m * 60_000)); take(8); console.log(\\\"old8:\\\", lead([\\\"status\\\"]).output.split(\\\"\\n\\\")[1].trim()); take(7); console.log(\\\"old7:\\\", lead([\\\"status\\\"]).output.split(\\\"\\n\\\")[1].trim()); cfg.lookInAfterMinutes = 12; box.write(box.main, { [CONFIG_FILE]: JSON.stringify(cfg, null, 2) }); box.run(\\\"git\\\",[\\\"add\\\",CONFIG_FILE]); box.run(\\\"git\\\",[\\\"commit\\\",\\\"--no-verify\\\",\\\"-q\\\",\\\"-m\\\",\\\"both\\\"]); box.run(\\\"git\\\",[\\\"push\\\",\\\"--no-verify\\\",\\\"-q\\\",\\\"origin\\\",\\\"main\\\"]); take(10); console.log(\\\"both10:\\\", lead([\\\"status\\\"]).output.split(\\\"\\n\\\")[1].trim()); take(13); console.log(\\\"both13:\\\", lead([\\\"status\\\"]).output.split(\\\"\\n\\\")[1].trim()); } finally { box.close(); }\"",
+  "expect": [
+    "started 8 min ago, worth a look",
+    "old7: started 7 min ago",
+    "both10: started 10 min ago",
+    "started 13 min ago, worth a look"
+  ],
+  "exit": 0,
+  "seconds": 3.4,
+  "output": "old8: started 8 min ago, worth a look\nold7: started 7 min ago\nboth10: started 10 min ago\nboth13: started 13 min ago, worth a look\n"
+}

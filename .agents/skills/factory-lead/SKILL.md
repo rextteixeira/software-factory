@@ -38,6 +38,12 @@ Verifier and reviewer can run at the same time. Give each step a fresh agent, ne
 
 If a plan limit stops an agent, run `brief <id> --agent <name>` to use another one. The builder still can't check its own work. If nobody independent is left, park the ticket.
 
+### When status says `worth a look`
+
+1. Read the current builder's T3 Code thread with `t3_thread_read`. Note the time and the newest thing in the thread. Never cancel on the first look.
+2. On later looks, compare with the last note for that builder. If anything is new, update the note and leave the builder alone, however long it takes.
+3. Only when two looks at least `lookInAfterMinutes` apart show nothing new, cancel the builder with `task_cancel` and run `node factory/cli.mjs park <id> --why "..."`. Include both observations in the reason. An earlier look with no change leaves the original note in place.
+
 ## 4. Finish
 
 1. `node factory/cli.mjs finish <id>` checks everything again and marks the pull request ready.

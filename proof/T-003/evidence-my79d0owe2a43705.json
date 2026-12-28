@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "5bd110a1d4",
+  "fingerprint": "526d978a00031a10",
+  "at": "2026-12-28T12:33:14.826Z",
+  "covers": [
+    6
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { record } from \\\"./factory/lib/ledger.mjs\\\"; import { makeSandbox } from \\\"./test/helpers/sandbox.mjs\\\"; const box = makeSandbox(); try { const n = box.newTicket(); if (!n.ok) throw new Error(n.output); const lead = box.factory(\\\"claude\\\"); for (const m of [61, 60, 59]) { record({type:\\\"take\\\",ticket:\\\"T-001\\\",role:\\\"builder\\\"}, box.main, new Date(Date.now() - m * 60_000)); const out = lead([\\\"status\\\"]).output; if (/over its|limit|cancel/i.test(out)) throw new Error(out); const row = out.split(\\\"\\n\\\")[1].trim(); if (m > 60 && !row.endsWith(\\\"worth a look\\\")) throw new Error(row); if (m <= 60 && !row.endsWith(\\\"min ago\\\")) throw new Error(row); console.log(m + \\\": \\\" + row); } } finally { box.close(); }\"",
+  "expect": [
+    "61: started 61 min ago, worth a look",
+    "60: started 60 min ago",
+    "59: started 59 min ago"
+  ],
+  "exit": 0,
+  "seconds": 1.9,
+  "output": "61: started 61 min ago, worth a look\n60: started 60 min ago\n59: started 59 min ago\n"
+}

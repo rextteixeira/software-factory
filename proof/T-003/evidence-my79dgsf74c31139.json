@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "5bd110a1d4",
+  "fingerprint": "526d978a00031a10",
+  "at": "2026-12-28T12:33:37.557Z",
+  "covers": [
+    9
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { readFileSync } from \\\"node:fs\\\"; const txt = readFileSync(\\\".agents/skills/factory-night/SKILL.md\\\",\\\"utf8\\\"); if (/passes its time limit/i.test(txt)) throw new Error(\\\"still cancels on time limit\\\"); console.log(txt.trimEnd());\"",
+  "expect": [
+    "poll or set a timer.",
+    "look-in steps for every builder",
+    "If the only agent still running hangs, nothing wakes you."
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": "---\nname: factory-night\ndescription: Run the factory unattended until a set time. Use when Rex says goodnight, asks for an overnight run, or a schedule starts one.\n---\n\n# Night shift\n\nYou're the lead with nobody to ask. Read `.agents/skills/factory-lead/SKILL.md` first. This changes a few things.\n\n## Before Rex leaves\n\n1. Run `node factory/cli.mjs night`. If it says locked, tell Rex why and stop. Don't work around it.\n2. Good night tickets have a clear finish and a command that checks it: a bug with steps to reproduce it, missing tests, a small refactor, removing dead code. Refuse product decisions, `risk: high`, `gates: yes`, and anything that touches real user data.\n3. Read each ticket back to Rex in one line and get a yes. Remind Rex to plug in the Mac and stop it from sleeping.\n4. Run `node factory/cli.mjs night --start`.\n\n## The loop\n\n1. Run `node factory/cli.mjs night`. It lists the next step for each ticket. When it refuses, go to the end.\n2. Do one step per ticket with `brief` and `delegate_task`, as in the lead skill. Work on at most two tickets at once.\n3. End your turn and wait for the agents to report. Don't poll or set a timer.\n4. Each time an agent's report wakes you, run `node factory/cli.mjs status`. Follow the lead skill's look-in steps for every builder marked `worth a look`.\n5. When a ticket reaches `rex`, run `finish` if the status says so, and move on.\n\nIf the only agent still running hangs, nothing wakes you. That ticket waits until Rex is back.\n\nNever ask a question. If something needs Rex, park the ticket with the exact decision and take the next one. If two tickets in a row are parked for the same reason, run `stop --why \"...\"`, because the problem is bigger than the tickets.\n\nA plan limit is a reason to stop early, not to lower the bar. Never write a ticket at night. Never merge.\n\n## At the end\n\nRun `node factory/cli.mjs report`. Give Rex that report first, then for each proven ticket: what it does, the best piece of evidence, and the link. Keep it short enough to read on a phone.\n"
+}

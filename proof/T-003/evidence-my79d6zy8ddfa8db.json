@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "5bd110a1d4",
+  "fingerprint": "526d978a00031a10",
+  "at": "2026-12-28T12:33:19.718Z",
+  "covers": [
+    7
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { record } from \\\"./factory/lib/ledger.mjs\\\"; import { makeSandbox } from \\\"./test/helpers/sandbox.mjs\\\"; const box = makeSandbox(); try { const n = box.newTicket(); if (!n.ok) throw new Error(n.output); const b = box.build(\\\"T-001\\\"); if (!b.ok) throw new Error(b.output); const rv = box.take(\\\"T-001\\\",\\\"reviewer\\\",\\\"claude\\\"); if (!rv.ok) throw new Error(rv.output); const br = box.factory(\\\"claude\\\",\\\"reviewer\\\")([\\\"bounce\\\",\\\"T-001\\\",\\\"--class\\\",\\\"name\\\",\\\"--why\\\",\\\"Empty greeting\\\",\\\"--repro\\\",\\\"node src/greet.mjs\\\"], { cwd: rv.folder }); if (!br.ok) throw new Error(br.output); const lead = box.factory(\\\"claude\\\"); const s0 = lead([\\\"status\\\"]).output; if (/started/.test(s0)) throw new Error(s0); console.log(\\\"before:\\n\\\" + s0.trim()); record({type:\\\"take\\\",ticket:\\\"T-001\\\",role:\\\"builder\\\"}, box.main, new Date(Date.now() - 74 * 60_000)); const s1 = lead([\\\"status\\\"]).output; if (!s1.includes(\\\"Empty greeting\\\") || /over its|limit|cancel/i.test(s1)) throw new Error(s1); console.log(\\\"74m:\\n\\\" + s1.trim()); record({type:\\\"take\\\",ticket:\\\"T-001\\\",role:\\\"builder\\\"}, box.main, new Date(Date.now() - 5 * 60_000)); const s2 = lead([\\\"status\\\"]).output; console.log(\\\"5m:\\n\\\" + s2.trim()); } finally { box.close(); }\"",
+  "expect": [
+    "claude sent it back:",
+    "started 74 min ago, worth a look",
+    "started 5 min ago"
+  ],
+  "exit": 0,
+  "seconds": 5.2,
+  "output": "before:\nT-001  sent back      next: builder   Greet people politely\n       claude sent it back: Empty greeting Shown by: node src/greet.mjs\n0 tickets merged so far.\n74m:\nT-001  sent back      next: builder   Greet people politely\n       claude sent it back: Empty greeting Shown by: node src/greet.mjs — started 74 min ago, worth a look\n0 tickets merged so far.\n5m:\nT-001  sent back      next: builder   Greet people politely\n       claude sent it back: Empty greeting Shown by: node src/greet.mjs — started 5 min ago\n0 tickets merged so far.\n"
+}

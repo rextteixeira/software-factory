@@ -1,0 +1,15 @@
+{
+  "by": "claude",
+  "session": "3df8170bf3",
+  "fingerprint": "24cf87654e7a60a0",
+  "at": "2026-12-28T12:46:04.530Z",
+  "summary": "Checked all 11 results against the lines that implement them, followed every reader of limits and historyOf, and read the lead, night, AGENTS and docs wording. No role gets a time budget, the look-in time counts from the current builder's take, old configs fall back to limits.minutes, and nothing in the script or skills cancels an agent for being slow. The earlier dropped-ticket-id rejection is fixed. All 87 tests and check T-003 pass.",
+  "tried": [
+    "The earlier rejection's draft (closing --- with a trailing space, minutes: 9000): the committed ticket has id: T-001 and no minutes line",
+    "CRLF draft with a stale id, two minutes lines, dollar signs in the title, and id: and minutes: lines in the body: header cleaned, title and body kept exactly. A draft with no header is refused",
+    "Old config with limits.minutes 7 only: 7 min shows no look, 8 min shows worth a look. With lookInAfterMinutes 12 also set: 10 min shows no look, 13 min does",
+    "Sent-back ticket: no time until retaken. Takes 40 then 5 min ago show 5 with no look, a take 13 min ago with a 12 min setting shows the reason and worth a look. Verifier takes, takes on other tickets and failed submits do not reset it",
+    "Broke 8 behaviours one at a time in a scratch copy (fallback, precedence, latest take, boundary, sent back time, minutes removal, install key, brief budget): look-in.test.mjs failed every time",
+    "Seconds around the limit: with a 7 min setting, 7 min 20 s shows started 7 min ago with no look, and 7 min 31 s shows 8 min, worth a look. Rounding delays the hint by under 30 s, not blocking"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "by": "antigravity",
+  "session": "d55268a4c9",
+  "fingerprint": "24cf87654e7a60a0",
+  "at": "2026-12-28T12:40:52.704Z",
+  "covers": [
+    3
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import assert from \"node:assert/strict\"; import { readFileSync } from \"node:fs\"; import { parseTicket, ticketProblems } from \"./factory/lib/ticket.mjs\"; import { DEFAULTS } from \"./factory/lib/config.mjs\"; const t = parseTicket(readFileSync(\"tickets/T-002.md\", \"utf8\")); const p = ticketProblems(t, DEFAULTS); assert.equal(p.length, 0, p.join(\"; \")); assert.ok(!(\"minutes\" in t), \"parsed ticket has minutes\"); console.log(t.title); console.log(Object.keys(t).join(\",\"));'",
+  "expect": [
+    "Tell Rex how to start a ticket when none are open",
+    "id,title,kind,risk,builder,touch,gates,changesTests,lines,verify,outcome,doneWhen"
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": "Tell Rex how to start a ticket when none are open\nid,title,kind,risk,builder,touch,gates,changesTests,lines,verify,outcome,doneWhen\n"
+}

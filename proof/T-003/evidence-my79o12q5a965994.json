@@ -1,0 +1,22 @@
+{
+  "by": "antigravity",
+  "session": "d55268a4c9",
+  "fingerprint": "24cf87654e7a60a0",
+  "at": "2026-12-28T12:41:50.424Z",
+  "covers": [
+    8
+  ],
+  "kind": "command",
+  "command": "sed -n \"/^### When status/,/^## 4\\./p\" .agents/skills/factory-lead/SKILL.md",
+  "expect": [
+    "t3_thread_read",
+    "Never cancel on the first look.",
+    "leave the builder alone, however long it takes.",
+    "two looks at least",
+    "task_cancel",
+    "node factory/cli.mjs park"
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": "### When status says `worth a look`\n\n1. Read the current builder's T3 Code thread with `t3_thread_read`. Note the time and the newest thing in the thread. Never cancel on the first look.\n2. On later looks, compare with the last note for that builder. If anything is new, update the note and leave the builder alone, however long it takes.\n3. Only when two looks at least `lookInAfterMinutes` apart show nothing new, cancel the builder with `task_cancel` and run `node factory/cli.mjs park <id> --why \"...\"`. Include both observations in the reason. An earlier look with no change leaves the original note in place.\n\n## 4. Finish\n"
+}
