@@ -1,0 +1,22 @@
+{
+  "by": "antigravity",
+  "session": "878c32c525",
+  "fingerprint": "4c0cbae972ee8d4a",
+  "at": "2026-12-28T20:21:04.050Z",
+  "covers": [
+    1
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const box = makeSandbox(); try { for (const entry of [\"tickets/T-001.md\",\"tickets/**\",\"tickets/TEMPLATE.md.bak\",\"proof/**\",\"proof/T-001/note.txt\",\"{tickets,proof}/**\"]) { const r = box.newTicket({ touch: `src/main.mjs, ${entry}`, gates: \"yes\" }); const b = box.run(\"git\", [\"ls-remote\",\"--heads\",\"origin\",\"factory/*\"]).output.trim(); if (r.status !== 1 || !r.output.includes(entry) || b !== \"\") throw new Error(`bad result for ${entry}`); console.log(`${entry} status=${r.status} branches=${b ? 1 : 0}\\n${r.output.trim()}`); } } finally { box.close(); }'",
+  "expect": [
+    "Only the factory writes to these folders.",
+    "tickets/T-001.md is reserved",
+    "tickets/TEMPLATE.md.bak is reserved",
+    "proof/T-001/note.txt is reserved",
+    "{tickets,proof}/** is reserved",
+    "branches=0"
+  ],
+  "exit": 0,
+  "seconds": 1.7,
+  "output": "tickets/T-001.md status=1 branches=0\nThis ticket isn't ready:\n  x touch: tickets/T-001.md is reserved. Only the factory writes to these folders.\ntickets/** status=1 branches=0\nThis ticket isn't ready:\n  x touch: tickets/** is reserved. Only the factory writes to these folders.\ntickets/TEMPLATE.md.bak status=1 branches=0\nThis ticket isn't ready:\n  x touch: tickets/TEMPLATE.md.bak is reserved. Only the factory writes to these folders.\nproof/** status=1 branches=0\nThis ticket isn't ready:\n  x touch: proof/** is reserved. Only the factory writes to these folders.\nproof/T-001/note.txt status=1 branches=0\nThis ticket isn't ready:\n  x touch: proof/T-001/note.txt is reserved. Only the factory writes to these folders.\n{tickets,proof}/** status=1 branches=0\nThis ticket isn't ready:\n  x touch: {tickets,proof}/** is reserved. Only the factory writes to these folders.\n"
+}
