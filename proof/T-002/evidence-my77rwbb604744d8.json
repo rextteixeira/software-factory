@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "7fda9dd9d0",
+  "fingerprint": "217feee4dfe4257e",
+  "at": "2026-12-28T11:48:50.338Z",
+  "covers": [
+    2
+  ],
+  "kind": "command",
+  "command": "out=$(node test/helpers/sandbox.mjs \"node factory/cli.mjs new tickets/TEMPLATE.md\" \"node factory/cli.mjs status\") && printf \"%s\\n\" \"$out\" && ! printf \"%s\\n\" \"$out\" | grep -qE \"No open tickets\\.|To start one\"",
+  "expect": [
+    "T-001  to build       next: builder   Short name for the change\n       not started\n0 tickets merged so far."
+  ],
+  "exit": 0,
+  "seconds": 1.3,
+  "output": "$ node factory/cli.mjs new tickets/TEMPLATE.md\nCreated T-001 \"Short name for the change\" on branch factory/T-001.\nNext: node factory/cli.mjs brief T-001\n$ node factory/cli.mjs status\nT-001  to build       next: builder   Short name for the change\n       not started\n0 tickets merged so far.\n"
+}
