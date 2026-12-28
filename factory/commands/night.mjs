@@ -34,7 +34,7 @@ export function night({ cwd, flags }) {
   if (flags.start) {
     if (active) throw new Stop(`A night shift is already on until ${new Date(active.until).toLocaleString()}. End it with: node factory/cli.mjs report`);
     if (reasons.length) throw new Stop(`No night shift tonight:\n${showLines(reasons)}`);
-    const queue = allTickets(cwd).filter((row) => row.next !== "rex").slice(0, tickets).map((row) => row.id);
+    const queue = allTickets(cwd).filter((row) => !["rex", "waiting"].includes(row.next)).slice(0, tickets).map((row) => row.id);
     if (!queue.length) throw new Stop("There are no tickets to work on. Write some with Rex first.");
     const until = nextStop(stopAt).toISOString();
     writeFlag("night", { started: new Date().toISOString(), until, queue }, cwd);
@@ -44,7 +44,7 @@ export function night({ cwd, flags }) {
   if (!active) return reasons.length ? `Night shift is locked:\n${showLines(reasons)}` : "Ready. Start it with: node factory/cli.mjs night --start";
   if (stop) throw new Stop(reasons[0]);
   if (Date.now() > Date.parse(active.until)) throw new Stop("Time is up. Start nothing new. Finish what is running, then run: node factory/cli.mjs report");
-  const rows = allTickets(cwd).filter((row) => active.queue.includes(row.id) && row.next !== "rex");
+  const rows = allTickets(cwd).filter((row) => active.queue.includes(row.id) && !["rex", "waiting"].includes(row.next));
   if (!rows.length) throw new Stop("The queue is done. Run: node factory/cli.mjs report");
   return rows.map((row) => `${row.id} next: ${row.next}  ${row.state}${row.detail ? `, ${row.detail}` : ""}`).join("\n");
 }

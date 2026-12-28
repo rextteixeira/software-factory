@@ -1,0 +1,16 @@
+{
+  "by": "claude",
+  "session": "4dec514f90",
+  "fingerprint": "f9b191502a5e0bbe",
+  "at": "2026-12-28T21:48:50.229Z",
+  "summary": "Checked all 13 results against the code, both skills, the README and the feature map, followed every caller of allTickets, describe and finishedStep, and ran the real commands in sandboxes with a stand-in gh. Queue order, waiting, conflict handling, refusals and the check after the update all hold. No command merges or pushes to main. The full suite passes (113), and passes combined with the newest main (119).",
+  "tried": [
+    "T-999 and T-1000 both behind main: T-999 is asked to update first and T-1000 waits for it, so order is numeric, not alphabetical",
+    "Main conflicts in src/greet.mjs: update exits 1 naming the file, the branch commit is unchanged, gh update-branch is never called, and brief hands the file to the builder",
+    "Someone else updates T-001 first: update exits 1 with 'not behind main', and T-002 stays waiting for T-001 in status, finish and brief",
+    "gh offline, a parked ticket, an unknown id, a bad id and no id: update exits 1 with the reason each time and never requests an update",
+    "Main moves again after both checks are green: status goes from next: rex back to next: lead with the update command, so Rex is not told to merge",
+    "Main changes the proven file without a conflict: update asks for proof again, brief gives the verifier handoff, and after new proof, review and finish it reaches next: rex",
+    "Broke the code five ways (no check after the update, always still proven, ignore the active ticket, night lists waiting, no stop check): the ticket's tests failed each time"
+  ]
+}

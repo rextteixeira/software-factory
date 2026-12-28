@@ -1,0 +1,25 @@
+{
+  "by": "antigravity",
+  "session": "a462832455",
+  "fingerprint": "f9b191502a5e0bbe",
+  "at": "2026-12-28T21:41:32.108Z",
+  "covers": [
+    9,
+    10,
+    11,
+    12,
+    13
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { readFileSync, readdirSync, statSync } from \"node:fs\"; import { join } from \"node:path\"; const walk = (d) => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : [p]; }); const hits = []; for (const p of [...walk(\"factory\"), ...walk(\".agents\")]) { for (const line of readFileSync(p, \"utf8\").split(\"\\n\")) { if (/\\b(pr\\s+merge|push\\b[^\\n]*\\bmain)\\b/.test(line) && !/Never (merge|push to main)|Nothing is pushed to main/.test(line)) hits.push(p + \": \" + line.trim()); } } console.log(\"bad-cmds=\" + hits.length + (hits.length ? \" \" + hits.join(\"; \") : \"\")); const lead = readFileSync(\".agents/skills/factory-lead/SKILL.md\", \"utf8\"); const night = readFileSync(\".agents/skills/factory-night/SKILL.md\", \"utf8\"); const readme = readFileSync(\"README.md\", \"utf8\"); const tickets = readFileSync(\"docs/features/tickets.md\", \"utf8\"); console.log(\"lead-skill=\" + (/update <id>/.test(lead) && /watch_pull_request/.test(lead) && /After Rex merges/.test(lead) && /update the next branch/.test(lead) && /Never ask Rex to press Update branch/.test(lead) && /can.t reach GitHub.*once more.*report.*Don.t park/s.test(lead))); console.log(\"night-skill=\" + (/update <id>/.test(night) && /Never merge/.test(night) && /end your turn and wait for them to report/.test(night) && /cannot reach GitHub.*once more.*report.*Don.t park/s.test(night) && /next: waiting.*done for the night/.test(night))); console.log(\"readme-clean=\" + (!/Update branch/i.test(readme) && /merge one at a time/i.test(readme) && /keeps the next one up to date/i.test(readme))); console.log(\"tickets-doc=\" + (/update T-001/.test(tickets) && /next: waiting/.test(tickets) && /conflict/i.test(tickets)));'",
+  "expect": [
+    "bad-cmds=0",
+    "lead-skill=true",
+    "night-skill=true",
+    "readme-clean=true",
+    "tickets-doc=true"
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": "bad-cmds=0\nlead-skill=true\nnight-skill=true\nreadme-clean=true\ntickets-doc=true\n"
+}
