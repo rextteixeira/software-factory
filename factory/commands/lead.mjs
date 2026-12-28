@@ -90,7 +90,10 @@ export function status({ cwd }) {
     ...(stop ? [`STOPPED: ${stop.why}`] : []),
     ...(night ? [`Night shift until ${new Date(night.until).toLocaleString()}. Run report to end it.`] : []),
   ];
-  return [...head, ...(lines.length ? lines : ["No open tickets."]), `${mergedIds(cwd).length} tickets merged so far.`].join("\n");
+  if (!lines.length) {
+    lines.push("No open tickets.", "To start one, open a Claude thread in this project and describe the change you want.");
+  }
+  return [...head, ...lines, `${mergedIds(cwd).length} tickets merged so far.`].join("\n");
 }
 
 const SKILLS = { builder: "factory-build", verifier: "factory-prove", reviewer: "factory-review" };

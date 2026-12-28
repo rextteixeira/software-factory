@@ -7,11 +7,12 @@
 **How to drive it.**
 
 ```sh
-node test/helpers/sandbox.mjs "cp tickets/TEMPLATE.md /tmp/draft.md && node factory/cli.mjs new /tmp/draft.md" "node factory/cli.mjs status" "node factory/cli.mjs brief T-001"
+node test/helpers/sandbox.mjs "node factory/cli.mjs status" "node factory/cli.mjs new tickets/TEMPLATE.md" "node factory/cli.mjs status" "node factory/cli.mjs brief T-001"
 ```
 
 **What proves it works.**
 
+- With no open tickets, `status` prints `To start one, open a Claude thread in this project and describe the change you want.` after `No open tickets.`.
 - `new` prints `Created T-001` and a branch called `factory/T-001`.
 - `status` shows the ticket as `to build` with `next: builder`.
 - `brief` prints JSON with `role`, `agent`, `isolation`, `target` and `task`.
