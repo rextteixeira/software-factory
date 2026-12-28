@@ -26,6 +26,13 @@ function ticket(changes) {
   return name(count);
 }
 
+function seededTicket(touch) {
+  count += 1;
+  const id = name(count);
+  box.seedTicket(id, { touch });
+  return id;
+}
+
 function built(changes, files, options) {
   const id = ticket(changes);
   const result = box.build(id, files, options);
@@ -141,7 +148,7 @@ test("files outside the ticket are refused", () => {
 });
 
 test("the factory's own files and the check scripts are protected", () => {
-  refused(box.build(ticket({ touch: `${TICKET.touch}, factory/**` }), { ...WORK, "factory/rules.json": '{"rules":[]}' }), /\[protected\] factory\/rules.json/);
+  refused(box.build(seededTicket(`${TICKET.touch}, factory/**`), { ...WORK, "factory/rules.json": '{"rules":[]}' }), /\[protected\] factory\/rules.json/);
   const manifest = JSON.stringify({ name: "greeter", type: "module", scripts: { test: "true" } });
   refused(box.build(ticket({ touch: `${TICKET.touch}, package.json` }), { ...WORK, "package.json": manifest }), /\[scripts\]/);
 });
@@ -246,7 +253,7 @@ test("proof survives an unrelated change on main, but not one to the same file",
 
 test("code can't hide in the proof folder", () => {
   const files = { ...WORK, "src/greet.mjs": 'export { greet } from "../proof/T-000/impl.mjs";\n' };
-  const id = ticket({ touch: `${TICKET.touch}, proof/**` });
+  const id = seededTicket(`${TICKET.touch}, proof/**`);
   const hidden = { ...files, "src/greet.mjs": files["src/greet.mjs"].replace("T-000", id), [`proof/${id}/impl.mjs`]: WORK["src/greet.mjs"] };
   refused(box.build(id, hidden), /\[scope\] proof\/T-\d+\/impl.mjs/);
 });

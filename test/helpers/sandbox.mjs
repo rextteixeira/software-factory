@@ -51,7 +51,7 @@ export function makeSandbox() {
     const result = spawnSync(program, args, { cwd, encoding: "utf8", env: { ...env, ...extra } });
     const output = `${result.stdout}${result.stderr}`;
     if (result.status !== 0 && !mayFail) throw new Error(`${program} ${args.join(" ")}\n${output}`);
-    return { ok: result.status === 0, output };
+    return { status: result.status, ok: result.status === 0, output };
   };
 
   const as = (agent, session = agent) => (program, args, options = {}) =>
@@ -71,17 +71,39 @@ export function makeSandbox() {
   };
 
   let folders = 0;
-  const worktree = (name) => {
+  const worktree = (name, base = "main") => {
     folders += 1;
     const folder = join(root, `${name}-${folders}`);
-    run("git", ["worktree", "add", "-q", "--detach", folder, "main"]);
+    run("git", ["worktree", "add", "-q", "--detach", folder, base]);
     return folder;
   };
 
-  const newTicket = (changes = {}) => {
+  const seedBranch = (branch, files, message) => {
+    const cwd = worktree("fixture", "origin/HEAD");
+    const git = (...args) => run("git", args, { cwd });
+    write(cwd, files);
+    git("add", "-A");
+    git("commit", "-qm", message);
+    git("push", "-q", "origin", `HEAD:refs/heads/${branch}`);
+  };
+
+  const seedProject = (files) => {
+    seedBranch("fixture", files, "Project defaults");
+    run("git", ["symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/fixture"]);
+  };
+
+  const draft = (changes) => {
     const { body, ...fields } = { ...TICKET, ...changes };
     const header = Object.entries(fields).map(([key, value]) => `${key}: ${value}`).join("\n");
-    write(root, { "draft.md": `---\n${header}\n---\n\n${body}` });
+    return `---\n${header}\n---\n\n${body}`;
+  };
+
+  const seedTicket = (id, changes) => {
+    seedBranch(`factory/${id}`, { [`tickets/${id}.md`]: draft({ id, ...changes }) }, `${id} fixture\n\nFactory-Lead: claude none`);
+  };
+
+  const newTicket = (changes = {}) => {
+    write(root, { "draft.md": draft(changes) });
     return factory("claude", "lead")(["new", join(root, "draft.md")]);
   };
 
@@ -130,9 +152,10 @@ export function makeSandbox() {
   run("git", ["clone", "-q", "--bare", main, join(root, "origin.git")]);
   run("git", ["remote", "add", "origin", join(root, "origin.git")]);
   run("git", ["fetch", "-q", "origin"]);
+  run("git", ["remote", "set-head", "origin", "main"]);
   run(process.execPath, ["factory/cli.mjs", "setup"]);
 
-  return { root, main, run, as, factory, write, worktree, newTicket, build, take, prove, review, gate, close: () => rmSync(root, { recursive: true, force: true }) };
+  return { root, main, run, as, factory, write, worktree, seedProject, seedTicket, newTicket, build, take, prove, review, gate, close: () => rmSync(root, { recursive: true, force: true }) };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
