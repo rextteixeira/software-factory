@@ -1,0 +1,21 @@
+{
+  "by": "antigravity",
+  "session": "d55268a4c9",
+  "fingerprint": "24cf87654e7a60a0",
+  "at": "2026-12-28T12:41:39.323Z",
+  "covers": [
+    7
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import assert from \"node:assert/strict\"; import { readFileSync, writeFileSync } from \"node:fs\"; import { join } from \"node:path\"; import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; import { stateFolder } from \"./factory/lib/ledger.mjs\"; const box = makeSandbox(); try { assert.ok(box.newTicket().ok); assert.ok(box.build(\"T-001\").ok); const v = box.take(\"T-001\", \"verifier\", \"antigravity\"); assert.ok(v.ok); assert.ok(box.factory(\"antigravity\", \"verifier\")([\"bounce\", \"T-001\", \"--class\", \"wrong-output\", \"--why\", \"Missing bang\", \"--repro\", \"node src/main.mjs Ada\"], { cwd: v.folder }).ok); assert.ok(box.take(\"T-001\", \"builder\", \"codex\").ok); const file = join(stateFolder(box.main), \"ledger.jsonl\"); const events = readFileSync(file, \"utf8\").trim().split(\"\\n\").map((l) => JSON.parse(l)); const ago = (m) => new Date(Date.now() - m * 60_000).toISOString(); events.find((e) => e.type === \"take\" && e.role === \"builder\").at = ago(200); const second = events.findLast((e) => e.type === \"take\" && e.role === \"builder\"); const show = (m) => { second.at = ago(m); writeFileSync(file, events.map((e) => JSON.stringify(e)).join(\"\\n\") + \"\\n\"); return box.run(process.execPath, [\"factory/cli.mjs\", \"status\"]).output.split(\"\\n\").slice(0, 2).join(\" | \"); }; const s10 = show(10); const s60 = show(60); const s61 = show(61); console.log(s10); console.log(s60); console.log(s61); assert.ok(/10 min ago$/.test(s10)); assert.ok(/60 min ago$/.test(s60)); assert.ok(/61 min ago,.*look$/.test(s61)); } finally { box.close(); }'",
+  "expect": [
+    "sent back",
+    "antigravity sent it back:",
+    "started 10 min ago",
+    "started 60 min ago",
+    "started 61 min ago, worth a look"
+  ],
+  "exit": 0,
+  "seconds": 6.7,
+  "output": "T-001  sent back      next: builder   Greet people politely |        antigravity sent it back: Missing bang Shown by: node src/main.mjs Ada — started 10 min ago\nT-001  sent back      next: builder   Greet people politely |        antigravity sent it back: Missing bang Shown by: node src/main.mjs Ada — started 60 min ago\nT-001  sent back      next: builder   Greet people politely |        antigravity sent it back: Missing bang Shown by: node src/main.mjs Ada — started 61 min ago, worth a look\n"
+}
