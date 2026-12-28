@@ -1,0 +1,20 @@
+{
+  "by": "antigravity",
+  "session": "b84343069a",
+  "fingerprint": "86c589b8d67fac9a",
+  "at": "2026-12-28T12:17:52.127Z",
+  "covers": [
+    6
+  ],
+  "kind": "command",
+  "command": "cat docs/features/proof.md",
+  "expect": [
+    "gates: yes",
+    "tickets/TEMPLATE.md",
+    "does not count",
+    "cannot delete"
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": "# Proof\n\n**What it does.** Records what the real app did and who checked the code, tied to that exact code.\n\n**How to get to it.** The verifier runs `evidence`. The reviewer runs `review` or `bounce`. GitHub runs `gate` and `ci-checks` on every pull request.\n\n**How to drive it.** `node --test test/cheating.test.mjs` walks the whole path with stand-in agents.\n\n**Editing the ticket template.** Set `gates: yes` and list `tickets/TEMPLATE.md` exactly under `touch`. A wildcard such as `tickets/**` does not count. You may edit the existing template, but you cannot delete it. Run `node --test test/template.test.mjs` to check these rules.\n\n**What proves it works.**\n\n- `evidence` prints `Saved. Every result has evidence.` when nothing is missing.\n- `gate` prints `is proven for code` and a fingerprint.\n- After any code change, `gate` refuses with `Older evidence is for different code`.\n- A builder who runs `review` is refused with `can't review it`.\n- After `bounce`, only new code or Rex clears the block. Rex's overrule covers the rejections made so far, not later ones.\n- On a high risk ticket, every result needs evidence from a different agent than the reviewer.\n\n**Traps.** Evidence marked `--local` was not repeated by GitHub. A picture shows one moment, so look at it yourself.\n"
+}
