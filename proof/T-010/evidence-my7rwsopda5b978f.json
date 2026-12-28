@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "a9a3dd4d1d",
+  "fingerprint": "ac7027d4bde5537e",
+  "at": "2026-12-28T21:12:31.600Z",
+  "covers": [
+    3
+  ],
+  "kind": "command",
+  "command": "node -e \"\nconst cp = require(\\\"node:child_process\\\"), fs = require(\\\"node:fs\\\"), os = require(\\\"node:os\\\"), path = require(\\\"node:path\\\");\nconst d = fs.mkdtempSync(path.join(os.tmpdir(), \\\"t010-c3-\\\"));\ntry {\n  fs.writeFileSync(path.join(d, \\\"codex\\\"), [\n    \\\"#!/usr/bin/env node\\\",\n    \\\"const rl = require(\\x27node:readline\\x27).createInterface({ input: process.stdin });\\\",\n    \\\"rl.on(\\x27line\\x27, l => {\\\",\n    \\\"  const m = JSON.parse(l);\\\",\n    \\\"  if (m.method === \\x27initialize\\x27) return console.log(JSON.stringify({ id: m.id, result: {} }));\\\",\n    \\\"  if (m.method !== \\x27hooks/list\\x27) return;\\\",\n    \\\"  console.log(JSON.stringify({ id: m.id, result: { data: [{ cwd: process.cwd(), hooks: [\\\",\n    \\\"    { command: \\x27node factory/hooks/guard.mjs codex\\x27, source: \\x27user\\x27, trustStatus: \\x27trusted\\x27, enabled: true },\\\",\n    \\\"    { command: \\x27node factory/hooks/guard.mjs.other\\x27, source: \\x27project\\x27, trustStatus: \\x27trusted\\x27, enabled: true }\\\",\n    \\\"  ] }] } }));\\\",\n    \\\"});\\\"\n  ].join(\\\"\\n\\\"), { mode: 0o755 });\n  const r = cp.spawnSync(process.execPath, [\\\"factory/cli.mjs\\\", \\\"doctor\\\"], { encoding: \\\"utf8\\\", env: { ...process.env, PATH: d + path.delimiter + process.env.PATH } });\n  const line = r.stdout.split(\\\"\\n\\\").find(x => x.includes(\\\"Codex\\\")) || \\\"\\\";\n  console.log(\\\"exit=\\\" + r.status + \\\"|\\\" + line);\n} finally { fs.rmSync(d, { recursive: true, force: true }); }\n\"",
+  "expect": [
+    "exit=0|x   Codex doesn't see the command guard. Trust the folder in Codex first. Open Terminal in the project folder, run codex, type /hooks, and trust the hook that runs factory/hooks/guard.mjs."
+  ],
+  "exit": 0,
+  "seconds": 0.9,
+  "output": "exit=0|x   Codex doesn't see the command guard. Trust the folder in Codex first. Open Terminal in the project folder, run codex, type /hooks, and trust the hook that runs factory/hooks/guard.mjs.\n"
+}
