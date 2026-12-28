@@ -1,0 +1,21 @@
+{
+  "by": "antigravity",
+  "session": "a9a3dd4d1d",
+  "fingerprint": "ac7027d4bde5537e",
+  "at": "2026-12-28T21:12:41.687Z",
+  "covers": [
+    4
+  ],
+  "kind": "command",
+  "command": "node -e \"\nconst cp = require(\\\"node:child_process\\\"), fs = require(\\\"node:fs\\\"), os = require(\\\"node:os\\\"), path = require(\\\"node:path\\\");\nconst d = fs.mkdtempSync(path.join(os.tmpdir(), \\\"t010-c4-\\\"));\nconst empty = path.join(d, \\\"no-codex\\\");\nfs.mkdirSync(empty);\nfs.symlinkSync(cp.execFileSync(\\\"/bin/sh\\\", [\\\"-c\\\", \\\"command -v git\\\"], { encoding: \\\"utf8\\\" }).trim(), path.join(empty, \\\"git\\\"));\ntry {\n  fs.writeFileSync(path.join(d, \\\"codex\\\"), [\n    \\\"#!/usr/bin/env node\\\",\n    \\\"const rl = require(\\x27node:readline\\x27).createInterface({ input: process.stdin });\\\",\n    \\\"const m = process.env.MODE;\\\",\n    \\\"if (m === \\x27exit5\\x27) process.exit(5);\\\",\n    \\\"if (m === \\x27bad\\x27) { console.log(\\x27not-json\\x27); process.exit(0); }\\\",\n    \\\"if (m === \\x27hang\\x27) { setInterval(() => {}, 1000); return; }\\\",\n    \\\"rl.on(\\x27line\\x27, l => {\\\",\n    \\\"  const msg = JSON.parse(l);\\\",\n    \\\"  if (msg.method === \\x27initialize\\x27) return console.log(JSON.stringify({ id: msg.id, result: {} }));\\\",\n    \\\"  if (msg.method === \\x27hooks/list\\x27) console.log(JSON.stringify({ id: msg.id, result: { data: [{ cwd: process.cwd(), hooks: [{ handlerType: \\x27command\\x27, enabled: true, trustStatus: \\x27trusted\\x27 }] }] } }));\\\",\n    \\\"});\\\"\n  ].join(\\\"\\n\\\"), { mode: 0o755 });\n  for (const mode of [\\\"absent\\\", \\\"exit5\\\", \\\"bad\\\", \\\"nocommand\\\", \\\"hang\\\"]) {\n    const p = mode === \\\"absent\\\" ? empty : d + path.delimiter + process.env.PATH;\n    const r = cp.spawnSync(process.execPath, [\\\"factory/cli.mjs\\\", \\\"doctor\\\"], { encoding: \\\"utf8\\\", env: { ...process.env, PATH: p, MODE: mode } });\n    const lines = r.stdout.trim().split(\\\"\\n\\\");\n    const line = lines.find(x => x.includes(\\\"Codex\\\")) || \\\"\\\";\n    const hasRules = lines.some(x => x.includes(\\\"Rules and tickets are valid\\\"));\n    console.log(mode + \\\"|exit=\\\" + r.status + \\\"|n=\\\" + lines.length + \\\"|rules=\\\" + hasRules + \\\"|\\\" + line);\n  }\n} finally { fs.rmSync(d, { recursive: true, force: true }); }\n\"",
+  "expect": [
+    "absent|exit=0|n=7|rules=true|?   We couldn't check whether Codex trusts the command guard because codex was not found. Look in Codex with /hooks.",
+    "exit5|exit=0|n=7|rules=true|?   We couldn't check whether Codex trusts the command guard because Codex exited with code 5. Look in Codex with /hooks.",
+    "bad|exit=0|n=7|rules=true|?   We couldn't check whether Codex trusts the command guard because the reply was unexpected. Look in Codex with /hooks.",
+    "nocommand|exit=0|n=7|rules=true|?   We couldn't check whether Codex trusts the command guard because the reply was unexpected. Look in Codex with /hooks.",
+    "hang|exit=0|n=7|rules=true|?   We couldn't check whether Codex trusts the command guard because Codex did not finish within 10 seconds. Look in Codex with /hooks."
+  ],
+  "exit": 0,
+  "seconds": 13.4,
+  "output": "absent|exit=0|n=7|rules=true|?   We couldn't check whether Codex trusts the command guard because codex was not found. Look in Codex with /hooks.\nexit5|exit=0|n=7|rules=true|?   We couldn't check whether Codex trusts the command guard because Codex exited with code 5. Look in Codex with /hooks.\nbad|exit=0|n=7|rules=true|?   We couldn't check whether Codex trusts the command guard because the reply was unexpected. Look in Codex with /hooks.\nnocommand|exit=0|n=7|rules=true|?   We couldn't check whether Codex trusts the command guard because the reply was unexpected. Look in Codex with /hooks.\nhang|exit=0|n=7|rules=true|?   We couldn't check whether Codex trusts the command guard because Codex did not finish within 10 seconds. Look in Codex with /hooks.\n"
+}

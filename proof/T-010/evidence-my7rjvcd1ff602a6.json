@@ -1,0 +1,22 @@
+{
+  "by": "antigravity",
+  "session": "828f2d5fb6",
+  "fingerprint": "2218e82cccb1f5bd",
+  "at": "2026-12-28T21:02:15.526Z",
+  "covers": [
+    4
+  ],
+  "kind": "command",
+  "command": "node -e 'const fs=require(\"node:fs\"),os=require(\"node:os\"),p=require(\"node:path\"),cp=require(\"node:child_process\");const d=fs.mkdtempSync(p.join(os.tmpdir(),\"ev4-\"));try{const empty=p.join(d,\"empty\");fs.mkdirSync(empty);const git=cp.spawnSync(\"/bin/sh\",[\"-c\",\"command -v git\"],{encoding:\"utf8\"}).stdout.trim();fs.symlinkSync(git,p.join(empty,\"git\"));const bin=p.join(d,\"bin\");fs.mkdirSync(bin);fs.writeFileSync(p.join(bin,\"codex\"),`#!${process.execPath}\\nconst rl=require(\"node:readline\").createInterface({input:process.stdin});const st=process.env.ST;if(st===\"fail\")process.exit(5);if(st===\"invalid\"){console.log(\"oops\");process.exit(0);}if(st===\"hang\"){setInterval(()=>{},1000);return;}rl.on(\"line\",l=>{const m=JSON.parse(l);if(m.id===1)console.log(JSON.stringify({id:1,result:{}}));if(m.id===2)console.log(JSON.stringify({id:2,error:{message:\"nope\"}}));});`,{mode:0o755});for(const st of [\"absent\",\"fail\",\"invalid\",\"error\",\"hang\"]){const PATH=st===\"absent\"?empty:bin+\":\"+process.env.PATH;const r=cp.spawnSync(process.execPath,[\"factory/cli.mjs\",\"doctor\"],{encoding:\"utf8\",env:{...process.env,PATH,ST:st}});const lines=r.stdout.trim().split(\"\\n\");console.log(st,r.status,lines.length,lines[lines.length-1]);if(st===\"absent\")console.log(r.stdout.trim());if(r.status!==0||lines.length!==7||!lines[6].startsWith(\"?  \"))process.exit(1);}}finally{fs.rmSync(d,{recursive:true,force:true});}'",
+  "expect": [
+    "because codex was not found. Look in Codex with /hooks.",
+    "because Codex exited with code 5. Look in Codex with /hooks.",
+    "because the reply was unexpected. Look in Codex with /hooks.",
+    "because Codex rejected the request. Look in Codex with /hooks.",
+    "because Codex did not finish within 10 seconds. Look in Codex with /hooks.",
+    "Rules and tickets are valid"
+  ],
+  "exit": 0,
+  "seconds": 13.9,
+  "output": "absent 0 7 ?   We couldn't check whether Codex trusts the command guard because codex was not found. Look in Codex with /hooks.\nok  Node 22 or newer\nok  Git hooks are on\nok  Repo is on GitHub\nok  GitHub runs the checks\nx   GitHub blocks merges without proof. Rex runs this once: node factory/cli.mjs protect\nok  Rules and tickets are valid\n?   We couldn't check whether Codex trusts the command guard because codex was not found. Look in Codex with /hooks.\nfail 0 7 ?   We couldn't check whether Codex trusts the command guard because Codex exited with code 5. Look in Codex with /hooks.\ninvalid 0 7 ?   We couldn't check whether Codex trusts the command guard because the reply was unexpected. Look in Codex with /hooks.\nerror 0 7 ?   We couldn't check whether Codex trusts the command guard because Codex rejected the request. Look in Codex with /hooks.\nhang 0 7 ?   We couldn't check whether Codex trusts the command guard because Codex did not finish within 10 seconds. Look in Codex with /hooks.\n"
+}

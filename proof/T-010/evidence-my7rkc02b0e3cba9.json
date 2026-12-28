@@ -1,0 +1,20 @@
+{
+  "by": "antigravity",
+  "session": "828f2d5fb6",
+  "fingerprint": "2218e82cccb1f5bd",
+  "at": "2026-12-28T21:02:51.016Z",
+  "covers": [
+    7
+  ],
+  "kind": "command",
+  "command": "node -e 'const t=require(\"node:fs\").readFileSync(\"docs/features/control.md\",\"utf8\");console.log(t.slice(t.indexOf(\"Run \"),t.indexOf(\"After Rex\")))'",
+  "expect": [
+    "`ok` means the hook is enabled and trusted or managed.",
+    "An `x` means Codex cannot see the hook or it is disabled, untrusted or modified.",
+    "A `?` means the check could not finish or interpret the reply.",
+    "Trust the folder in Codex first. Open Terminal in the project folder, run `codex`, type `/hooks`, and trust the hook that runs `factory/hooks/guard.mjs`."
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": "Run `node factory/cli.mjs doctor` in the project folder. On the Codex command guard line, `ok` means the hook is enabled and trusted or managed. An `x` means Codex cannot see the hook or it is disabled, untrusted or modified. A `?` means the check could not finish or interpret the reply. Check the hook in Codex with `/hooks`.\n\nTrust the folder in Codex first. Open Terminal in the project folder, run `codex`, type `/hooks`, and trust the hook that runs `factory/hooks/guard.mjs`. Enable it if disabled. Run `doctor` again and look for `Codex trusts the command guard`.\n\n\n"
+}

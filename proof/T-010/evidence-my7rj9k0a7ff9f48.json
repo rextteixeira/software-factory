@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "828f2d5fb6",
+  "fingerprint": "2218e82cccb1f5bd",
+  "at": "2026-12-28T21:02:00.271Z",
+  "covers": [
+    3
+  ],
+  "kind": "command",
+  "command": "node -e 'const fs=require(\"node:fs\"),os=require(\"node:os\"),p=require(\"node:path\"),cp=require(\"node:child_process\");const d=fs.mkdtempSync(p.join(os.tmpdir(),\"ev3-\"));try{fs.writeFileSync(p.join(d,\"codex\"),`#!${process.execPath}\\nconst rl=require(\"node:readline\").createInterface({input:process.stdin});rl.on(\"line\",l=>{const m=JSON.parse(l);if(m.id===1)console.log(JSON.stringify({id:1,result:{}}));if(m.id===2)console.log(JSON.stringify({id:2,result:{data:[{hooks:[{command:\"node factory/hooks/guard.mjs.other codex\",enabled:true,trustStatus:\"trusted\"}]}]}}));});`,{mode:0o755});const r=cp.spawnSync(process.execPath,[\"factory/cli.mjs\",\"doctor\"],{encoding:\"utf8\",env:{...process.env,PATH:d+\":\"+process.env.PATH}});const line=r.stdout.trim().split(\"\\n\").pop();console.log(r.status,line);if(r.status!==0)process.exit(1);}finally{fs.rmSync(d,{recursive:true,force:true});}'",
+  "expect": [
+    "x   Codex doesn't see the command guard. Trust the folder in Codex first. Open Terminal in the project folder, run codex, type /hooks, and trust the hook that runs factory/hooks/guard.mjs."
+  ],
+  "exit": 0,
+  "seconds": 0.9,
+  "output": "0 x   Codex doesn't see the command guard. Trust the folder in Codex first. Open Terminal in the project folder, run codex, type /hooks, and trust the hook that runs factory/hooks/guard.mjs.\n"
+}
