@@ -1,0 +1,22 @@
+{
+  "by": "antigravity",
+  "session": "b84343069a",
+  "fingerprint": "86c589b8d67fac9a",
+  "at": "2026-12-28T12:17:37.658Z",
+  "covers": [
+    4
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const b = makeSandbox(); try { const c = b.worktree(\"cfg\"); b.write(c, { \"tickets/T-001.md\": \"Done\\n\", \"tickets/T-002.md\": \"Other\\n\", \"proof/T-001/review-a.json\": \"{}\\n\" }); b.run(\"git\", [\"add\", \"-A\"], { cwd: c }); b.run(\"git\", [\"commit\", \"-qm\", \"seed\"], { cwd: c }); b.run(\"git\", [\"push\", \"-q\", \"origin\", \"HEAD:refs/heads/fixture\"], { cwd: c }); b.run(\"git\", [\"symbolic-ref\", \"refs/remotes/origin/HEAD\", \"refs/remotes/origin/fixture\"], { cwd: c }); const paths = [\"tickets/T-001.md\", \"tickets/T-002.md\", \"tickets/TEMPLATE.md.bak\", \"tickets/x/TEMPLATE.md\", \"proof/T-001/review-a.json\", \"proof/T-003/notes.txt\"]; b.newTicket({ kind: \"chore\", verify: \"\", touch: [\"tickets/TEMPLATE.md\", ...paths].join(\", \"), gates: \"yes\" }); const r = b.build(\"T-003\", Object.fromEntries(paths.map((p) => [p, \"changed\\n\"]))); console.log(r.ok); console.log(r.output); } finally { b.close(); }'",
+  "expect": [
+    "[scope] tickets/T-001.md",
+    "[scope] tickets/T-002.md",
+    "[scope] tickets/TEMPLATE.md.bak",
+    "[scope] tickets/x/TEMPLATE.md",
+    "[scope] proof/T-001/review-a.json",
+    "[scope] proof/T-003/notes.txt"
+  ],
+  "exit": 0,
+  "seconds": 2.7,
+  "output": "false\nAttempt 1 of 3 failed:\n  x [scope] proof/T-001/review-a.json is not part of T-003's ticket or proof.\n      Only the factory writes to these folders.\n  x [scope] proof/T-003/notes.txt is not part of T-003's ticket or proof.\n      Only the factory writes to these folders.\n  x [scope] tickets/T-001.md is not part of T-003's ticket or proof.\n      Only the factory writes to these folders.\n  x [scope] tickets/T-002.md is not part of T-003's ticket or proof.\n      Only the factory writes to these folders.\n  x [scope] tickets/TEMPLATE.md.bak is not part of T-003's ticket or proof.\n      Only the factory writes to these folders.\n  x [scope] tickets/x/TEMPLATE.md is not part of T-003's ticket or proof.\n      Only the factory writes to these folders.\n\n"
+}

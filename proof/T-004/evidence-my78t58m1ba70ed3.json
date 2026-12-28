@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "b84343069a",
+  "fingerprint": "86c589b8d67fac9a",
+  "at": "2026-12-28T12:17:47.366Z",
+  "covers": [
+    5
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const b = makeSandbox(); try { b.newTicket({ kind: \"chore\", verify: \"\", touch: \"tickets/TEMPLATE.md\", gates: \"yes\" }); const t = b.take(\"T-001\", \"builder\", \"codex\"); b.as(\"codex\", \"builder\")(\"git\", [\"rm\", \"tickets/TEMPLATE.md\"], { cwd: t.folder }); b.as(\"codex\", \"builder\")(\"git\", [\"commit\", \"-qm\", \"rm\"], { cwd: t.folder }); const r = b.factory(\"codex\", \"builder\")([\"submit\", \"T-001\"], { cwd: t.folder }); console.log(r.ok); console.log(r.output); } finally { b.close(); }'",
+  "expect": [
+    "[scope] tickets/TEMPLATE.md may only be edited."
+  ],
+  "exit": 0,
+  "seconds": 2.1,
+  "output": "false\nAttempt 1 of 3 failed:\n  x [scope] tickets/TEMPLATE.md may only be edited.\n      Keep the existing template in place.\n\n"
+}

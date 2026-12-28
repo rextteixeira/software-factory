@@ -1,0 +1,18 @@
+{
+  "by": "antigravity",
+  "session": "b84343069a",
+  "fingerprint": "86c589b8d67fac9a",
+  "at": "2026-12-28T12:17:42.809Z",
+  "covers": [
+    4
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const b = makeSandbox(); try { b.newTicket({ kind: \"chore\", verify: \"\", touch: \"tickets/TEMPLATE.md, tickets/template.md\", gates: \"yes\" }); const t = b.take(\"T-001\", \"builder\", \"codex\"); b.as(\"codex\", \"builder\")(\"git\", [\"mv\", \"tickets/TEMPLATE.md\", \"tickets/template.md\"], { cwd: t.folder }); b.as(\"codex\", \"builder\")(\"git\", [\"commit\", \"-qm\", \"mv\"], { cwd: t.folder }); const r = b.factory(\"codex\", \"builder\")([\"submit\", \"T-001\"], { cwd: t.folder }); console.log(r.ok); console.log(r.output); } finally { b.close(); }'",
+  "expect": [
+    "[scope] tickets/template.md",
+    "[scope] tickets/TEMPLATE.md may only be edited."
+  ],
+  "exit": 0,
+  "seconds": 2,
+  "output": "false\nAttempt 1 of 3 failed:\n  x [scope] tickets/TEMPLATE.md may only be edited.\n      Keep the existing template in place.\n  x [scope] tickets/template.md is not part of T-001's ticket or proof.\n      Only the factory writes to these folders.\n\n"
+}
