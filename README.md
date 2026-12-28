@@ -52,7 +52,7 @@ GitHub only blocks unproven merges on public repos, or private ones with GitHub 
 | --- | --- | --- |
 | `parked` | An agent stopped and needs a decision | Answer the question, and Claude reopens it |
 | `sent back` | The verifier or reviewer found a real problem | Nothing, the builder gets another go |
-| `needs proof` after you updated a branch | Main changed the same file | Nothing, it gets checked again |
+| `needs proof` after the branch was updated | Main changed the same file | Nothing, it gets checked again |
 | `STOPPED` | You or an agent hit the stop switch | Tell Claude to start again |
 
 Every command: `node factory/cli.mjs`. Why it works this way, and what it can't do: [docs/design.md](docs/design.md).

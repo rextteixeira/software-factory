@@ -52,10 +52,13 @@ function commitFacts(cwd, commit) {
   return { commit, name, session, paths: git(listing, { cwd }).split("\0").filter(Boolean) };
 }
 
-export function fingerprint(files, id) {
+export function fingerprint(files, id, changedOnMain) {
   const rows = files
     .filter((file) => !isProofFile(file.path, id))
-    .map((file) => `${file.path}\0${file.mode}\0${file.newOid}`)
+    .map((file) => {
+      const mainVersion = changedOnMain.has(file.path) ? [file.oldMode, file.oldOid] : [];
+      return [file.path, file.mode, file.newOid, ...mainVersion].join("\0");
+    })
     .sort();
   return createHash("sha256").update(rows.join("\n")).digest("hex").slice(0, 16);
 }
@@ -78,10 +81,12 @@ export function readChange({ cwd = process.cwd(), base, head = "HEAD" }) {
   }
   const newCommits = (...order) => git(["rev-list", ...order, `${mergeBase}..${headSha}`], { cwd }).split("\n").filter(Boolean);
   const [firstCommit = null] = newCommits("--first-parent", "--reverse");
+  const landed = firstCommit ? rawDiff(cwd, `${firstCommit}^`, mergeBase) : [];
+  const changedOnMain = new Set(landed.map((file) => file.path));
   const commits = newCommits().map((commit) => commitFacts(cwd, commit));
   return {
     cwd, headSha, mergeBase, work, tickets, ticketFile, id, ticket, commits, firstCommit,
-    fingerprint: fingerprint(files, id),
+    fingerprint: fingerprint(files, id, changedOnMain),
   };
 }
 

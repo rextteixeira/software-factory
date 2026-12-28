@@ -19,4 +19,6 @@
 - After `bounce`, only new code or Rex clears the block. Rex's overrule covers the rejections made so far, not later ones.
 - On a high risk ticket, every result needs evidence from a different agent than the reviewer.
 
+**When bringing main in cancels proof.** If main changed a file the ticket also changed, bringing main into the branch cancels the older evidence and review. This holds however the versions were combined, even when a builder keeps only the ticket's version or git merges without a conflict. It happens again each time main brings a new version of the file. If main changed none of the ticket's files, the proof stays valid. Run `node --test test/main-changed.test.mjs` to check both.
+
 **Traps.** Evidence marked `--local` was not repeated by GitHub. A picture shows one moment, so look at it yourself.
