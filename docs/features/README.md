@@ -1,6 +1,6 @@
 # Feature map
 
-What Rex and his agents can do with the factory, and what proves each part works. Agents read this to decide what to try. Keep one page per area, listed here.
+What Rex and their agents can do with the factory, and what proves each part works. Agents read this to decide what to try. Keep one page per area, listed here.
 
 - [Tickets](tickets.md): write one, hand it over, see where it stands
 - [Proof](proof.md): evidence, review, sending work back
