@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "5555d92bad",
+  "fingerprint": "c5a733c021b2b730",
+  "at": "2026-12-28T20:08:23.791Z",
+  "covers": [
+    5
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e '\nimport { chmodSync, readFileSync, writeFileSync, mkdirSync } from \"node:fs\";\nimport { join } from \"node:path\";\nimport { spawnSync } from \"node:child_process\";\nimport { makeSandbox } from \"./test/helpers/sandbox.mjs\";\nconst realGit = spawnSync(\"which\", [\"git\"], { encoding: \"utf8\" }).stdout.trim();\nconst count = (f) => { const s = readFileSync(f, \"utf8\").trim(); return s ? s.split(\"\\n\").length : 0; };\nconst box = makeSandbox();\ntry {\n  box.newTicket();\n  const wt = box.worktree(\"T-001-b\");\n  box.factory(\"codex\", \"builder\")([\"take\", \"T-001\", \"--as\", \"builder\"], { cwd: wt });\n  box.write(wt, {\n    \"src/greet.mjs\": \"export function greet(name) { return `Hello ${name}!`; }\\n\",\n    \"test/polite.test.mjs\": \"import test from \\\"node:test\\\"; import assert from \\\"node:assert/strict\\\"; import { greet } from \\\"../src/greet.mjs\\\"; test(\\\"bang\\\", () => assert.match(greet(\\\"Bo\\\"), /!$/));\\n\",\n    \"docs/features/greeting.md\": \"# Greeting\\n\",\n  });\n  box.as(\"codex\", \"builder\")(\"git\", [\"add\", \"-A\"], { cwd: wt });\n  box.as(\"codex\", \"builder\")(\"git\", [\"commit\", \"-q\", \"-m\", \"work\"], { cwd: wt });\n  const dir = join(box.root, \"shim\"); const pl1 = join(dir, \"p1\"); const pl2 = join(dir, \"p2\");\n  mkdirSync(dir, { recursive: true }); writeFileSync(pl1, \"\"); writeFileSync(pl2, \"\");\n  writeFileSync(join(dir, \"git\"), \"#!/bin/sh\\nif [ \\\"$1\\\" = push ]; then echo x >> \\\"$PL\\\"; echo \\\"error: cannot lock ref 'refs/remotes/origin/main': stale\\\" >&2; exit 1; fi\\nexec \\\"$RG\\\" \\\"$@\\\"\\n\");\n  chmodSync(join(dir, \"git\"), 0o755);\n  const sub = box.factory(\"codex\", \"builder\")([\"submit\", \"T-001\"], { cwd: wt, extra: { PATH: dir + \":\" + process.env.PATH, RG: realGit, PL: pl1 } });\n  const direct = spawnSync(process.execPath, [\"--input-type=module\", \"-e\", \"import { git } from \\\"./factory/lib/shell.mjs\\\"; git([\\\"push\\\", \\\"-q\\\", \\\"origin\\\", \\\"HEAD:refs/heads/factory/T-001\\\"]);\"], { cwd: wt, encoding: \"utf8\", env: { ...process.env, PATH: dir + \":\" + process.env.PATH, RG: realGit, PL: pl2 } });\n  console.log(JSON.stringify({ submitExit: sub.ok ? 0 : 1, submitPushes: count(pl1), directExit: direct.status, directPushes: count(pl2) }));\n} finally { box.close(); }\n'",
+  "expect": [
+    "\"submitExit\":1,\"submitPushes\":1,\"directExit\":1,\"directPushes\":1"
+  ],
+  "exit": 0,
+  "seconds": 4.2,
+  "output": "{\"submitExit\":1,\"submitPushes\":1,\"directExit\":1,\"directPushes\":1}\n"
+}
