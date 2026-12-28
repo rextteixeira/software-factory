@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "a9a3dd4d1d",
+  "fingerprint": "ac7027d4bde5537e",
+  "at": "2026-12-28T21:13:05.983Z",
+  "covers": [
+    5
+  ],
+  "kind": "command",
+  "command": "node -e \"\nconst cp = require(\\\"node:child_process\\\"), fs = require(\\\"node:fs\\\"), os = require(\\\"node:os\\\"), path = require(\\\"node:path\\\");\nconst d = fs.mkdtempSync(path.join(os.tmpdir(), \\\"t010-c5-\\\"));\nconst alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code !== \\\"ESRCH\\\"; } };\ntry {\n  const cfg = path.join(d, \\\"config.toml\\\");\n  const cfgText = \\\"model = \\x27unchanged\\x27\\n\\\";\n  fs.writeFileSync(cfg, cfgText);\n  fs.writeFileSync(path.join(d, \\\"codex\\\"), [\n    \\\"#!/usr/bin/env node\\\",\n    \\\"const fs = require(\\x27node:fs\\x27), cp = require(\\x27node:child_process\\x27);\\\",\n    \\\"const rl = require(\\x27node:readline\\x27).createInterface({ input: process.stdin });\\\",\n    \\\"const mode = process.env.MODE, out = process.env.OUT;\\\",\n    \\\"if (mode === \\x27orphan\\x27) { const c = cp.spawn(\\x27sleep\\x27, [\\x2730\\x27], { stdio: \\x27inherit\\x27 }); fs.writeFileSync(out, String(c.pid)); process.exit(1); }\\\",\n    \\\"if (mode === \\x27hang\\x27) { const c = cp.spawn(\\x27sleep\\x27, [\\x2730\\x27], { stdio: \\x27inherit\\x27 }); fs.writeFileSync(out, process.pid + \\x27,\\x27 + c.pid); setInterval(() => {}, 1000); return; }\\\",\n    \\\"rl.on(\\x27line\\x27, l => {\\\",\n    \\\"  const m = JSON.parse(l);\\\",\n    \\\"  fs.appendFileSync(out, m.method + \\x27,\\x27);\\\",\n    \\\"  if (m.method === \\x27initialize\\x27) return console.log(JSON.stringify({ id: m.id, result: {} }));\\\",\n    \\\"  if (m.method === \\x27hooks/list\\x27) console.log(JSON.stringify({ id: m.id, result: { data: [{ cwd: process.cwd(), hooks: [] }] } }));\\\",\n    \\\"});\\\"\n  ].join(\\\"\\n\\\"), { mode: 0o755 });\n  const env = (MODE, OUT) => ({ ...process.env, PATH: d + path.delimiter + process.env.PATH, CODEX_HOME: d, MODE, OUT });\n  const mlog = path.join(d, \\\"methods\\\");\n  cp.spawnSync(process.execPath, [\\\"factory/cli.mjs\\\", \\\"doctor\\\"], { encoding: \\\"utf8\\\", env: env(\\\"proto\\\", mlog) });\n  console.log(\\\"proto=\\\" + fs.readFileSync(mlog, \\\"utf8\\\") + \\\"|cfgUnchanged=\\\" + (fs.readFileSync(cfg, \\\"utf8\\\") === cfgText));\n  const opid = path.join(d, \\\"opid\\\");\n  const t0 = Date.now();\n  const r2 = cp.spawnSync(process.execPath, [\\\"factory/cli.mjs\\\", \\\"doctor\\\"], { encoding: \\\"utf8\\\", env: env(\\\"orphan\\\", opid) });\n  console.log(\\\"orphan|fast=\\\" + (Date.now() - t0 < 5000) + \\\"|childAlive=\\\" + alive(Number(fs.readFileSync(opid, \\\"utf8\\\"))) + \\\"|exit=\\\" + r2.status);\n  const hpid = path.join(d, \\\"hpid\\\");\n  const r3 = cp.spawnSync(process.execPath, [\\\"factory/cli.mjs\\\", \\\"doctor\\\"], { encoding: \\\"utf8\\\", env: env(\\\"hang\\\", hpid) });\n  const [pp, cp2] = fs.readFileSync(hpid, \\\"utf8\\\").split(\\\",\\\").map(Number);\n  console.log(\\\"hang|parentAlive=\\\" + alive(pp) + \\\"|childAlive=\\\" + alive(cp2) + \\\"|exit=\\\" + r3.status);\n} finally { fs.rmSync(d, { recursive: true, force: true }); }\n\"",
+  "expect": [
+    "proto=initialize,initialized,hooks/list,|cfgUnchanged=true",
+    "orphan|fast=true|childAlive=false|exit=0",
+    "hang|parentAlive=false|childAlive=false|exit=0"
+  ],
+  "exit": 0,
+  "seconds": 12.9,
+  "output": "proto=initialize,initialized,hooks/list,|cfgUnchanged=true\norphan|fast=true|childAlive=false|exit=0\nhang|parentAlive=false|childAlive=false|exit=0\n"
+}

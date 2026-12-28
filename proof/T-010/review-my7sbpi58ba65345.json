@@ -1,0 +1,16 @@
+{
+  "by": "claude",
+  "session": "851c27a243",
+  "fingerprint": "ac7027d4bde5537e",
+  "at": "2026-12-28T21:24:08.275Z",
+  "summary": "Checked each rule against the code, the real codex-cli 0.180.0 and stand-ins. Trust states, failure answers, the 10 second limit and process cleanup hold, the docs cover rules 6 and 7, and the three problems from the earlier bounce are fixed. One non-blocking flaw: on macOS a second kill of a stalled Codex's process group can throw EPERM, so doctor sometimes gives the vaguer reason 'the hook check failed'. It still prints ?, exits 0, prints every line and leaves nothing running.",
+  "tried": [
+    "Real Codex with temporary CODEX_HOME folders: nothing trusted, folder only, hook trusted, hash changed, hook disabled, extra mcp_tool hook, broken config.toml. Printed x doesn't see, x untrusted, ok, x modified, x disabled, ok, ? in that order",
+    "Stand-in codex sending empty data, null hook, null result, JSON null, no hooks, text for enabled, wrong folder, out of order reply, unexpected request, exit 1 after answering, and a codex file that can't run. All printed ? with exit 0 and all 7 lines",
+    "Stand-in codex that ignores SIGTERM, stalls and has children holding its output. doctor returned in about 10 seconds with ? and no process survived",
+    "Probe run 30 at once on a stalled codex with 4 children: 7 crashed with kill EPERM. Through doctor, 1 of 30 runs hit it and still printed ? with exit 0 and no leftovers",
+    "Real codex probe 40 times: ok every time. Three more doctor runs left config.toml unchanged and no codex process behind",
+    "Ran doctor from a subfolder, a symlinked path and a path typed in different case. All printed ok",
+    "Broke the code seven ways in a throwaway clone. The ticket's tests failed each time. The full suite passes 108 of 108"
+  ]
+}

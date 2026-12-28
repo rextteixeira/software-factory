@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "a9a3dd4d1d",
+  "fingerprint": "ac7027d4bde5537e",
+  "at": "2026-12-28T21:12:10.563Z",
+  "covers": [
+    1
+  ],
+  "kind": "command",
+  "command": "node -e \"\nconst cp = require(\\\"node:child_process\\\"), fs = require(\\\"node:fs\\\"), os = require(\\\"node:os\\\"), path = require(\\\"node:path\\\");\nconst d = fs.mkdtempSync(path.join(os.tmpdir(), \\\"t010-c1-\\\"));\ntry {\n  fs.writeFileSync(path.join(d, \\\"codex\\\"), \\\"#!/usr/bin/env node\\nconst rl=require(\\x27node:readline\\x27).createInterface({input:process.stdin});\\nconst mode=process.env.MODE;\\nlet step=0;\\nrl.on(\\x27line\\x27,l=>{\\n  const m=JSON.parse(l);\\n  if(m.method!==[\\x27initialize\\x27,\\x27initialized\\x27,\\x27hooks/list\\x27][step++])process.exit(3);\\n  if(m.method===\\x27initialize\\x27)return console.log(JSON.stringify({id:m.id,result:{}}));\\n  if(m.method===\\x27initialized\\x27)return;\\n  if(m.params.cwds[0]!==process.cwd())process.exit(4);\\n  const cmd=\\x27node \\\\\\\"\\$(git rev-parse --show-toplevel)/factory/hooks/guard.mjs\\\\\\\" codex\\x27;\\n  const hooks=[{command:cmd.replace(\\x27guard.mjs\\x27,\\x27guard.mjs.other\\x27),enabled:true,trustStatus:\\x27trusted\\x27,source:\\x27project\\x27}];\\n  if(mode===\\x27mcp\\x27){hooks.push({handlerType:\\x27mcpTool\\x27,server:\\x27s\\x27,tool:\\x27t\\x27},{command:cmd,enabled:true,trustStatus:\\x27trusted\\x27,source:\\x27project\\x27});}\\n  else{hooks.push({command:cmd,enabled:true,trustStatus:\\x27managed\\x27,source:mode});}\\n  console.log(JSON.stringify({id:m.id,result:{data:[{cwd:process.cwd(),hooks}]}}));\\n});\\n\\\", { mode: 0o755 });\n  for (const mode of [\\\"mcp\\\", \\\"mdm\\\", \\\"system\\\"]) {\n    const r = cp.spawnSync(process.execPath, [\\\"factory/cli.mjs\\\", \\\"doctor\\\"], { encoding: \\\"utf8\\\", env: { ...process.env, PATH: d + path.delimiter + process.env.PATH, MODE: mode } });\n    const line = r.stdout.split(\\\"\\n\\\").find(x => x.includes(\\\"Codex\\\")) || \\\"\\\";\n    console.log(mode + \\\"|exit=\\\" + r.status + \\\"|\\\" + line);\n  }\n} finally { fs.rmSync(d, { recursive: true, force: true }); }\n\"",
+  "expect": [
+    "mcp|exit=0|ok  Codex trusts the command guard",
+    "mdm|exit=0|ok  Codex trusts the command guard",
+    "system|exit=0|ok  Codex trusts the command guard"
+  ],
+  "exit": 0,
+  "seconds": 2.4,
+  "output": "mcp|exit=0|ok  Codex trusts the command guard\nmdm|exit=0|ok  Codex trusts the command guard\nsystem|exit=0|ok  Codex trusts the command guard\n"
+}

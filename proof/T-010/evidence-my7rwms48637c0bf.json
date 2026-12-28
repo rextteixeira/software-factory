@@ -1,0 +1,20 @@
+{
+  "by": "antigravity",
+  "session": "a9a3dd4d1d",
+  "fingerprint": "ac7027d4bde5537e",
+  "at": "2026-12-28T21:12:21.783Z",
+  "covers": [
+    2
+  ],
+  "kind": "command",
+  "command": "node -e \"\nconst cp = require(\\\"node:child_process\\\"), fs = require(\\\"node:fs\\\"), os = require(\\\"node:os\\\"), path = require(\\\"node:path\\\");\nconst d = fs.mkdtempSync(path.join(os.tmpdir(), \\\"t010-c2-\\\"));\ntry {\n  fs.writeFileSync(path.join(d, \\\"codex\\\"), [\n    \\\"#!/usr/bin/env node\\\",\n    \\\"const rl = require(\\x27node:readline\\x27).createInterface({ input: process.stdin });\\\",\n    \\\"const [trustStatus, enabled] = process.env.CASE.split(\\x27:\\x27);\\\",\n    \\\"rl.on(\\x27line\\x27, l => {\\\",\n    \\\"  const m = JSON.parse(l);\\\",\n    \\\"  if (m.method === \\x27initialize\\x27) return console.log(JSON.stringify({ id: m.id, result: {} }));\\\",\n    \\\"  if (m.method !== \\x27hooks/list\\x27) return;\\\",\n    \\\"  const cmd = \\x27node factory/hooks/guard.mjs codex\\x27;\\\",\n    \\\"  console.log(JSON.stringify({ id: m.id, result: { data: [{ cwd: process.cwd(), hooks: [{ command: cmd, source: \\x27project\\x27, trustStatus, enabled: enabled === \\x27true\\x27 }] }] } }));\\\",\n    \\\"});\\\"\n  ].join(\\\"\\n\\\"), { mode: 0o755 });\n  for (const c of [\\\"untrusted:true\\\", \\\"modified:true\\\", \\\"trusted:false\\\", \\\"managed:false\\\"]) {\n    const r = cp.spawnSync(process.execPath, [\\\"factory/cli.mjs\\\", \\\"doctor\\\"], { encoding: \\\"utf8\\\", env: { ...process.env, PATH: d + path.delimiter + process.env.PATH, CASE: c } });\n    const line = r.stdout.split(\\\"\\n\\\").find(x => x.includes(\\\"Codex\\\")) || \\\"\\\";\n    console.log(c + \\\"|exit=\\\" + r.status + \\\"|\\\" + line);\n  }\n} finally { fs.rmSync(d, { recursive: true, force: true }); }\n\"",
+  "expect": [
+    "x   Codex command guard is untrusted. Open Terminal in the project folder, run codex, type /hooks, and trust the hook that runs factory/hooks/guard.mjs.",
+    "x   Codex command guard is modified. Open Terminal in the project folder, run codex, type /hooks, and trust the hook that runs factory/hooks/guard.mjs.",
+    "x   Codex command guard is disabled (trusted). Open Terminal in the project folder, run codex, type /hooks, and trust the hook that runs factory/hooks/guard.mjs. Enable it too.",
+    "x   Codex command guard is disabled (managed). Open Terminal in the project folder, run codex, type /hooks, and trust the hook that runs factory/hooks/guard.mjs. Enable it too."
+  ],
+  "exit": 0,
+  "seconds": 3.1,
+  "output": "untrusted:true|exit=0|x   Codex command guard is untrusted. Open Terminal in the project folder, run codex, type /hooks, and trust the hook that runs factory/hooks/guard.mjs.\nmodified:true|exit=0|x   Codex command guard is modified. Open Terminal in the project folder, run codex, type /hooks, and trust the hook that runs factory/hooks/guard.mjs.\ntrusted:false|exit=0|x   Codex command guard is disabled (trusted). Open Terminal in the project folder, run codex, type /hooks, and trust the hook that runs factory/hooks/guard.mjs. Enable it too.\nmanaged:false|exit=0|x   Codex command guard is disabled (managed). Open Terminal in the project folder, run codex, type /hooks, and trust the hook that runs factory/hooks/guard.mjs. Enable it too.\n"
+}
