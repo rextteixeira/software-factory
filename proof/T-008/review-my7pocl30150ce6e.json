@@ -1,0 +1,15 @@
+{
+  "by": "claude",
+  "session": "d330a136cc",
+  "fingerprint": "c5a733c021b2b730",
+  "at": "2026-12-28T20:09:59.210Z",
+  "summary": "Checked all five results against the retry in shell.mjs. All four fetch callers go through git(), only a failed fetch naming a ref lock is retried, tries stop at five, and there is no added delay, so the 3 second waiting limit holds. The full suite passes, 93 of 93.",
+  "tried": [
+    "Real collisions: 4 and 8 processes running refresh at once while another clone pushed. Old code failed 227 of 300 runs with cannot lock ref, new code failed 0 of 300",
+    "Held a real ref lock file during status: recovered when held up to 700ms, exited 1 with git's own message in under 1 second when held 1000ms or longer",
+    "saveProof after a really rejected push: 4 fetch collisions then success saved the proof, endless collisions stopped at 5 calls, another error stopped at 1 call",
+    "protect: 5 calls on endless collisions, 1 call on another error. Real missing remote: status exits 1 after 1 fetch, doctor still finishes",
+    "push and rebase failing with the same ref lock message ran once each",
+    "Broke the code four ways (no retry, six tries, retry every error, retry every git command): test/fetch.test.mjs failed each time"
+  ]
+}

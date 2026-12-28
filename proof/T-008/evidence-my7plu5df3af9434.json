@@ -1,0 +1,18 @@
+{
+  "by": "antigravity",
+  "session": "5555d92bad",
+  "fingerprint": "c5a733c021b2b730",
+  "at": "2026-12-28T20:08:00.064Z",
+  "covers": [
+    2
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e '\nimport { chmodSync, readFileSync, writeFileSync, unlinkSync, mkdirSync } from \"node:fs\";\nimport { join } from \"node:path\";\nimport { spawnSync } from \"node:child_process\";\nimport { makeSandbox } from \"./test/helpers/sandbox.mjs\";\nconst realGit = spawnSync(\"which\", [\"git\"], { encoding: \"utf8\" }).stdout.trim();\nconst box = makeSandbox();\ntry {\n  const dir = join(box.root, \"shim\");\n  const log = join(box.root, \"calls\");\n  mkdirSync(dir, { recursive: true });\n  writeFileSync(log, \"\");\n  writeFileSync(join(dir, \"git\"), \"#!/bin/sh\\nif [ \\\"$1\\\" = fetch ]; then\\n  echo x >> \\\"$LOG\\\"\\n  echo \\\"error: cannot lock ref 'refs/remotes/origin/main': stale\\\" >&2\\n  exit 1\\nfi\\nexec \\\"$RG\\\" \\\"$@\\\"\\n\");\n  chmodSync(join(dir, \"git\"), 0o755);\n  const t0 = Date.now();\n  const r = spawnSync(process.execPath, [\"factory/cli.mjs\", \"status\"], { cwd: box.main, encoding: \"utf8\", env: { ...process.env, PATH: dir + \":\" + process.env.PATH, RG: realGit, LOG: log } });\n  const ms = Date.now() - t0;\n  const out = (r.stdout || \"\") + (r.stderr || \"\");\n  const tries = readFileSync(log, \"utf8\").trim().split(\"\\n\").length;\n  const other = join(box.root, \"other\");\n  box.run(\"git\", [\"clone\", \"-q\", join(box.root, \"origin.git\"), other], { cwd: box.root });\n  box.write(other, { \"note.txt\": \"hi\\n\" });\n  box.run(\"git\", [\"add\", \"note.txt\"], { cwd: other });\n  box.run(\"git\", [\"commit\", \"-q\", \"-m\", \"move\"], { cwd: other });\n  box.run(\"git\", [\"push\", \"-q\", \"origin\", \"main\"], { cwd: other });\n  const lock = join(box.main, \".git/refs/remotes/origin/main.lock\");\n  writeFileSync(lock, \"\");\n  const realRes = spawnSync(process.execPath, [\"factory/cli.mjs\", \"status\"], { cwd: box.main, encoding: \"utf8\" });\n  unlinkSync(lock);\n  console.log((realRes.stdout || \"\") + (realRes.stderr || \"\"));\n  console.log(JSON.stringify({ exit: r.status, tries, under3s: ms <= 3000, hasError: out.includes(\"cannot lock ref\"), realExit: realRes.status }));\n} finally { box.close(); }\n'",
+  "expect": [
+    "Unable to create",
+    "\"exit\":1,\"tries\":5,\"under3s\":true,\"hasError\":true"
+  ],
+  "exit": 0,
+  "seconds": 1.9,
+  "output": "git fetch -q --prune failed: error: cannot lock ref 'refs/remotes/origin/main': Unable to create '/private/var/folders/gd/hyp91bl52td2jz57jyvk25xh0000gn/T/factory-sandbox-qIbJ1c/app/.git/refs/remotes/origin/main.lock': File exists.\n\nAnother git process seems to be running in this repository, e.g.\nan editor opened by 'git commit'. Please make sure all processes\nare terminated then try again. If it still fails, a git process\nmay have crashed in this repository earlier:\nremove the file manually to continue.\n\n{\"exit\":1,\"tries\":5,\"under3s\":true,\"hasError\":true,\"realExit\":1}\n"
+}
