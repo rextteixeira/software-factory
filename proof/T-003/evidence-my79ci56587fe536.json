@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "5bd110a1d4",
+  "fingerprint": "526d978a00031a10",
+  "at": "2026-12-28T12:32:52.651Z",
+  "covers": [
+    3
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { readFileSync } from \\\"node:fs\\\"; import { DEFAULTS } from \\\"./factory/lib/config.mjs\\\"; import { parseTicket, ticketProblems } from \\\"./factory/lib/ticket.mjs\\\"; const raw = readFileSync(\\\"tickets/T-002.md\\\",\\\"utf8\\\"); const m = /^minutes:.*$/m.exec(raw); if (!m) throw new Error(\\\"no raw field\\\"); const t = parseTicket(raw); const probs = ticketProblems(t, DEFAULTS); if (probs.length || Object.hasOwn(t, \\\"minutes\\\")) throw new Error(JSON.stringify({ probs, keys: Object.keys(t) })); console.log(t.id, \\\"raw:\\\", m[0], \\\"problems:\\\", probs.length, \\\"hasKey:\\\", Object.hasOwn(t, \\\"minutes\\\"));\"",
+  "expect": [
+    "raw: minutes: 30",
+    "problems: 0",
+    "hasKey: false"
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": "T-002 raw: minutes: 30 problems: 0 hasKey: false\n"
+}
