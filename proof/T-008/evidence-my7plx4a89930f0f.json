@@ -1,0 +1,18 @@
+{
+  "by": "antigravity",
+  "session": "5555d92bad",
+  "fingerprint": "c5a733c021b2b730",
+  "at": "2026-12-28T20:08:04.858Z",
+  "covers": [
+    3
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e '\nimport { chmodSync, readFileSync, writeFileSync, mkdirSync } from \"node:fs\";\nimport { join } from \"node:path\";\nimport { spawnSync } from \"node:child_process\";\nimport { makeSandbox } from \"./test/helpers/sandbox.mjs\";\nconst realGit = spawnSync(\"which\", [\"git\"], { encoding: \"utf8\" }).stdout.trim();\nconst box = makeSandbox();\ntry {\n  const dir = join(box.root, \"shim\");\n  const log = join(box.root, \"calls\");\n  mkdirSync(dir, { recursive: true });\n  writeFileSync(log, \"\");\n  writeFileSync(join(dir, \"git\"), \"#!/bin/sh\\nif [ \\\"$1\\\" = fetch ]; then\\n  echo x >> \\\"$LOG\\\"\\n  echo \\\"fatal: remote unreachable\\\" >&2\\n  exit 128\\nfi\\nexec \\\"$RG\\\" \\\"$@\\\"\\n\");\n  chmodSync(join(dir, \"git\"), 0o755);\n  const r = spawnSync(process.execPath, [\"factory/cli.mjs\", \"status\"], { cwd: box.main, encoding: \"utf8\", env: { ...process.env, PATH: dir + \":\" + process.env.PATH, RG: realGit, LOG: log } });\n  const out = (r.stdout || \"\") + (r.stderr || \"\");\n  const tries = readFileSync(log, \"utf8\").trim().split(\"\\n\").length;\n  box.run(\"git\", [\"remote\", \"set-url\", \"origin\", join(box.root, \"missing.git\")]);\n  const realRes = spawnSync(process.execPath, [\"factory/cli.mjs\", \"status\"], { cwd: box.main, encoding: \"utf8\" });\n  console.log((realRes.stdout || \"\") + (realRes.stderr || \"\"));\n  console.log(JSON.stringify({ exit: r.status, tries, hasError: out.includes(\"remote unreachable\"), realExit: realRes.status }));\n} finally { box.close(); }\n'",
+  "expect": [
+    "does not appear to be a git repository",
+    "\"exit\":1,\"tries\":1,\"hasError\":true,\"realExit\":1"
+  ],
+  "exit": 0,
+  "seconds": 1,
+  "output": "git fetch -q --prune failed: fatal: '/private/var/folders/gd/hyp91bl52td2jz57jyvk25xh0000gn/T/factory-sandbox-FyD8NU/missing.git' does not appear to be a git repository\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.\n\n{\"exit\":1,\"tries\":1,\"hasError\":true,\"realExit\":1}\n"
+}
