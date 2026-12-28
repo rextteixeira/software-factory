@@ -64,7 +64,7 @@ export function doctor({ cwd }) {
     ["Rules and tickets are valid", selfProblems(cwd).length === 0, "Run: node factory/cli.mjs selfcheck"],
   ];
   const probe = fileURLToPath(new URL("../lib/codex-hooks.mjs", import.meta.url));
-  const result = spawnSync(process.execPath, [probe], { cwd, encoding: "utf8" });
+  const result = spawnSync(process.execPath, [probe], { cwd, encoding: "utf8", timeout: 11_000 });
   const guard = result.status === 0 && result.stdout.trim() || "?   Couldn't check Codex because the hook check failed. Look in Codex with /hooks.";
   const lines = facts.map(([name, ok, fix]) => `${ok ? "ok " : "x  "} ${name}${ok ? "" : `. ${fix}`}`);
   return [...lines, guard].join("\n");

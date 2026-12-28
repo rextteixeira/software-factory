@@ -9,10 +9,11 @@ function describe(result) {
   const project = result?.data?.[0];
   if (!Array.isArray(result?.data) || !Array.isArray(project?.hooks) || (project.cwd && project.cwd !== process.cwd())) return invalid;
   if (project.errors?.length) return unknown("Codex reported errors loading hooks");
-  if (project.hooks.some((hook) => !hook || !("command" in hook))) return invalid;
-  const guard = project.hooks.find(({ command, source }) => {
-    if (source && source !== "project" && source !== "managed") return false;
-    return typeof command === "string" && /(?:^|[\s"'/])factory\/hooks\/guard\.mjs(?:["'\s]|$)/.test(command);
+  const commands = project.hooks.filter((hook) => !["mcpTool", "prompt", "agent"].includes(hook?.handlerType));
+  if (commands.some((hook) => typeof hook?.command !== "string")) return invalid;
+  const guard = commands.find(({ command, source, trustStatus }) => {
+    if (source && source !== "project" && trustStatus !== "managed") return false;
+    return /(?:^|[\s"'/])factory\/hooks\/guard\.mjs(?:["'\s]|$)/.test(command);
   });
   if (!guard) return `x   Codex doesn't see the command guard. Trust the folder in Codex first. ${approve}`;
   const { enabled, trustStatus } = guard;
@@ -24,17 +25,23 @@ function describe(result) {
 
 const server = spawn("codex", ["app-server"], { detached: true, stdio: ["pipe", "pipe", "ignore"] });
 let answer;
-function stop(reason) {
-  answer = reason;
-  if (server.pid && server.exitCode === null && server.signalCode === null) {
-    try {
-      process.kill(-server.pid, "SIGKILL");
-    } catch (error) {
-      if (error.code !== "ESRCH") throw error;
-    }
+function killGroup() {
+  if (!server.pid) return;
+  try {
+    process.kill(-server.pid, "SIGKILL");
+  } catch (error) {
+    if (error.code !== "ESRCH") throw error;
   }
 }
 
+function stop(reason) {
+  answer = reason;
+  killGroup();
+  server.stdout.destroy();
+  server.stdin.destroy();
+}
+
+server.once("exit", killGroup);
 const deadline = AbortSignal.timeout(10_000);
 deadline.addEventListener("abort", () => stop(unknown("Codex did not finish within 10 seconds")));
 server.on("error", (error) => stop(unknown(error.code === "ENOENT" ? "codex was not found" : error.message)));

@@ -27,12 +27,19 @@ createInterface({ input: process.stdin }).on("line", line => {
     writeFileSync("../pid", String(process.pid));
     return setInterval(() => {}, 1000);
   }
+  if (state === "orphan") {
+    const child = require("node:child_process").spawn("sleep", ["15"], { stdio: "inherit" });
+    writeFileSync("../pid", String(child.pid));
+    process.exit(6);
+  }
   if (state === "fail") process.exit(5);
   if (state === "invalid") return console.log("oops");
   if (state === "error") return send({ id, error: { message: "unsupported" } });
   const command = 'node "$(git rev-parse --show-toplevel)/factory/hooks/guard.mjs" codex';
   const hooks = [{ command: command.replace("guard.mjs", "guard.mjs.other"), trustStatus: "trusted", enabled: true }];
-  if (state !== "missing") hooks.push({ command, trustStatus: state === "disabled" ? "trusted" : state, enabled: state !== "disabled" });
+  if (state === "trusted") hooks.push({ handlerType: "mcpTool", server: "s", tool: "t" });
+  const source = state === "managed" ? "mdm" : "project";
+  if (state !== "missing") hooks.push({ command, source, trustStatus: state === "disabled" ? "trusted" : state, enabled: state !== "disabled" });
   send({ id, result: { data: [{ hooks }] } });
 });
 `, { mode: 0o755 });
@@ -47,9 +54,11 @@ function doctor(state) {
   return output.split("\n").find(line => line.includes("Codex")) ?? "";
 }
 
-test("doctor recognizes enabled Codex approvals", () => {
-  for (const state of ["trusted", "managed"]) assert.match(doctor(state), /^ok +Codex trusts the command guard/);
-});
+for (const state of ["trusted", "managed"]) {
+  test(`doctor recognizes a ${state} guard`, () => {
+    assert.match(doctor(state), /^ok +Codex trusts the command guard/);
+  });
+}
 
 test("doctor explains which approval is missing", () => {
   for (const state of ["untrusted", "modified", "disabled", "missing"]) {
@@ -68,5 +77,12 @@ test("doctor distinguishes failure and unknown responses from missing approval",
 
 test("doctor stops an unresponsive server after ten seconds", () => {
   assert.match(doctor("hang"), /^\?  .*10 seconds.*\/hooks/);
+  assert.throws(() => process.kill(Number(readFileSync(join(box.root, "pid"))), 0), { code: "ESRCH" });
+});
+
+test("doctor stops children holding output open after Codex exits", () => {
+  const start = Date.now();
+  assert.match(doctor("orphan"), /^\?  .*code 6.*\/hooks/);
+  assert.ok(Date.now() - start < 10_000);
   assert.throws(() => process.kill(Number(readFileSync(join(box.root, "pid"))), 0), { code: "ESRCH" });
 });

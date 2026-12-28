@@ -18,7 +18,7 @@ After Rex merges, run `git pull --ff-only` in the main folder, then `node factor
 
 **What proves it works.**
 
-- `node --test test/codex-hooks.test.mjs` checks all three guard results and verifies that a stalled Codex process stops after ten seconds.
+- `node --test test/codex-hooks.test.mjs` checks all three guard results, including managed guards and projects with other hook types. It verifies that a stalled Codex process stops after ten seconds and that its children stop even if Codex exits first.
 - `worktrees` prints a removal command only for clean merged or closed agent worktrees that are still at the ticket commit or whose code matches a submission. It compares code from the merge base with the default branch, just as `submit` does. It lists unsaved file counts and unsubmitted commits separately. Open and parked tickets stay off the list. Run `node --test test/worktrees.test.mjs` to check that the worktrees, branches and files stay unchanged.
 - After `stop`, `status` starts with `STOPPED` and `new`, `brief`, `take` and `submit` refuse.
 - `resume` without `--rex-said` is refused with `Only Rex can decide this`.
