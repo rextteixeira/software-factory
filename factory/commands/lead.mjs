@@ -64,8 +64,8 @@ function currentPull(slug, id, headSha) {
 function finishedStep(slug, pull, change) {
   const { id } = change;
   if (!behindMain(change)) return pullChecks(slug, pull, branchOf(id));
-  const conflicts = conflictsWithMain(change);
-  if (conflicts.length) return { next: "builder", detail: `Merge conflicts with main in ${conflicts.join(", ")}.` };
+  const conflict = conflictsWithMain(change);
+  if (conflict) return { next: "builder", detail: conflict };
   return { next: "lead", updatePull: pull.number, detail: `Branch is behind main. Run: node factory/cli.mjs update ${id}` };
 }
 
@@ -96,7 +96,9 @@ function describe(cwd, id, view, events, fetchError) {
       const pull = currentPull(slug, id, view.change.headSha);
       if (!pull) return row("proven", "lead", "No open pull request on GitHub.");
       if (!pull.isDraft && pull.url === finished.url) {
-        return { ...info, state: "proven", ...finishedStep(slug, pull, view.change) };
+        const step = finishedStep(slug, pull, view.change);
+        if (step.next === "builder") return row("proven", step.next, withProgress(step.detail));
+        return { ...info, state: "proven", ...step };
       }
     } catch (error) {
       return row("proven", "lead", `Cannot verify GitHub checks: ${error.message}`);

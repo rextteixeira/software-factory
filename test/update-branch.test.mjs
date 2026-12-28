@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { chmodSync, mkdirSync, readFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
+import { record } from "../factory/lib/ledger.mjs";
+import * as context from "../factory/lib/context.mjs";
 import { accepted, refused } from "./helpers/expect.mjs";
 import { makeSandbox } from "./helpers/sandbox.mjs";
 
@@ -66,7 +68,7 @@ esac
     queue, started: new Date().toISOString(), until: new Date(Date.now() + 60000).toISOString(),
   }) });
   const merged = (id) => box.run("git", ["--git-dir", origin, "branch", "-f", "main", `factory/${id}`]);
-  return { lead, expect, advance, night, extra, merged, calls: () => readFileSync(join(box.root, "calls"), "utf8") };
+  return { box, lead, expect, advance, night, extra, merged, calls: () => readFileSync(join(box.root, "calls"), "utf8") };
 }
 
 const first = "T-001";
@@ -116,12 +118,33 @@ test("a clean merge changing a proven file needs proof again", (t) => {
 });
 
 test("conflicts go to the builder before requesting an update", (t) => {
-  const { lead, expect, advance, calls } = project(t, [first]);
+  const { box, lead, expect, advance, night, calls } = project(t, [first]);
   expect(/checking/, "finish", first);
   advance({ "src/greet.mjs": "different\n", "docs/features/greeting.md": "other\n" });
   const files = /conflict.*docs\/features\/greeting.md.*src\/greet.mjs/i;
   refused(lead("update", first), files);
   assert.match(expect(/next: builder/, "status"), files);
   assert.match(expect(/"role": "builder"/, "brief", first), files);
+  accepted(box.take(first, "builder", "codex"));
+  assert.match(expect(/started 0 min ago/, "status"), files);
+  record({ type: "take", ticket: first, role: "builder" }, box.main, new Date(Date.now() - 600 * 60_000));
+  night([first]);
+  for (const command of ["status", "night"]) {
+    assert.match(expect(/started 600 min ago, worth a look/, command), files);
+  }
   assert.equal(calls(), "");
+});
+
+test("a split directory rename conflicts even without unmerged files", (t) => {
+  const box = makeSandbox();
+  t.after(() => box.close());
+  const cwd = box.worktree("split");
+  const git = (...args) => box.run("git", args, { cwd });
+  for (const name of ["main", "greet"]) {
+    mkdirSync(join(cwd, name));
+    git("mv", `src/${name}.mjs`, `${name}/`);
+  }
+  git("commit", "-qm", "split src");
+  box.seedProject({ "src/new.mjs": "new\n" });
+  assert.match(context.conflictsWithMain({ cwd, headSha: "HEAD" }), /Merge conflicts with main/);
 });
