@@ -1,0 +1,18 @@
+{
+  "by": "antigravity",
+  "session": "828f2d5fb6",
+  "fingerprint": "2218e82cccb1f5bd",
+  "at": "2026-12-28T21:01:40.427Z",
+  "covers": [
+    1
+  ],
+  "kind": "command",
+  "command": "node -e 'const fs=require(\"node:fs\"),os=require(\"node:os\"),p=require(\"node:path\"),cp=require(\"node:child_process\");const d=fs.mkdtempSync(p.join(os.tmpdir(),\"ev1-\"));try{fs.writeFileSync(p.join(d,\"codex\"),`#!${process.execPath}\\nconst rl=require(\"node:readline\").createInterface({input:process.stdin});rl.on(\"line\",l=>{const m=JSON.parse(l);if(m.id===1)console.log(JSON.stringify({id:1,result:{}}));if(m.id===2)console.log(JSON.stringify({id:2,result:{data:[{hooks:[{command:\"node factory/hooks/guard.mjs codex\",enabled:true,trustStatus:process.env.ST}]}]}}));});`,{mode:0o755});for(const s of [\"trusted\",\"managed\"]){const r=cp.spawnSync(process.execPath,[\"factory/cli.mjs\",\"doctor\"],{encoding:\"utf8\",env:{...process.env,PATH:d+\":\"+process.env.PATH,ST:s}});const line=r.stdout.trim().split(\"\\n\").pop();console.log(s,r.status,line);if(r.status!==0||!line.startsWith(\"ok \"))process.exit(1);}}finally{fs.rmSync(d,{recursive:true,force:true});}'",
+  "expect": [
+    "trusted 0 ok  Codex trusts the command guard",
+    "managed 0 ok  Codex trusts the command guard"
+  ],
+  "exit": 0,
+  "seconds": 2.1,
+  "output": "trusted 0 ok  Codex trusts the command guard\nmanaged 0 ok  Codex trusts the command guard\n"
+}
