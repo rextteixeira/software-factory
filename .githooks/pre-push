@@ -1,0 +1,2 @@
+#!/bin/sh
+exec node factory/cli.mjs hook pre-push "$@"

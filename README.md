@@ -1,0 +1,58 @@
+# Software Factory
+
+Claude, Codex and Antigravity build and check each other's work. You decide what gets built and you're the only one who merges. GitHub refuses anything that isn't proven.
+
+```text
+You describe it → Claude writes a ticket → Codex builds it → Antigravity uses the app and records proof
+                                                           → Claude reviews the code
+                                                           → you look at the proof and merge
+```
+
+For risky work, Claude builds and Codex reviews.
+
+## A normal day
+
+1. **Open this project in T3 Code and start a Claude thread.**
+2. **Say what you want.** For example: *"Use the factory. When I run status with no tickets, tell me how to start one."*
+3. **Check the ticket.** Claude shows you what "done" means. Say yes, or change it.
+4. **Wait.** Claude hands the work to the other agents, each in its own copy of the code.
+5. **Look at the proof, then merge on GitHub.** Read the evidence and the review first. If something looks wrong, tell Claude what.
+
+Good to know:
+
+- *"What's going on?"* gets you the status.
+- *"Stop the factory"* blocks new work.
+- When you correct an agent, say *"record that as a mistake"*. If it happens twice, ask for *"gardening"* and it becomes a check.
+- If two finished pull requests are waiting, merge one, then press **Update branch** on the other. Its proof still counts unless both changed the same file.
+
+Small typo or a question? Just ask Claude. The factory is for changes you want to keep.
+
+## A night run
+
+It stays locked until two tickets have been proven and merged while you watched.
+
+1. In the evening, tell Claude: *"Let's plan a night shift."* Aim for two or three small tickets with a clear finish. Five is the limit.
+2. Plug in the Mac, and keep it awake: run `caffeinate -is` in a terminal, or change the sleep setting. A closed lid still puts it to sleep.
+3. Say *"Start the night shift."*
+4. In the morning, ask for *"the report"*. Answer the parked questions first, then merge what's proven.
+
+Good night work: a bug you can reproduce, missing tests, a small tidy-up, deleting dead code. Keep for daytime: design choices, sign-in, payments, deleting data.
+
+Nothing merges while you sleep. New work stops at 06:30, or when a plan runs out.
+
+## Add it to another project
+
+Ask Claude in this project: *"Install the factory in ~/Projects/my-app."* It creates a branch there and changes nothing else until you've looked at it. Once that's merged, Claude gives you a link to add the GitHub checks. You press **Commit changes**, because no agent is allowed to touch that file.
+
+GitHub only blocks unproven merges on public repos, or private ones with GitHub Pro. Without that, the checks still run, but nothing forces an agent to obey them.
+
+## When something is stuck
+
+| You see | It means | Do this |
+| --- | --- | --- |
+| `parked` | An agent stopped and needs a decision | Answer the question, and Claude reopens it |
+| `sent back` | The verifier or reviewer found a real problem | Nothing, the builder gets another go |
+| `needs proof` after you updated a branch | Main changed the same file | Nothing, it gets checked again |
+| `STOPPED` | You or an agent hit the stop switch | Tell Claude to start again |
+
+Every command: `node factory/cli.mjs`. Why it works this way, and what it can't do: [docs/design.md](docs/design.md).

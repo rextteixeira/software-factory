@@ -1,0 +1,10 @@
+{
+  "factory-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [{ "type": "command", "command": "node ../factory/hooks/guard.mjs antigravity", "timeout": 10 }]
+      }
+    ]
+  }
+}

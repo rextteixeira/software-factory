@@ -1,0 +1,28 @@
+prefix_rule(
+    pattern = ["gh", "pr", "merge"],
+    decision = "forbidden",
+    justification = "Only Rex merges, on GitHub.",
+    match = ["gh pr merge 12 --squash"],
+    not_match = ["gh pr view 12"],
+)
+prefix_rule(
+    pattern = ["gh", "repo", ["delete", "edit", "archive"]],
+    decision = "forbidden",
+    justification = "Repo settings are Rex's to change.",
+    match = ["gh repo delete some/repo"],
+    not_match = ["gh repo view"],
+)
+prefix_rule(
+    pattern = ["git", "push", "origin", ["main", "HEAD:main", "HEAD:refs/heads/main"]],
+    decision = "forbidden",
+    justification = "Nothing is pushed to main.",
+    match = ["git push origin main"],
+    not_match = ["git push origin HEAD:refs/heads/factory/T-001"],
+)
+prefix_rule(
+    pattern = ["git", "push", ["--force", "-f", "--mirror"]],
+    decision = "forbidden",
+    justification = "Do not erase pushed work. Fetch it and build on top.",
+    match = ["git push --force origin x"],
+    not_match = ["git push origin x"],
+)

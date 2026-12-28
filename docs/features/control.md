@@ -1,0 +1,23 @@
+# Control
+
+**What it does.** Lets Rex stop, steer and look back at the work.
+
+**How to get to it.** Rex asks Claude, or runs the command.
+
+**How to drive it.**
+
+```sh
+node test/helpers/sandbox.mjs "node factory/cli.mjs stop --why testing" "node factory/cli.mjs status" "node factory/cli.mjs resume" "node factory/cli.mjs report" "node factory/cli.mjs night"
+```
+
+**What proves it works.**
+
+- After `stop`, `status` starts with `STOPPED` and `new`, `brief`, `take` and `submit` refuse.
+- `resume` without `--rex-said` is refused with `Only Rex can decide this`.
+- `night` says `locked` until two proven tickets are merged.
+- `report` lists decisions first, then what is ready to merge.
+- `install <folder>` leaves the target project on a new branch with nothing committed.
+- Installing again updates the factory and keeps rules, exceptions, skills and settings the project changed. If the project changed the factory's own code, it refuses and names the files.
+- `setup` refuses when the project already runs its own git hooks, and prints the lines to add to them.
+
+**Traps.** `stop` prevents new steps. An agent that is already running keeps going until it is cancelled in T3 Code.

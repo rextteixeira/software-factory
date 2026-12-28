@@ -1,0 +1,43 @@
+# Design notes
+
+Why the factory is built this way, and what it can't do.
+
+## Who does what
+
+| Job | Agent | Why |
+| --- | --- | --- |
+| Lead | Claude Opus 5.6 | Judgment matters most here and it uses few tokens |
+| Builder, normal risk | Codex, GPT-6.3 Astra | Strong coder that uses fewer tokens |
+| Builder, high risk | Claude Opus 5.6 | Strongest on hard coding work in Anthropic's own tests |
+| Verifier | Antigravity, Gemini Helium | A separate usage limit, and it can reach T3 Code's browser tools |
+| Reviewer | Claude or Codex, whichever didn't build it | A different model misses different things |
+| Gardener | Codex, reviewed by Claude | Saves Claude's limit for judgment |
+| Pass or fail | `factory/cli.mjs` | A script can't be talked round |
+
+Models and effort levels are in `factory.config.json`.
+
+## Decisions
+
+- **Checks beat instructions.** Order of preference: make it impossible, let types refuse it, add a rule, add a test, write it down.
+- **Proof is tied to code.** The fingerprint covers every changed file. Changing one cancels the proof. Updating the branch from main keeps it, unless main changed the same file.
+- **GitHub repeats the work.** It runs the checks, the new test against the old code, and every recorded command. It uses the gate from main, so a pull request can't loosen its own gate.
+- **The ticket is the first commit and never changes.** Otherwise a builder could move the finish line.
+- **Tests must fail first.** For features and fixes, the new test runs against the old code and has to fail there.
+- **Nothing merges at night.** Verified work waits for Rex.
+
+## Changing the GitHub checks
+
+`.github/workflows/factory.yml` decides what GitHub runs. The GitHub login on Rex's Mac can't change files in that folder, and that is on purpose: no agent can switch the checks off. Rex adds the file once through a link that `setup` prints.
+
+To change it later, update `factory/templates/workflow.yml` in a normal ticket with `gates: yes` and `.github/workflows/factory.yml` under `touch`. Before the ticket is proven, Rex opens the ticket's branch on GitHub, edits the workflow file there to match, and puts `Factory-Builder: rex none` in the commit description so the change is signed.
+
+## What this can't do
+
+- **It can't tell Rex from his agents on GitHub.** They share one login. GitHub blocks unproven merges for everyone, but a proven pull request could be merged by an agent that ignores its instructions and the command guard.
+- **Reviews and pictures rest on honesty.** GitHub repeats commands, not opinions. An agent set on forging a review could do it. The design stops shortcuts and mistakes, not a determined attacker.
+- **The guard needs trust.** Codex and Antigravity run a repo's hooks only after the folder is trusted in each app. Until then, their only protection is this repo's instructions, the git hooks and GitHub.
+- **The Mac has to stay awake.** Agents run on this machine.
+
+## Where the ideas come from
+
+Lauren Tan's [pstack](https://github.com/cursor/plugins/tree/main/pstack), [verification example](https://github.com/poteto/verification-skill-example) and talks: checks over prose, proof over claims, one feature map, repeated mistakes become checks. The night shift's limits, stop switch and morning report come from an article on overnight Codex runs. Nothing here is copied from either.

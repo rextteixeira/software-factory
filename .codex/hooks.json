@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/factory/hooks/guard.mjs\" codex",
+            "timeout": 10,
+            "statusMessage": "Checking the factory's rules"
+          }
+        ]
+      }
+    ]
+  }
+}

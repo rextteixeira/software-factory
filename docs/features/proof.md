@@ -1,0 +1,18 @@
+# Proof
+
+**What it does.** Records what the real app did and who checked the code, tied to that exact code.
+
+**How to get to it.** The verifier runs `evidence`. The reviewer runs `review` or `bounce`. GitHub runs `gate` and `ci-checks` on every pull request.
+
+**How to drive it.** `node --test test/cheating.test.mjs` walks the whole path with stand-in agents.
+
+**What proves it works.**
+
+- `evidence` prints `Saved. Every result has evidence.` when nothing is missing.
+- `gate` prints `is proven for code` and a fingerprint.
+- After any code change, `gate` refuses with `Older evidence is for different code`.
+- A builder who runs `review` is refused with `can't review it`.
+- After `bounce`, only new code or Rex clears the block. Rex's overrule covers the rejections made so far, not later ones.
+- On a high risk ticket, every result needs evidence from a different agent than the reviewer.
+
+**Traps.** Evidence marked `--local` was not repeated by GitHub. A picture shows one moment, so look at it yourself.

@@ -1,0 +1,12 @@
+{
+  "name": "software-factory",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Claude, Codex and Antigravity build and check each other's work. Nothing merges without proof.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "factory": "node factory/cli.mjs",
+    "test": "node --test \"test/*.test.mjs\""
+  }
+}

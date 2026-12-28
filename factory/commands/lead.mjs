@@ -1,0 +1,194 @@
+import { existsSync, readFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { git, Stop } from "../lib/shell.mjs";
+import { readConfig, readRules } from "../lib/config.mjs";
+import { parseTicket, ticketProblems } from "../lib/ticket.mjs";
+import { ruleProblems } from "../lib/rules.mjs";
+import { whoAmI } from "../lib/agent.mjs";
+import { buildersOf } from "../lib/change.mjs";
+import { historyOf, readFlag, readLedger, record, stateFolder, writeFlag } from "../lib/ledger.mjs";
+import { branchOf, mainRef, mergedIds, needId, openIds, openTicket, refresh, refuseIfStopped, show, showLines } from "../lib/context.mjs";
+import { findPull, gh, pullBody, repoSlug } from "../lib/github.mjs";
+import { withTree } from "../lib/runner.mjs";
+import { signature, store } from "./worker.mjs";
+
+function nextId(cwd) {
+  const known = readLedger(cwd).map((event) => event.ticket).filter((id) => /^T-\d+$/.test(id ?? ""));
+  const used = [...openIds(cwd), ...mergedIds(cwd), ...known].map((id) => Number(id.slice(2)));
+  return `T-${String(Math.max(0, ...used) + 1).padStart(3, "0")}`;
+}
+
+export function newTicket({ cwd, args: [draft] }) {
+  if (!draft) throw new Stop("Give the draft file: node factory/cli.mjs new <draft.md>");
+  refuseIfStopped(cwd);
+  refresh(cwd);
+  const base = mainRef(cwd);
+  if (!existsSync(draft)) throw new Stop(`There is no file at ${draft}.`);
+  const source = readFileSync(draft, "utf8").replaceAll("\r\n", "\n").replace(/^id:.*\n/m, "");
+  const id = nextId(cwd);
+  const text = source.replace(/^---\n/, `---\nid: ${id}\n`);
+  const ticket = parseTicket(text);
+  const leaks = ruleProblems([{ path: `tickets/${id}.md`, before: "", after: text }], readRules(cwd, base));
+  const problems = [...ticketProblems(ticket, readConfig(cwd, base)), ...leaks.map((item) => `${item.message} ${item.fix}`)];
+  if (problems.length) throw new Stop(`This ticket isn't ready:\n${showLines(problems)}`);
+  const index = join(stateFolder(cwd), `index-${process.pid}`);
+  const blob = git(["hash-object", "-w", "--stdin"], { cwd, input: text });
+  git(["read-tree", base], { cwd, index });
+  git(["update-index", "--add", "--cacheinfo", `100644,${blob},tickets/${id}.md`], { cwd, index });
+  const tree = git(["write-tree"], { cwd, index });
+  rmSync(index, { force: true });
+  const lead = whoAmI();
+  const message = `${id}: ${ticket.title}\n\nFactory-Lead: ${lead.name} ${lead.session}\n`;
+  const commit = git(["commit-tree", tree, "-p", base], { cwd, input: message });
+  const target = `refs/heads/${branchOf(id)}`;
+  git(["push", "-q", `--force-with-lease=${target}:`, "origin", `${commit}:${target}`], { cwd });
+  record({ type: "new", ticket: id, by: lead.name, title: ticket.title }, cwd);
+  return `Created ${id} "${ticket.title}" on branch ${branchOf(id)}.\nNext: node factory/cli.mjs brief ${id}`;
+}
+
+function progress(started, limit) {
+  if (!started) return "not started";
+  const minutes = Math.round((Date.now() - Date.parse(started)) / 60_000);
+  return `started ${minutes} min ago${minutes > limit ? `, over its ${limit} minute limit` : ""}`;
+}
+
+function describe(id, view, events) {
+  const { ticket, work, fingerprint } = view.change;
+  const { parked, started, finished } = historyOf(events, id);
+  const row = (state, next, detail) => ({ id, title: ticket?.title ?? "unreadable ticket", state, next, detail });
+  if (parked) return row("parked", "rex", parked.why);
+  if (work.length === 0) return row("to build", "builder", progress(started, ticket?.minutes ?? view.config.limits.minutes));
+  if (view.code.length) return row("failing checks", "builder", view.code[0].message);
+  const codes = view.missing.map((item) => item.code);
+  if (codes.includes("bounced")) return row("sent back", "builder", view.missing[codes.indexOf("bounced")].message);
+  if (codes.includes("evidence") || codes.includes("broken-proof")) return row("needs proof", "verifier", view.missing[0].message);
+  if (codes.includes("forged-proof")) return row("bad proof", "rex", view.missing[codes.indexOf("forged-proof")].message);
+  if (codes.includes("second-agent")) return row("needs proof", "verifier", view.missing[codes.indexOf("second-agent")].message);
+  if (codes.includes("review")) return row("needs review", "reviewer", "");
+  if (finished?.fingerprint === fingerprint) return row("proven", "rex", finished.url ?? "ready to merge");
+  return row("proven", "lead", `run: node factory/cli.mjs finish ${id}`);
+}
+
+export function allTickets(cwd) {
+  const events = readLedger(cwd);
+  return openIds(cwd).map((id) => {
+    try {
+      return describe(id, openTicket(cwd, id), events);
+    } catch (error) {
+      return { id, title: "this ticket can't be read", state: "failing checks", next: "builder", detail: error.message };
+    }
+  });
+}
+
+export function status({ cwd }) {
+  refresh(cwd);
+  const stop = readFlag("STOP", cwd);
+  const rows = allTickets(cwd);
+  const lines = rows.map((row) => `${row.id}  ${row.state.padEnd(14)} next: ${row.next.padEnd(9)} ${row.title}${row.detail ? `\n       ${row.detail}` : ""}`);
+  const night = readFlag("night", cwd);
+  const head = [
+    ...(stop ? [`STOPPED: ${stop.why}`] : []),
+    ...(night ? [`Night shift until ${new Date(night.until).toLocaleString()}. Run report to end it.`] : []),
+  ];
+  return [...head, ...(lines.length ? lines : ["No open tickets."]), `${mergedIds(cwd).length} tickets merged so far.`].join("\n");
+}
+
+const SKILLS = { builder: "factory-build", verifier: "factory-prove", reviewer: "factory-review" };
+
+const PREFERRED = { verifier: ["antigravity", "claude", "codex"], reviewer: ["claude", "codex", "antigravity"] };
+
+function pickAgent(role, view) {
+  const planned = view.change.ticket.builder;
+  if (role === "builder") return planned;
+  const current = (records) => records.filter((item) => item.fingerprint === view.change.fingerprint).map((item) => item.by);
+  const otherRole = role === "verifier" ? view.proof.reviews : view.proof.evidence;
+  const busy = [
+    ...buildersOf(view.change).map((item) => item.name),
+    ...(view.change.ticket.risk === "high" ? current(otherRole) : []),
+  ];
+  const free = PREFERRED[role].find((name) => !busy.includes(name));
+  if (!free) throw new Stop(`Every agent has already worked on this ticket, so nobody independent is left to be the ${role}. Park it for Rex.`);
+  return free;
+}
+
+export function brief({ cwd, args: [id], flags }) {
+  refuseIfStopped(cwd);
+  refresh(cwd);
+  const view = openTicket(cwd, id);
+  const row = describe(id, view, readLedger(cwd));
+  const role = flags.as ?? row.next;
+  if (!SKILLS[role]) throw new Stop(`${id} is ${row.state}. Next step: ${row.next}. ${row.detail}`);
+  const agent = flags.agent ?? pickAgent(role, view);
+  const settings = view.config.agents[agent];
+  if (!settings) throw new Stop(`factory.config.json has no settings for ${agent}.`);
+  const { ticket } = view.change;
+  const back = view.missing.filter((item) => item.code === "bounced").map((item) => item.message);
+  const task = [
+    `You are the ${role} for ${id}: ${ticket.title}.`,
+    `Goal: ${ticket.outcome}`,
+    `First read AGENTS.md, then .agents/skills/${SKILLS[role]}/SKILL.md, and follow it exactly.`,
+    `Start with: node factory/cli.mjs take ${id} --as ${role}${flags.replace ? " --replace" : ""}`,
+    `Time budget: ${ticket.minutes ?? view.config.limits.minutes} minutes.`,
+    ...back.map((message) => `It came back once already. ${message}`),
+    "Never merge, never push to main, and never ask Rex anything. If you are blocked, park the ticket and say why.",
+  ].join("\n");
+  return JSON.stringify({ role, agent, title: `${id} ${role}`, isolation: "worktree", target: settings, task }, null, 2);
+}
+
+export function finish({ cwd, args: [id] }) {
+  refresh(cwd);
+  const view = openTicket(cwd, id);
+  const problems = [...view.code, ...view.missing];
+  const slug = repoSlug(cwd);
+  const builders = [...new Set(buildersOf(view.change).map((item) => item.name))];
+  const pull = slug && findPull(slug, branchOf(id));
+  if (pull) {
+    gh(["pr", "edit", String(pull.number), "-R", slug, "--body-file", "-"], {
+      input: pullBody({ change: view.change, proof: view.proof, problems, slug, builders }),
+    });
+  }
+  if (problems.length) throw new Stop(`${id} is not proven:\n${show(problems)}`);
+  if (slug && !pull) throw new Stop(`${id} has no open pull request. The builder runs: node factory/cli.mjs submit ${id}`);
+  if (pull?.isDraft) gh(["pr", "ready", String(pull.number), "-R", slug]);
+  record({ type: "finish", ticket: id, by: whoAmI().name, fingerprint: view.change.fingerprint, url: pull?.url }, cwd);
+  return `${id} is proven and waiting for Rex to merge.${pull ? `\n${pull.url}` : ""}`;
+}
+
+export function stop({ cwd, flags }) {
+  writeFlag("STOP", { why: flags.why ?? "Rex asked", at: new Date().toISOString() }, cwd);
+  record({ type: "stop", why: flags.why }, cwd);
+  return "Stopped. No new work can start until Rex restarts it. Cancel running agents in T3 Code.";
+}
+
+function rexSaid(flags) {
+  if (!flags["rex-said"]) throw new Stop("Only Rex can decide this. Add --rex-said with Rex's exact words.");
+  return flags["rex-said"];
+}
+
+export function overrule({ cwd, args: [id], flags }) {
+  const why = rexSaid(flags);
+  refresh(cwd);
+  const view = openTicket(cwd, id);
+  const clears = view.proof.bounces.filter((item) => item.fingerprint === view.change.fingerprint).map((item) => item.name);
+  if (!clears.length) throw new Stop(`Nobody has sent back the current code of ${id}, so there is nothing to overrule.`);
+  const me = whoAmI();
+  withTree(cwd, view.change.headSha, (tree) => {
+    git(["checkout", "-q", "--detach", view.change.headSha], { cwd: tree });
+    store(tree, id, "overrule", view, { ...signature(view, me), why, clears });
+  });
+  record({ type: "overrule", ticket: id, by: me.name, why }, cwd);
+  return `Recorded. This clears ${clears.length === 1 ? "one rejection" : `${clears.length} rejections`}, and the pull request will show it. A new rejection still blocks.`;
+}
+
+export function resume({ cwd, flags }) {
+  const why = rexSaid(flags);
+  writeFlag("STOP", null, cwd);
+  record({ type: "resume", why }, cwd);
+  return "Running again.";
+}
+
+export function unpark({ cwd, args: [id], flags }) {
+  const why = rexSaid(flags);
+  record({ type: "unpark", ticket: needId(id), why }, cwd);
+  return `${id} is open again with fresh attempts.`;
+}

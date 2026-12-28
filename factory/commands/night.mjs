@@ -1,0 +1,89 @@
+import { Stop } from "../lib/shell.mjs";
+import { readConfig } from "../lib/config.mjs";
+import { readFlag, readLedger, record, repeatedMistakes, writeFlag } from "../lib/ledger.mjs";
+import { mainRef, mergedIds, refresh, showLines } from "../lib/context.mjs";
+import { allTickets } from "./lead.mjs";
+import { readProof } from "../lib/proof.mjs";
+
+export function nextStop(clock, now = new Date()) {
+  const [hours, minutes] = clock.split(":").map(Number);
+  const until = new Date(now);
+  until.setHours(hours, minutes, 0, 0);
+  if (until <= now) until.setDate(until.getDate() + 1);
+  return until;
+}
+
+function provenRuns(cwd) {
+  const base = mainRef(cwd);
+  return mergedIds(cwd, base).filter((id) => {
+    const proof = readProof({ cwd, ref: base, id });
+    return proof.evidence.length > 0 && proof.reviews.length > 0 && proof.overrules.length === 0;
+  }).length;
+}
+
+export function night({ cwd, flags }) {
+  refresh(cwd);
+  const config = readConfig(cwd, mainRef(cwd));
+  const { stopAt, tickets, supervisedRunsFirst } = config.night;
+  const reasons = [];
+  const stop = readFlag("STOP", cwd);
+  if (stop) reasons.push(`The factory is stopped: ${stop.why}.`);
+  const proven = provenRuns(cwd);
+  if (proven < supervisedRunsFirst) reasons.push(`Only ${proven} of ${supervisedRunsFirst} supervised tickets have been proven and merged. Run the rest while you watch.`);
+  const active = readFlag("night", cwd);
+  if (flags.start) {
+    if (active) throw new Stop(`A night shift is already on until ${new Date(active.until).toLocaleString()}. End it with: node factory/cli.mjs report`);
+    if (reasons.length) throw new Stop(`No night shift tonight:\n${showLines(reasons)}`);
+    const queue = allTickets(cwd).filter((row) => row.next !== "rex").slice(0, tickets).map((row) => row.id);
+    if (!queue.length) throw new Stop("There are no tickets to work on. Write some with Rex first.");
+    const until = nextStop(stopAt).toISOString();
+    writeFlag("night", { started: new Date().toISOString(), until, queue }, cwd);
+    record({ type: "night-start", until, queue }, cwd);
+    return `Night shift is on until ${new Date(until).toLocaleString()}.\nQueue: ${queue.join(", ")}`;
+  }
+  if (!active) return reasons.length ? `Night shift is locked:\n${showLines(reasons)}` : "Ready. Start it with: node factory/cli.mjs night --start";
+  if (stop) throw new Stop(reasons[0]);
+  if (Date.now() > Date.parse(active.until)) throw new Stop("Time is up. Start nothing new. Finish what is running, then run: node factory/cli.mjs report");
+  const rows = allTickets(cwd).filter((row) => active.queue.includes(row.id) && row.next !== "rex");
+  if (!rows.length) throw new Stop("The queue is done. Run: node factory/cli.mjs report");
+  return rows.map((row) => `${row.id} next: ${row.next}  ${row.state}${row.detail ? `, ${row.detail}` : ""}`).join("\n");
+}
+
+export function report({ cwd, flags }) {
+  refresh(cwd);
+  const events = readLedger(cwd);
+  const active = readFlag("night", cwd);
+  const since = active ? Date.parse(active.started) : Date.now() - Number(flags.hours ?? 24) * 3_600_000;
+  const recent = events.filter((event) => Date.parse(event.at) >= since);
+  const rows = allTickets(cwd);
+  const pick = (state) => rows.filter((row) => row.state === state);
+  const list = (items, line, none) => (items.length ? items.map(line).join("\n") : none);
+  const busy = rows.filter((row) => row.state !== "parked" && row.state !== "proven");
+  const count = (type) => recent.filter((event) => event.type === type).length;
+  if (active) {
+    writeFlag("night", null, cwd);
+    record({ type: "night-end" }, cwd);
+  }
+  return [
+    "## Needs your decision",
+    list(pick("parked"), (row) => `- ${row.id} ${row.title}: ${row.detail}`, "Nothing."),
+    "\n## Proven, ready for you to merge",
+    list(pick("proven"), (row) => `- ${row.id} ${row.title}: ${row.detail}`, "Nothing."),
+    "\n## Not finished",
+    list(busy, (row) => `- ${row.id} ${row.title}: ${row.state}`, "Nothing."),
+    "\n## Mistakes made more than once",
+    list(repeatedMistakes(events), (item) => `- ${item.class}, ${item.count} times: ${item.examples[0]}`, "None."),
+    `\nSince ${new Date(since).toLocaleString()}: ${count("submit")} submitted, ${count("submit-failed")} failed attempts, ${count("bounce")} sent back, ${count("park")} parked.`,
+  ].join("\n");
+}
+
+export function mistakes({ cwd, flags }) {
+  if (flags.class) {
+    if (!flags.why) throw new Stop('Add --why "what went wrong".');
+    record({ type: "mistake", ticket: flags.ticket, mistakes: [{ class: flags.class, text: flags.why }] }, cwd);
+    return "Recorded.";
+  }
+  const found = repeatedMistakes(readLedger(cwd));
+  if (!found.length) return "No mistake has happened twice.";
+  return found.map((item) => `${item.class}, ${item.count} times${item.tickets.length ? ` in ${item.tickets.join(", ")}` : ""}\n${item.examples.map((text) => `  - ${text}`).join("\n")}`).join("\n");
+}

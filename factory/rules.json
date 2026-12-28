@@ -1,0 +1,103 @@
+{
+  "ignore": ["factory/rules.json", "proof/**", "**/*.lock", "**/package-lock.json"],
+  "rules": [
+    {
+      "id": "timers",
+      "files": ["**/*.{js,mjs,cjs,ts,tsx,jsx,vue,svelte}"],
+      "skip": ["test/**", "tests/**", "**/*.test.*", "**/*.spec.*"],
+      "pattern": "\\b(setTimeout|setInterval|setImmediate|requestAnimationFrame|requestIdleCallback)\\s*\\(",
+      "fix": "A timer hides an ordering problem. Wait for the event, promise or state change you actually need.",
+      "bad": ["setTimeout(() => render(), 50);", "requestAnimationFrame(tick)"],
+      "good": ["await saved;", "button.addEventListener('click', save);"]
+    },
+    {
+      "id": "silenced-check",
+      "files": ["**/*.{js,mjs,cjs,ts,tsx,jsx,vue,svelte,py,go}"],
+      "pattern": "eslint-disable|biome-ignore|@ts-(ignore|nocheck|expect-error)|#\\s*noqa|#\\s*type:\\s*ignore|pylint:\\s*disable|//\\s*nolint",
+      "fix": "Fix what the check found. If the check is wrong, change it in its own gates ticket.",
+      "bad": ["// eslint-disable-next-line no-eval", "x = 1  # noqa", "// @ts-ignore"],
+      "good": ["const total = add(1, 2);"]
+    },
+    {
+      "id": "skipped-test",
+      "files": ["**/*.{js,mjs,cjs,ts,tsx,jsx,py}"],
+      "pattern": "\\b(it|test|describe)\\.(skip|only|todo)\\s*\\(|\\bx(it|describe)\\s*\\(|\\bskip:\\s*(true|[\"'`])|@pytest\\.mark\\.(skip|xfail)|@unittest\\.skip",
+      "fix": "Make the test pass, or delete it in a ticket that says changes_tests: yes.",
+      "bad": ["it.skip('saves', () => {})", "test('x', { skip: true }, fn)", "@pytest.mark.skip"],
+      "good": ["test('saves the draft', () => {})", "list.skip(2)"]
+    },
+    {
+      "id": "empty-catch",
+      "files": ["**/*.{js,mjs,cjs,ts,tsx,jsx,java}"],
+      "pattern": "catch\\s*(\\([^)]*\\))?\\s*\\{\\s*\\}",
+      "fix": "Handle the error or let it reach the caller. An empty catch makes a failure look like success.",
+      "bad": ["try { save() } catch {}", "catch (error) {\n}"],
+      "good": ["catch (error) { report(error); }"]
+    },
+    {
+      "id": "swallowed-exception",
+      "files": ["**/*.py"],
+      "pattern": "except[^\\n:]*:\\s*pass\\b",
+      "fix": "Handle the error or let it reach the caller. A bare pass makes a failure look like success.",
+      "bad": ["except Exception: pass", "except:\n    pass"],
+      "good": ["except KeyError as error:\n    raise Missing(name) from error"]
+    },
+    {
+      "id": "any-type",
+      "files": ["**/*.{ts,tsx}"],
+      "pattern": ":\\s*any\\b|\\bas\\s+any\\b|<any>",
+      "fix": "Name the real type, or use unknown and check it where the data enters.",
+      "bad": ["function load(x: any) {}", "(value as any).id"],
+      "good": ["function load(x: unknown) {}", "const company: Company = read();"]
+    },
+    {
+      "id": "use-effect",
+      "files": ["**/*.{js,jsx,ts,tsx}"],
+      "pattern": "\\buseEffect\\s*\\(",
+      "fix": "Work the value out while rendering, or do the work in the event handler that caused it.",
+      "bad": ["useEffect(() => setTotal(a + b), [a, b]);"],
+      "good": ["const total = a + b;"]
+    },
+    {
+      "id": "workaround",
+      "files": ["**/*.{js,mjs,cjs,ts,tsx,jsx,vue,svelte,py,go,rs,rb,java,swift,kt,css,sh}"],
+      "pattern": "\\b(TODO|FIXME|HACK|XXX)\\b|\\b([Ww]orkaround|[Qq]uick fix|[Tt]emporary (fix|hack))\\b",
+      "fix": "The next agent copies this. Fix the cause now, or park the ticket and say what is in the way.",
+      "bad": ["// TODO: remove later", "# quick fix until the API changes"],
+      "good": ["const todoList = read();"]
+    },
+    {
+      "id": "comment",
+      "files": ["**/*.{js,mjs,cjs,ts,tsx,jsx,go,rs,java,swift,kt}"],
+      "pattern": "^[ \\t]*(//|/\\*)",
+      "fix": "Comments go stale and agents believe them. Use a clearer name, a type or a test, and put reasons in the ticket.",
+      "bad": ["  // wait for the socket", "/* legacy */"],
+      "good": ["const url = 'https://example.com';"]
+    },
+    {
+      "id": "hash-comment",
+      "files": ["**/*.{py,rb,sh}"],
+      "pattern": "^[ \\t]*#(?!!)",
+      "fix": "Comments go stale and agents believe them. Use a clearer name, a type or a test, and put reasons in the ticket.",
+      "bad": ["# legacy path", "    # wait here"],
+      "good": ["#!/bin/sh", "name = 'a # b'"]
+    },
+    {
+      "id": "secret",
+      "files": ["**"],
+      "pattern": "\\bgh[pousr]_[A-Za-z0-9]{30,}|\\bgithub_pat_[A-Za-z0-9_]{30,}|\\bsk-[A-Za-z0-9_-]{24,}|\\bAKIA[0-9A-Z]{16}\\b|\\bAIza[0-9A-Za-z_-]{35}|\\bxox[abprs]-[0-9A-Za-z-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----",
+      "fix": "Remove the secret and replace it at the provider. Anything committed here may already be public.",
+      "bad": ["key = AKIAIOSFODNN7EXAMPLE"],
+      "good": ["key = process.env.API_KEY"]
+    },
+    {
+      "id": "home-path",
+      "files": ["**"],
+      "pattern": "/Users/[a-z][a-z0-9._-]+/|/home/[a-z][a-z0-9._-]+/",
+      "fix": "Use a path relative to the repo. A home folder path breaks elsewhere and shows a real person's name.",
+      "bad": ["open('/Users/someone/notes.txt')"],
+      "good": ["open('data/notes.txt')", "GET /users/42"]
+    }
+  ],
+  "exceptions": []
+}

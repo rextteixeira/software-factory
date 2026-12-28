@@ -1,0 +1,32 @@
+{
+  "setup": "",
+  "checks": ["node --test \"test/*.test.mjs\"", "node factory/cli.mjs selfcheck"],
+  "limits": {
+    "lines": 400,
+    "minutes": 60,
+    "commandMinutes": 10,
+    "fileLines": 500,
+    "tries": 3,
+    "bounces": 2,
+    "parallel": 2,
+    "proofMegabytes": 5
+  },
+  "night": { "stopAt": "06:30", "tickets": 5, "supervisedRunsFirst": 2 },
+  "agents": {
+    "claude": {
+      "providerInstanceId": "claudeAgent",
+      "model": "claude-opus-5-6",
+      "options": { "effort": "high" }
+    },
+    "codex": {
+      "providerInstanceId": "codex",
+      "model": "gpt-6.3-astra",
+      "options": { "reasoningEffort": "medium" }
+    },
+    "antigravity": {
+      "providerInstanceId": "antigravity",
+      "model": "gemini-helium",
+      "options": { "thought_level": "high" }
+    }
+  }
+}
