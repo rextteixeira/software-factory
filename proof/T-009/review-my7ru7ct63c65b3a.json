@@ -1,0 +1,18 @@
+{
+  "by": "claude",
+  "session": "0248abd78e",
+  "fingerprint": "801b5a80dd1b314b",
+  "at": "2026-12-28T21:10:31.602Z",
+  "summary": "Read every result against its line, followed callers of describe, allTickets, findPull and pullBody, and drove finish, status, brief, report and night in a sandbox with a stateful stand-in gh. Merge advice appears only when the newest checks and proof runs both succeeded on a non-draft pull request at the ticket branch's commit. Every other state gives github or lead with a reason. Skills and docs match results 10 to 13.",
+  "tried": [
+    "First finish on a draft whose checks were already green: marked ready, then said Rex can merge, exit 0",
+    "One check missing, a queued rerun over an older success, and runs belonging only to another commit: next github, names what is pending, finish exits 0",
+    "timed_out newest run listed before older successes, neutral, and one failure while the other had not reported: next lead, names the failed check, finish exits 1",
+    "gh offline, only the checks call offline, a different pull request commit, no pull request, and origin unreachable: status exits 0, shows T-002, gives the reason, never says Rex can merge",
+    "night with the queued ticket waiting, failed, offline and green: lists it with its reason for the first three, says the queue is done only when green",
+    "Already merged ticket with its branch still on origin: brief and finish exit 1 and say already merged",
+    "Origin not on GitHub: finish, status and brief keep the old wording. report now lists a proven ticket without finish under Not finished, as result 6 says",
+    "Read-only call to the real GitHub API for pull requests 7 to 10: page parsing works, and the failing proof on 9 was named",
+    "Merged with current main: 109 of 109 tests pass. 11 deliberate breaks of the new code were all caught by test/github-green.test.mjs"
+  ]
+}
