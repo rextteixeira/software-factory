@@ -18,7 +18,7 @@ function reject(entry, reason, gates = "no") {
 }
 
 test("only the factory writes tickets and proof even with gates enabled", () => {
-  for (const entry of ["tickets/T-001.md", "tickets/**", "tickets/TEMPLATE.md.bak", "proof/**", "proof/T-001/note.txt"]) {
+  for (const entry of ["tickets/T-001.md", "tickets/**", "tickets/TEMPLATE.md.bak", "tickets/{TEMPLATE,other}.md", "proof/**", "proof/T-001/note.txt"]) {
     reject(entry, /only the factory writes to these folders/i, "yes");
   }
 });
@@ -48,7 +48,7 @@ test("every alternative in a brace list must be forbidden to refuse the entry", 
 });
 
 test("protected globs cover narrower wildcards at any depth", () => {
-  box.seedProject({ "factory.config.json": JSON.stringify({ protected: ["db/**/*.sql", "infra/*"] }) });
+  box.seedProject({ "factory.config.json": JSON.stringify({ protected: ["db/**/*.sql", "infra/*", "src/x.js"] }) });
   for (const entry of ["db/migrations/*.sql", "db/?.sql", "infra/*.tf"]) reject(entry, /gates: yes/);
-  accepted(box.newTicket({ touch: "db/**/*, infra/**/*.tf, db/*.{sql,txt}" }));
+  accepted(box.newTicket({ touch: "db/**/*, infra/**/*.tf, db/*.{sql,txt}, src/?.js" }));
 });
