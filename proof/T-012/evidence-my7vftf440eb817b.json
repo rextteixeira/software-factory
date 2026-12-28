@@ -1,0 +1,20 @@
+{
+  "by": "antigravity",
+  "session": "fdc5165d7e",
+  "fingerprint": "87eca5a062f5fe21",
+  "at": "2026-12-28T22:51:04.037Z",
+  "covers": [
+    5
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { makeSandbox, WORK } from \\\"./test/helpers/sandbox.mjs\\\"; const box = makeSandbox(); try { const land = (text) => { const l = box.worktree(\\\"l\\\", \\\"origin/main\\\"); box.write(l, { \\\"src/greet.mjs\\\": text }); box.run(\\\"git\\\", [\\\"-c\\\", \\\"core.hooksPath=/dev/null\\\", \\\"commit\\\", \\\"-qam\\\", \\\"main\\\"], { cwd: l }); box.run(\\\"git\\\", [\\\"-c\\\", \\\"core.hooksPath=/dev/null\\\", \\\"push\\\", \\\"-q\\\", \\\"origin\\\", \\\"HEAD:main\\\"], { cwd: l }); }; const mergeKeep = () => { const { folder } = box.take(\\\"T-001\\\", \\\"builder\\\", \\\"codex\\\"); box.as(\\\"codex\\\", \\\"builder\\\")(\\\"git\\\", [\\\"merge\\\", \\\"--no-edit\\\", \\\"origin/main\\\"], { cwd: folder, mayFail: true }); box.write(folder, WORK); box.as(\\\"codex\\\", \\\"builder\\\")(\\\"git\\\", [\\\"add\\\", \\\"-A\\\"], { cwd: folder }); box.as(\\\"codex\\\", \\\"builder\\\")(\\\"git\\\", [\\\"commit\\\", \\\"--no-edit\\\"], { cwd: folder }); box.factory(\\\"codex\\\", \\\"builder\\\")([\\\"submit\\\", \\\"T-001\\\"], { cwd: folder }); }; const orig = box.run(\\\"git\\\", [\\\"show\\\", \\\"origin/main:src/greet.mjs\\\"]).output; box.newTicket(); box.build(\\\"T-001\\\"); box.prove(\\\"T-001\\\"); box.review(\\\"T-001\\\"); const g0 = box.gate(\\\"T-001\\\"); console.log(\\\"G0=\\\" + g0.output.trim()); land(\\\"export function greet(name) {\\n  return \\`Hello \\${name}.\\`;\\n}\\n\\\"); mergeKeep(); const g1 = box.gate(\\\"T-001\\\"); console.log(\\\"FIRST=\\\" + g1.status); box.prove(\\\"T-001\\\"); box.review(\\\"T-001\\\"); console.log(\\\"G1=\\\" + box.gate(\\\"T-001\\\").output.trim()); land(orig); mergeKeep(); const g2 = box.gate(\\\"T-001\\\"); console.log(\\\"SECOND=\\\" + g2.status); console.log(g2.output.trim()); } finally { box.close(); }\"",
+  "expect": [
+    "FIRST=1",
+    "SECOND=1",
+    "Older evidence is for different code",
+    "No current review"
+  ],
+  "exit": 0,
+  "seconds": 14.8,
+  "output": "G0=T-001 is proven for code 2eccb8064dd4bc5e.\nFIRST=1\nG1=T-001 is proven for code e296034bd351255b.\nSECOND=1\nNot proven, so this can't merge:\n  x [evidence] No current evidence for \"Running the app with Ada prints Hello Ada!\". Older evidence is for different code.\n      The verifier runs: node factory/cli.mjs evidence T-001 --covers 1 ...\n  x [review] No current review by an agent that did not build or plan it.\n      The reviewer runs: node factory/cli.mjs review T-001 ...\n"
+}
