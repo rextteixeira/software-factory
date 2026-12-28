@@ -1,0 +1,21 @@
+{
+  "by": "antigravity",
+  "session": "828f2d5fb6",
+  "fingerprint": "2218e82cccb1f5bd",
+  "at": "2026-12-28T21:02:47.626Z",
+  "covers": [
+    6
+  ],
+  "kind": "command",
+  "command": "node -e 'console.log(require(\"node:fs\").readFileSync(\"docs/design.md\",\"utf8\").split(\"\\n\").find(l=>l.includes(\"The guard needs trust\"))||\"\")'",
+  "expect": [
+    "In Antigravity, trusting the folder is enough.",
+    "In Codex, trust the folder first, then approve the hook separately.",
+    "Open Terminal in the project folder, run `codex`, type `/hooks`, and trust the hook that runs `factory/hooks/guard.mjs`.",
+    "One approval covers the project's worktrees.",
+    "Codex asks again if the hook's entry in `.codex/hooks.json` changes."
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": "- **The guard needs trust.** In Antigravity, trusting the folder is enough. In Codex, trust the folder first, then approve the hook separately. Open Terminal in the project folder, run `codex`, type `/hooks`, and trust the hook that runs `factory/hooks/guard.mjs`. One approval covers the project's worktrees. Codex asks again if the hook's entry in `.codex/hooks.json` changes. Without approval, the guard stays off and the remaining protections are this repo's instructions, the git hooks and GitHub.\n"
+}
