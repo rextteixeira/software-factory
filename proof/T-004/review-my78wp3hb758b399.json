@@ -1,0 +1,14 @@
+{
+  "by": "claude",
+  "session": "e884344fd4",
+  "fingerprint": "86c589b8d67fac9a",
+  "at": "2026-12-28T12:20:35.204Z",
+  "summary": "Checked all six results against the lines in gate.mjs and the docs, ran the full suite (79 of 79 pass), ran about 20 submits in throwaway sandboxes, and broke the gate on purpose 8 ways. The template opens only when named exactly with gates: yes. Every other tickets and proof path I tried was refused. submit and the GitHub gate share this code.",
+  "tried": [
+    "Template named exactly with gates: yes: submit accepted it, and the gate command then listed only missing evidence. Without gates: refused with [protected], also when the project's own protected list was empty",
+    "touch written as tickets/**, tickets/{TEMPLATE,x}.md, tickets/TEMPLAT?.md and ./tickets/TEMPLATE.md: each refused with [scope]",
+    "Files already on main, named exactly under touch and edited: tickets/T-001.md, tickets/TEMPLATE.md.bak, tickets/x/TEMPLATE.md, proof/T-001/review-a.json: each refused with [scope]. Deleting a finished ticket was refused too",
+    "Template deleted, renamed, swapped for a symlink, swapped for a folder, or added when main has none: each refused with [scope]",
+    "Broke the gate 8 ways in a copy: the new tests caught 6. The 2 missed ones loosen the template name match to lookalikes. The real code refuses those, so it is a test gap and not a fault"
+  ]
+}
