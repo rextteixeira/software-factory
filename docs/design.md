@@ -27,9 +27,9 @@ Models and effort levels are in `factory.config.json`.
 
 ## Changing the GitHub checks
 
-`.github/workflows/factory.yml` decides what GitHub runs. The GitHub login on Rex's Mac can't change files in that folder, and that is on purpose: no agent can switch the checks off. Rex adds the file once through a link that `setup` prints.
+`factory-checks.yml` and `factory-proof.yml` in `.github/workflows/` decide what GitHub runs. They are two files with one job each because GitHub counts a skipped check as passed, so no job here may ever be skipped. The GitHub login on Rex's Mac can't change files in that folder, and that is on purpose: no agent can switch the checks off. Rex adds each file once through links that `setup` prints.
 
-To change it later, update `factory/templates/workflow.yml` in a normal ticket with `gates: yes` and `.github/workflows/factory.yml` under `touch`. Before the ticket is proven, Rex opens the ticket's branch on GitHub, edits the workflow file there to match, and puts `Factory-Builder: rex none` in the commit description so the change is signed.
+To change it later, update the file in `factory/templates/workflows/` in a normal ticket with `gates: yes` and `.github/workflows/**` under `touch`. Before the ticket is proven, Rex opens the ticket's branch on GitHub, edits the real file there to match, and puts `Factory-Builder: rex none` in the commit description so the change is signed.
 
 ## What this can't do
 

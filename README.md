@@ -42,7 +42,7 @@ Nothing merges while you sleep. New work stops at 06:30, or when a plan runs out
 
 ## Add it to another project
 
-Ask Claude in this project: *"Install the factory in ~/Projects/my-app."* It creates a branch there and changes nothing else until you've looked at it. Once that's merged, Claude gives you a link to add the GitHub checks. You press **Commit changes**, because no agent is allowed to touch that file.
+Ask Claude in this project: *"Install the factory in ~/Projects/my-app."* It creates a branch there and changes nothing else until you've looked at it. Once that's merged, Claude gives you two links to add the GitHub checks. You press **Commit changes** on each, because no agent is allowed to touch those files.
 
 GitHub only blocks unproven merges on public repos, or private ones with GitHub Pro. Without that, the checks still run, but nothing forces an agent to obey them.
 

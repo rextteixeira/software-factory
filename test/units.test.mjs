@@ -10,7 +10,7 @@ import { DEFAULTS } from "../factory/lib/config.mjs";
 import { nextStop } from "../factory/commands/night.mjs";
 import { answer, verdict } from "../factory/hooks/guard.mjs";
 import { redact, shorten } from "../factory/lib/shell.mjs";
-import { workflowLink } from "../factory/lib/github.mjs";
+import { WORKFLOWS, workflowLink } from "../factory/lib/github.mjs";
 
 const book = JSON.parse(readFileSync(new URL("../factory/rules.json", import.meta.url), "utf8"));
 const limits = { limits: { lines: 400, minutes: 60 }, tests: DEFAULTS.tests, checks: ["npm run test", "make check"] };
@@ -148,11 +148,22 @@ test("saved output hides the home folder and stays short", () => {
   assert.ok(shorten("x".repeat(9000)).length < 4100);
 });
 
-test("the link for Rex carries the whole GitHub checks file", () => {
-  const workflow = readFileSync(new URL("../factory/templates/workflow.yml", import.meta.url), "utf8");
-  const link = new URL(workflowLink("a/b", workflow));
-  assert.equal(link.pathname, "/a/b/new/main");
-  assert.equal(link.searchParams.get("filename"), ".github/workflows/factory.yml");
-  assert.equal(link.searchParams.get("value"), workflow);
-  assert.ok(link.href.length < 8000);
+test("the links for Rex carry the whole GitHub check files", () => {
+  for (const name of WORKFLOWS) {
+    const workflow = readFileSync(new URL(`../factory/templates/workflows/${name}`, import.meta.url), "utf8");
+    const link = new URL(workflowLink("a/b", name, workflow));
+    assert.equal(link.pathname, "/a/b/new/main");
+    assert.equal(link.searchParams.get("filename"), `.github/workflows/${name}`);
+    assert.equal(link.searchParams.get("value"), workflow);
+    assert.ok(link.href.length < 8000);
+  }
+});
+
+test("no GitHub check can be skipped, because GitHub counts a skipped check as passed", () => {
+  const jobs = WORKFLOWS.map((name) => {
+    const workflow = readFileSync(new URL(`../factory/templates/workflows/${name}`, import.meta.url), "utf8");
+    assert.doesNotMatch(workflow, /^\s*(if|paths|paths-ignore|continue-on-error):/m, name);
+    return [...workflow.slice(workflow.indexOf("\njobs:")).matchAll(/^  ([a-z-]+):$/gm)].map((match) => match[1]);
+  });
+  assert.deepEqual(jobs, [["checks"], ["proof"]]);
 });

@@ -6,10 +6,10 @@ export function repoSlug(cwd = process.cwd()) {
   return /github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?$/.exec(url)?.[1] ?? null;
 }
 
-export const WORKFLOW = ".github/workflows/factory.yml";
+export const WORKFLOWS = ["factory-checks.yml", "factory-proof.yml"];
 
-export function workflowLink(slug, content) {
-  const query = new URLSearchParams({ filename: WORKFLOW, value: content });
+export function workflowLink(slug, name, content) {
+  const query = new URLSearchParams({ filename: `.github/workflows/${name}`, value: content });
   return `https://github.com/${slug}/new/main?${query}`;
 }
 

@@ -5,7 +5,7 @@ import { CONFIG_FILE, DEFAULTS, readJson } from "../lib/config.mjs";
 import { bookProblems } from "../lib/rules.mjs";
 import { parseTicket, ticketProblems } from "../lib/ticket.mjs";
 import { AGENTS } from "../lib/agent.mjs";
-import { gh, repoSlug, WORKFLOW, workflowLink } from "../lib/github.mjs";
+import { gh, repoSlug, WORKFLOWS, workflowLink } from "../lib/github.mjs";
 import { showLines } from "../lib/context.mjs";
 
 const HOOKS = ["pre-commit", "commit-msg", "pre-push"];
@@ -33,10 +33,13 @@ export function setup({ cwd }) {
 }
 
 function workflowProblem(cwd, slug) {
-  const wanted = readFileSync(join(cwd, "factory/templates/workflow.yml"), "utf8");
-  const live = git(["show", `origin/main:${WORKFLOW}`], { cwd, allowFail: true });
-  if (live === null) return `Rex opens this link and presses Commit changes, twice:\n${slug ? workflowLink(slug, wanted) : "    (needs a GitHub remote first)"}`;
-  return live.trimEnd() === wanted.trimEnd() ? null : `${WORKFLOW} on main differs from factory/templates/workflow.yml. See "Changing the GitHub checks" in the software-factory design notes.`;
+  const found = WORKFLOWS.map((name) => {
+    const wanted = readFileSync(join(cwd, "factory/templates/workflows", name), "utf8");
+    const live = git(["show", `origin/main:.github/workflows/${name}`], { cwd, allowFail: true });
+    if (live === null) return `Rex opens this link and presses Commit changes, twice:\n${slug ? workflowLink(slug, name, wanted) : "    (needs a GitHub remote first)"}`;
+    return live.trimEnd() === wanted.trimEnd() ? null : `.github/workflows/${name} on main differs from factory/templates/workflows/${name}. See "Changing the GitHub checks" in the software-factory design notes.`;
+  });
+  return found.filter(Boolean).join("\n") || null;
 }
 
 function mergeRules(slug) {
