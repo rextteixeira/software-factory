@@ -1,0 +1,20 @@
+{
+  "by": "antigravity",
+  "session": "828f2d5fb6",
+  "fingerprint": "2218e82cccb1f5bd",
+  "at": "2026-12-28T21:02:32.694Z",
+  "covers": [
+    5
+  ],
+  "kind": "command",
+  "command": "node -e 'const fs=require(\"node:fs\"),os=require(\"node:os\"),p=require(\"node:path\"),cp=require(\"node:child_process\");const d=fs.mkdtempSync(p.join(os.tmpdir(),\"ev5-\"));try{const h=p.join(d,\"home\");fs.mkdirSync(h);const pf=p.join(d,\"pids\"),lf=p.join(d,\"log\");fs.writeFileSync(p.join(d,\"codex\"),`#!${process.execPath}\\nconst fs=require(\"node:fs\"),cp=require(\"node:child_process\");if(process.env.MODE===\"ok\"){const args=process.argv.slice(2).join(\",\");const ms=[];require(\"node:readline\").createInterface({input:process.stdin}).on(\"line\",l=>{const m=JSON.parse(l);ms.push(m.method);fs.writeFileSync(${JSON.stringify(lf)},args+\"|\"+ms.join(\",\"));if(m.id===1)console.log(JSON.stringify({id:1,result:{}}));if(m.id===2)console.log(JSON.stringify({id:2,result:{data:[{hooks:[{command:\"node factory/hooks/guard.mjs codex\",enabled:true,trustStatus:\"trusted\"}]}]}}));});}else{const c=cp.spawn(process.execPath,[\"-e\",\"setInterval(()=>{},1000)\"],{stdio:\"ignore\"});fs.writeFileSync(${JSON.stringify(pf)},JSON.stringify([process.pid,c.pid]));setInterval(()=>{},1000);}`,{mode:0o755});const r1=cp.spawnSync(process.execPath,[\"factory/cli.mjs\",\"doctor\"],{encoding:\"utf8\",env:{...process.env,PATH:d+\":\"+process.env.PATH,CODEX_HOME:h,MODE:\"ok\"}});console.log(\"rpc=\"+fs.readFileSync(lf,\"utf8\"));console.log(\"home_entries=\"+fs.readdirSync(h).length);const r2=cp.spawnSync(process.execPath,[\"factory/cli.mjs\",\"doctor\"],{encoding:\"utf8\",env:{...process.env,PATH:d+\":\"+process.env.PATH,CODEX_HOME:h,MODE:\"hang\"}});const pids=JSON.parse(fs.readFileSync(pf,\"utf8\"));let alive=0;for(const pid of pids){try{process.kill(pid,0);alive++;}catch(e){if(e.code!==\"ESRCH\")throw e;}}console.log(\"alive_after=\"+alive);console.log(\"exit=\"+r1.status+\",\"+r2.status);console.log(r2.stdout.trim().split(\"\\n\").pop());if(r1.status!==0||r2.status!==0||alive!==0)process.exit(1);}finally{fs.rmSync(d,{recursive:true,force:true});}'",
+  "expect": [
+    "rpc=app-server|initialize,initialized,hooks/list",
+    "home_entries=0",
+    "alive_after=0",
+    "We couldn't check whether Codex trusts the command guard because Codex did not finish within 10 seconds."
+  ],
+  "exit": 0,
+  "seconds": 11.7,
+  "output": "rpc=app-server|initialize,initialized,hooks/list\nhome_entries=0\nalive_after=0\nexit=0,0\n?   We couldn't check whether Codex trusts the command guard because Codex did not finish within 10 seconds. Look in Codex with /hooks.\n"
+}
