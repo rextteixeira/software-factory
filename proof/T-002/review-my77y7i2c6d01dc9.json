@@ -1,0 +1,15 @@
+{
+  "by": "claude",
+  "session": "64ed39e5df",
+  "fingerprint": "217feee4dfe4257e",
+  "at": "2026-12-28T11:53:46.093Z",
+  "summary": "Compared old and new status output side by side in one sandbox across empty, open, parked, proven, merged, stopped and night-shift states. The only difference is the To start one line, and it appears only when no ticket is open. All four results hold, status has no other callers, the documented drive command works, and the full suite passes 71 of 71.",
+  "tried": [
+    "Old and new status with one ticket to build, parked, needing proof, proven, and with two open: byte-for-byte identical",
+    "All tickets merged but their branches still on origin: hint shown, then 2 tickets merged so far.",
+    "Factory branch with no ticket file: row still shown as unreadable ticket, no hint, identical to old output",
+    "No tickets while stopped and on a night shift: STOPPED, night line, then the three lines in order",
+    "Mutated a scratch copy four ways (hint always, hint never, wrong order, changed wording): test/status.test.mjs failed each time",
+    "Ran the new drive command from docs/features/tickets.md: hint, Created T-001, to build row and brief JSON all printed"
+  ]
+}
