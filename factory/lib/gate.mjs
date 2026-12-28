@@ -1,6 +1,6 @@
 import { matchesAny } from "./glob.mjs";
 import { ruleProblems } from "./rules.mjs";
-import { needsFailingTest, ticketProblems } from "./ticket.mjs";
+import { existingTicketProblems, factoryOnly, needsFailingTest, protectedFile, TEMPLATE } from "./ticket.mjs";
 import { buildersOf, changedTests, leadOf } from "./change.mjs";
 import { AGENTS } from "./agent.mjs";
 
@@ -19,7 +19,7 @@ function ticketRules(change, config) {
   if (change.tickets.length !== 1) {
     return [problem("ticket", `Found ${change.tickets.length} new tickets in this change.`, "Every change starts from exactly one ticket. Run: node factory/cli.mjs new <draft.md>")];
   }
-  const found = ticketProblems(change.ticket, config).map((message) => problem("ticket", message));
+  const found = existingTicketProblems(change.ticket, config).map((message) => problem("ticket", message));
   if (change.ticket?.id !== change.id) found.push(problem("ticket", "The ticket id and its file name differ."));
   const touching = change.commits.filter((item) => item.paths.includes(change.ticketFile.path));
   const first = change.commits.find((item) => item.commit === change.firstCommit);
@@ -41,17 +41,17 @@ function scopeRules(change, config) {
     } else if (after === null && !ASSET.test(path)) {
       found.push(problem("hidden-text", `${path} contains a hidden zero character, which switches the text checks off.`, "Remove it. Only pictures, fonts and similar files may be binary."));
     }
-    const template = path === "tickets/TEMPLATE.md";
+    const template = path === TEMPLATE;
     const listed = template ? ticket.touch.includes(path) : matchesAny(path, ticket.touch);
     if (!listed) {
       found.push(problem("scope", `${path} is not listed under touch.`, "Undo that change, or ask the lead for a ticket that covers it."));
     }
-    if ((template || matchesAny(path, config.protected)) && !ticket.gates) {
+    if (protectedFile(path, config) && !ticket.gates) {
       found.push(problem("protected", `${path} is part of the factory's own rules.`, "Only a ticket with gates: yes may change it."));
     }
     if (template) {
       if (status !== "M") found.push(problem("scope", `${path} may only be edited.`, "Keep the existing template in place."));
-    } else if (path.startsWith("tickets/") || path.startsWith("proof/")) {
+    } else if (factoryOnly(path)) {
       found.push(problem("scope", `${path} is not part of ${id}'s ticket or proof.`, "Only the factory writes to these folders."));
     }
   }

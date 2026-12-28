@@ -50,7 +50,60 @@ function runsTests(command, config) {
   return words.some((word) => matchesAny(word, config.tests)) || config.checks.some((check) => plain(command).startsWith(plain(check)));
 }
 
+export const TEMPLATE = "tickets/TEMPLATE.md";
+
+export function factoryOnly(path) {
+  return path !== TEMPLATE && (path.startsWith("tickets/") || path.startsWith("proof/"));
+}
+
+export function protectedFile(path, config) {
+  return path === TEMPLATE || matchesAny(path, config.protected);
+}
+
+function samplePaths(glob) {
+  if (!/[*?]/.test(glob)) return [glob];
+  const samples = [["", "x"], ["sample-dir/", "sample-file"], ["a/b/c/", "another-name"]];
+  return samples.map(([folders, name]) =>
+    glob.replaceAll("**/", folders).replaceAll("**", folders + name)
+      .replaceAll("*", name).replaceAll("?", name[0])
+  );
+}
+
+function restriction(entry, ticket, config) {
+  const pending = [entry];
+  let reason = "reserved";
+  let expansions = 0;
+  while (pending.length) {
+    const glob = pending.pop();
+    const list = /\{([^{}]*)\}/.exec(glob);
+    if (list) {
+      if (++expansions > 256) return null;
+      for (const part of list[1].split(",")) pending.push(glob.replace(list[0], () => part));
+      continue;
+    }
+    for (const path of samplePaths(glob)) {
+      if (factoryOnly(path) || (path === TEMPLATE && entry !== TEMPLATE)) continue;
+      if (ticket.gates || !protectedFile(path, config)) return null;
+      reason = "protected";
+    }
+  }
+  return reason;
+}
+
 export function ticketProblems(ticket, config) {
+  const problems = existingTicketProblems(ticket, config);
+  for (const entry of ticket?.touch ?? []) {
+    const reason = restriction(entry, ticket, config);
+    if (reason === "reserved") {
+      problems.push(`touch: ${entry} is reserved. Only the factory writes to these folders.`);
+    } else if (reason === "protected") {
+      problems.push(`touch: ${entry} needs gates: yes.`);
+    }
+  }
+  return problems;
+}
+
+export function existingTicketProblems(ticket, config) {
   if (!ticket) return ["The ticket needs a header between two --- lines. Copy tickets/TEMPLATE.md."];
   const problems = [];
   const need = (ok, message) => ok || problems.push(message);

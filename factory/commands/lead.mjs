@@ -8,7 +8,7 @@ import { whoAmI } from "../lib/agent.mjs";
 import { buildersOf } from "../lib/change.mjs";
 import { historyOf, readFlag, readLedger, record, stateFolder, writeFlag } from "../lib/ledger.mjs";
 import { branchOf, mainRef, mergedIds, needId, openIds, openTicket, refresh, refuseIfStopped, show, showLines } from "../lib/context.mjs";
-import { findPull, gh, pullBody, repoSlug } from "../lib/github.mjs";
+import { findPull, gh, pullBody, pullChecks, repoSlug } from "../lib/github.mjs";
 import { withTree } from "../lib/runner.mjs";
 import { signature, store } from "./worker.mjs";
 
@@ -55,7 +55,13 @@ function progress(started, lookInAfterMinutes) {
   return `started ${minutes} min ago${minutes > lookInAfterMinutes ? ", worth a look" : ""}`;
 }
 
-function describe(id, view, events) {
+function currentPull(slug, id, headSha) {
+  const pull = findPull(slug, branchOf(id));
+  if (pull && pull.headRefOid !== headSha) throw new Stop(`${id} has a different commit on GitHub than on its ticket branch. ${pull.url}`);
+  return pull;
+}
+
+function describe(cwd, id, view, events, fetchError) {
   const { ticket, work, fingerprint } = view.change;
   const { parked, taken, finished } = historyOf(events, id);
   const row = (state, next, detail) => ({ id, title: ticket?.title ?? "unreadable ticket", state, next, detail });
@@ -73,15 +79,29 @@ function describe(id, view, events) {
   if (codes.includes("forged-proof")) return row("bad proof", "rex", view.missing[codes.indexOf("forged-proof")].message);
   if (codes.includes("second-agent")) return row("needs proof", "verifier", view.missing[codes.indexOf("second-agent")].message);
   if (codes.includes("review")) return row("needs review", "reviewer", "");
-  if (finished?.fingerprint === fingerprint) return row("proven", "rex", finished.url ?? "ready to merge");
+  if (finished?.fingerprint === fingerprint) {
+    if (fetchError) return row("proven", "lead", fetchError);
+    const slug = repoSlug(cwd);
+    if (!slug) return row("proven", "rex", "ready to merge");
+    try {
+      const pull = currentPull(slug, id, view.change.headSha);
+      if (!pull) return row("proven", "lead", "No open pull request on GitHub.");
+      if (!pull.isDraft && pull.url === finished.url) {
+        const { next, detail } = pullChecks(slug, pull, branchOf(id));
+        return row("proven", next, detail);
+      }
+    } catch (error) {
+      return row("proven", "lead", `Cannot verify GitHub checks: ${error.message}`);
+    }
+  }
   return row("proven", "lead", `run: node factory/cli.mjs finish ${id}`);
 }
 
-export function allTickets(cwd) {
+export function allTickets(cwd, fetchError) {
   const events = readLedger(cwd);
   return openIds(cwd).map((id) => {
     try {
-      return describe(id, openTicket(cwd, id), events);
+      return describe(cwd, id, openTicket(cwd, id), events, fetchError);
     } catch (error) {
       return { id, title: "this ticket can't be read", state: "failing checks", next: "builder", detail: error.message };
     }
@@ -89,12 +109,19 @@ export function allTickets(cwd) {
 }
 
 export function status({ cwd }) {
-  refresh(cwd);
+  let fetchError;
+  try {
+    refresh(cwd);
+  } catch (error) {
+    if (!repoSlug(cwd)) throw error;
+    fetchError = `Showing cached branches. ${error.message}`;
+  }
   const stop = readFlag("STOP", cwd);
-  const rows = allTickets(cwd);
+  const rows = allTickets(cwd, fetchError);
   const lines = rows.map((row) => `${row.id}  ${row.state.padEnd(14)} next: ${row.next.padEnd(9)} ${row.title}${row.detail ? `\n       ${row.detail}` : ""}`);
   const night = readFlag("night", cwd);
   const head = [
+    ...(fetchError ? [fetchError] : []),
     ...(stop ? [`STOPPED: ${stop.why}`] : []),
     ...(night ? [`Night shift until ${new Date(night.until).toLocaleString()}. Run report to end it.`] : []),
   ];
@@ -127,12 +154,13 @@ function pickAgent(role, view) {
 export function brief({ cwd, args: [id], flags }) {
   refuseIfStopped(cwd);
   refresh(cwd);
+  if (mergedIds(cwd).includes(id)) throw new Stop(`${id} is already merged.`);
   const view = openTicket(cwd, id);
-  const row = describe(id, view, readLedger(cwd));
+  const row = describe(cwd, id, view, readLedger(cwd));
   const role = flags.as ?? row.next;
   if (!SKILLS[role]) {
     const message = `${id} is ${row.state}. Next step: ${row.next}. ${row.detail}`;
-    if (role === "rex" && row.next === "rex") return message;
+    if (role === row.next && ["rex", "github"].includes(role)) return message;
     throw new Stop(message);
   }
   const agent = flags.agent ?? pickAgent(role, view);
@@ -156,11 +184,12 @@ export function brief({ cwd, args: [id], flags }) {
 
 export function finish({ cwd, args: [id] }) {
   refresh(cwd);
+  if (mergedIds(cwd).includes(id)) throw new Stop(`${id} is already merged.`);
   const view = openTicket(cwd, id);
   const problems = [...view.code, ...view.missing];
   const slug = repoSlug(cwd);
   const builders = [...new Set(buildersOf(view.change).map((item) => item.name))];
-  const pull = slug && findPull(slug, branchOf(id));
+  const pull = slug && currentPull(slug, id, view.change.headSha);
   if (pull) {
     gh(["pr", "edit", String(pull.number), "-R", slug, "--body-file", "-"], {
       input: pullBody({ change: view.change, proof: view.proof, problems, slug, builders }),
@@ -170,7 +199,10 @@ export function finish({ cwd, args: [id] }) {
   if (slug && !pull) throw new Stop(`${id} has no open pull request. The builder runs: node factory/cli.mjs submit ${id}`);
   if (pull?.isDraft) gh(["pr", "ready", String(pull.number), "-R", slug]);
   record({ type: "finish", ticket: id, by: whoAmI().name, fingerprint: view.change.fingerprint, url: pull?.url }, cwd);
-  return `${id} is proven and waiting for Rex to merge.${pull ? `\n${pull.url}` : ""}`;
+  if (!pull) return `${id} is proven and waiting for Rex to merge.`;
+  const { next, detail } = pullChecks(slug, pull, branchOf(id));
+  if (next === "lead") throw new Stop(`${id}: ${detail}`);
+  return `${id} is proven. ${detail}`;
 }
 
 export function stop({ cwd, flags }) {

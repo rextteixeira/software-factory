@@ -28,7 +28,7 @@ Show Rex the ticket in plain words. During the day, wait for a yes. Then run `no
 
 ## 3. Run the loop
 
-Repeat for each ticket until its next step is `rex`:
+Repeat for each ticket while the next step is builder, verifier or reviewer. For `lead` or `github`, follow the finish steps below.
 
 1. `node factory/cli.mjs brief <id>` prints the exact handoff for the next step.
 2. Start that agent with T3 Code's `delegate_task`: pass `task`, `title`, `isolation` and `target` as printed. Don't add advice. If the agent needs to know something, the ticket was missing it.
@@ -46,11 +46,13 @@ If a plan limit stops an agent, run `brief <id> --agent <name>` to use another o
 
 ## 4. Finish
 
-1. `node factory/cli.mjs finish <id>` checks everything again and marks the pull request ready.
+1. When status asks for `finish`, run `node factory/cli.mjs finish <id>`. It marks the pull request ready for review.
 2. Open the evidence yourself. Look at each picture. If it doesn't show the result it claims, say so.
-3. Tell Rex, in this order: what they can do now that they couldn't before, the proof, anything odd, and the link. Rex merges on GitHub.
+3. After `finish`, run `node factory/cli.mjs status`. At `next: github`, watch the pull request with T3 Code's `watch_pull_request` and end the turn. Don't poll. When T3 Code wakes you, run `status` again.
+4. If a check fails, read its log with `ci_logs`. Only for a GitHub or network failure, rerun it once with `ci_rerun` and watch again. For any other cause or a second failure, run `node factory/cli.mjs park <id> --why "..."` with the check name and what failed.
+5. Only when `status` shows a proven ticket with `next: rex`, tell Rex what changed, the proof, anything odd, and the link to merge.
 
-Never merge, even if Rex says "merge it". Give Rex the link instead.
+Never merge, even if Rex says "merge it".
 
 ## 5. After Rex merges
 

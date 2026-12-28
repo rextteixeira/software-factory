@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "eeedf16291",
+  "fingerprint": "4780d06248b77835",
+  "at": "2026-12-28T20:05:05.787Z",
+  "covers": [
+    2
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const b = makeSandbox(); try { for (const g of [\"no\",\"yes\"]) { const r = b.newTicket({ touch: \"tickets/TEMPLATE.md\", gates: g }); console.log(`G=${g} EXIT=${r.status} | ${r.output.trim().replace(/\\n/g,\" \")}`); } } finally { b.close(); }'",
+  "expect": [
+    "G=no EXIT=1 | This ticket isn't ready:",
+    "touch: tickets/TEMPLATE.md needs gates: yes.",
+    "G=yes EXIT=0 | Created T-001"
+  ],
+  "exit": 0,
+  "seconds": 1.4,
+  "output": "G=no EXIT=1 | This ticket isn't ready:   x touch: tickets/TEMPLATE.md needs gates: yes.\nG=yes EXIT=0 | Created T-001 \"Greet people politely\" on branch factory/T-001. Next: node factory/cli.mjs brief T-001\n"
+}

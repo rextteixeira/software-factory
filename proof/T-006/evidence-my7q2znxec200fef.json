@@ -1,0 +1,23 @@
+{
+  "by": "antigravity",
+  "session": "878c32c525",
+  "fingerprint": "4c0cbae972ee8d4a",
+  "at": "2026-12-28T20:21:18.464Z",
+  "covers": [
+    3
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const box = makeSandbox(); const box2 = makeSandbox(); try { for (const entry of [\"factory/cli.mjs\",\"factory/**\",\"AGENTS.md\",\"{AGENTS,CLAUDE}.md\",\"{factory,.github}/**\"]) { const r = box.newTicket({ touch: `src/main.mjs, ${entry}` }); if (r.status !== 1 || !r.output.includes(entry)) throw new Error(`bad deny ${entry}`); console.log(`deny ${entry} status=${r.status}\\n${r.output.trim()}`); } const ok = box.newTicket({ touch: \"factory/cli.mjs, factory/**, AGENTS.md\", gates: \"yes\" }); if (ok.status !== 0) throw new Error(\"bad allow\"); console.log(`allow-default status=${ok.status}\\n${ok.output.trim()}`); box2.seedProject({ \"factory.config.json\": JSON.stringify({ protected: [\"db/**/*.sql\", \"infra/*\"] }) }); for (const entry of [\"db/migrations/*.sql\",\"infra/*.tf\"]) { const r = box2.newTicket({ touch: entry }); if (r.status !== 1 || !r.output.includes(entry)) throw new Error(`bad custom deny ${entry}`); console.log(`custom-deny ${entry} status=${r.status}\\n${r.output.trim()}`); } const cok = box2.newTicket({ touch: \"factory/**\" }); if (cok.status !== 0) throw new Error(\"custom should allow factory/**\"); console.log(`custom-allow status=${cok.status}\\n${cok.output.trim()}`); } finally { box.close(); box2.close(); }'",
+  "expect": [
+    "factory/cli.mjs needs gates: yes.",
+    "factory/** needs gates: yes.",
+    "AGENTS.md needs gates: yes.",
+    "{AGENTS,CLAUDE}.md needs gates: yes.",
+    "db/migrations/*.sql needs gates: yes.",
+    "infra/*.tf needs gates: yes.",
+    "Created T-001"
+  ],
+  "exit": 0,
+  "seconds": 3.8,
+  "output": "deny factory/cli.mjs status=1\nThis ticket isn't ready:\n  x touch: factory/cli.mjs needs gates: yes.\ndeny factory/** status=1\nThis ticket isn't ready:\n  x touch: factory/** needs gates: yes.\ndeny AGENTS.md status=1\nThis ticket isn't ready:\n  x touch: AGENTS.md needs gates: yes.\ndeny {AGENTS,CLAUDE}.md status=1\nThis ticket isn't ready:\n  x touch: {AGENTS,CLAUDE}.md needs gates: yes.\ndeny {factory,.github}/** status=1\nThis ticket isn't ready:\n  x touch: {factory,.github}/** needs gates: yes.\nallow-default status=0\nCreated T-001 \"Greet people politely\" on branch factory/T-001.\nNext: node factory/cli.mjs brief T-001\ncustom-deny db/migrations/*.sql status=1\nThis ticket isn't ready:\n  x touch: db/migrations/*.sql needs gates: yes.\ncustom-deny infra/*.tf status=1\nThis ticket isn't ready:\n  x touch: infra/*.tf needs gates: yes.\ncustom-allow status=0\nCreated T-001 \"Greet people politely\" on branch factory/T-001.\nNext: node factory/cli.mjs brief T-001\n"
+}

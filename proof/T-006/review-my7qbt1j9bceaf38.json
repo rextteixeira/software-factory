@@ -1,0 +1,14 @@
+{
+  "by": "claude",
+  "session": "4b7202a518",
+  "fingerprint": "4c0cbae972ee8d4a",
+  "at": "2026-12-28T20:28:13.631Z",
+  "summary": "Checked each Done-when rule against its line, both callers of ticketProblems (new and selfcheck), and that the gate still uses the original ticket checks and the same per-file conditions. new judges an entry by sample paths, and I found no valid entry it refuses and no hopeless entry it accepts. The brace-list and custom-glob misses from the earlier bounce are fixed.",
+  "tried": [
+    "Fuzzed 40000 random touch entries (25704 distinct, default and custom protected lists, gates on and off) against a brute-force copy of the gate's per-file rules: 0 valid entries refused. 222 entries were accepted with no allowed file in my sample list; the distinct examples printed, such as AGENTS* and *.sql, all match allowed files outside that list.",
+    "Sandbox new with gates: yes for tickets/T-001.md, tickets/**, tickets/TEMPLATE.md.bak, tickets/TEMPLATE.m?, tickets/, {tickets,proof}/**, proof/** and proof/T-001/note.txt: each exited 1, named the entry, said only the factory writes there, and left no ticket branch.",
+    "Sandbox new for tickets/TEMPLATE.md, factory/**, factory/*/*.mjs, {AGENTS,CLAUDE}.md and .github/workflows/*.yml: refused without gates, created with gates. docs/**, **/*.md, {factory,src}/**, proofs/** and src/tickets/T-001.md were created without gates.",
+    "Seeded T-900 past new with tickets/**, proof/** and factory/** and no gates, then submit: [scope] for tickets/other.md, the template and proof/T-900/x.txt, [protected] for factory/rules.json and the template.",
+    "Broke the code six ways in a scratch copy (three in the gate, three in new): every break failed at least one test in the touch, template or cheating tests. The unmodified full suite passed 93 of 93 and selfcheck passed."
+  ]
+}
