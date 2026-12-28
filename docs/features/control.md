@@ -10,8 +10,11 @@
 node test/helpers/sandbox.mjs "node factory/cli.mjs stop --why testing" "node factory/cli.mjs status" "node factory/cli.mjs resume" "node factory/cli.mjs report" "node factory/cli.mjs night"
 ```
 
+After Rex merges, run `git pull --ff-only` in the main folder, then `node factory/cli.mjs worktrees`. It removes nothing. Show Rex the list and wait for approval for each path before using its printed command.
+
 **What proves it works.**
 
+- `worktrees` prints a removal command only for clean merged or closed agent worktrees that are still at the ticket commit or whose code matches a submission. It compares code from the merge base with the default branch, just as `submit` does. It lists unsaved file counts and unsubmitted commits separately. Open and parked tickets stay off the list. Run `node --test test/worktrees.test.mjs` to check that the worktrees, branches and files stay unchanged.
 - After `stop`, `status` starts with `STOPPED` and `new`, `brief`, `take` and `submit` refuse.
 - `resume` without `--rex-said` is refused with `Only Rex can decide this`.
 - `night` says `locked` until two proven tickets are merged.

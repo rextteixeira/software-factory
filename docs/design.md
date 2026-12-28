@@ -33,7 +33,7 @@ To change it later, update the file in `factory/templates/workflows/` in a norma
 
 ## What this can't do
 
-- **It can't tell Rex from his agents on GitHub.** They share one login. GitHub blocks unproven merges for everyone, but a proven pull request could be merged by an agent that ignores its instructions and the command guard.
+- **It can't tell Rex from their agents on GitHub.** They share one login. GitHub blocks unproven merges for everyone, but a proven pull request could be merged by an agent that ignores its instructions and the command guard.
 - **Reviews and pictures rest on honesty.** GitHub repeats commands, not opinions. An agent set on forging a review could do it. The design stops shortcuts and mistakes, not a determined attacker.
 - **A stranger can edit the checks in their own copy.** The repo is public, so anyone can open a pull request, and one that changes `.github` could fake a green result. It still can't merge itself. Never merge a pull request that touches `.github` unless you asked for it.
 - **The guard needs trust.** Codex and Antigravity run a repo's hooks only after the folder is trusted in each app. Until then, their only protection is this repo's instructions, the git hooks and GitHub.

@@ -1,0 +1,21 @@
+{
+  "by": "antigravity",
+  "session": "f0c8b4d204",
+  "fingerprint": "b554acbbf51a4fd0",
+  "at": "2026-12-28T20:12:30.809Z",
+  "covers": [
+    2
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e '\nimport assert from \"node:assert/strict\";\nimport { join } from \"node:path\";\nimport { makeSandbox } from \"./test/helpers/sandbox.mjs\";\n\nconst box = makeSandbox();\ntry {\n  const origin = (...args) => box.run(\"git\", [\"--git-dir\", join(box.root, \"origin.git\"), ...args]);\n  const ok = (res) => { if (!res.ok) throw new Error(res.output); return res; };\n  ok(box.newTicket());\n  const b1 = ok(box.build(\"T-001\"));\n  box.run(\"git\", [\"fetch\", \"-q\", \"origin\"]);\n  const copy = (name) => {\n    const cwd = box.worktree(name);\n    box.run(\"git\", [\"checkout\", \"-q\", \"--detach\", \"origin/factory/T-001\"], { cwd });\n    return cwd;\n  };\n  const spaced = copy(\"closed space\");\n  const dirty = copy(\"closed-dirty\");\n  box.write(dirty, { \"leftover.txt\": \"x\" });\n  const unsub = copy(\"closed-unsub\");\n  box.write(unsub, { \"src/greet.mjs\": \"extra\" });\n  box.as(\"codex\")(\"git\", [\"commit\", \"-qam\", \"extra\"], { cwd: unsub });\n  origin(\"update-ref\", \"-d\", \"refs/heads/factory/T-001\");\n  const out = box.run(process.execPath, [\"factory/cli.mjs\", \"worktrees\"]).output;\n  const rm = [\"git\", \"worktree\", \"remove\"].join(\" \");\n  const [ready, keep] = out.split(\"\\nKeep \");\n  assert.ok(keep);\n  assert.ok(!out.includes(\"--force\"));\n  assert.ok(!keep.includes(rm));\n  const cmds = ready.split(\"\\n\").filter((l) => l.includes(rm));\n  const parsed = cmds.map((c) => box.run(\"/bin/sh\", [\"-c\", `git() { printf \"%s\" \"$3\"; }; ${c}`]).output).sort();\n  assert.deepEqual(parsed, [b1.folder, spaced].sort());\n  console.log(out);\n} finally {\n  box.close();\n}\n'",
+  "expect": [
+    "You can remove these once Rex says yes:",
+    "T-001 closed",
+    "git worktree remove",
+    "1 file uncommitted or untracked",
+    "committed work was never submitted"
+  ],
+  "exit": 0,
+  "seconds": 4.1,
+  "output": "You can remove these once Rex says yes:\nT-001 closed  /private/var/folders/gd/hyp91bl52td2jz57jyvk25xh0000gn/T/factory-sandbox-DA3Vxe/closed space-2\n  git worktree remove '/private/var/folders/gd/hyp91bl52td2jz57jyvk25xh0000gn/T/factory-sandbox-DA3Vxe/closed space-2'\nT-001 closed  /private/var/folders/gd/hyp91bl52td2jz57jyvk25xh0000gn/T/factory-sandbox-DA3Vxe/T-001-build-1\n  git worktree remove '/private/var/folders/gd/hyp91bl52td2jz57jyvk25xh0000gn/T/factory-sandbox-DA3Vxe/T-001-build-1'\nKeep these worktrees:\nT-001 closed  /private/var/folders/gd/hyp91bl52td2jz57jyvk25xh0000gn/T/factory-sandbox-DA3Vxe/closed-dirty-3  (1 file uncommitted or untracked)\nT-001 closed  /private/var/folders/gd/hyp91bl52td2jz57jyvk25xh0000gn/T/factory-sandbox-DA3Vxe/closed-unsub-4  (committed work was never submitted)\n\n"
+}

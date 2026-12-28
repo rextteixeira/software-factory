@@ -8,8 +8,10 @@ import * as ci from "./commands/ci.mjs";
 import * as setup from "./commands/setup.mjs";
 import { install } from "./commands/install.mjs";
 import { hook } from "./commands/hooks.mjs";
+import { worktrees } from "./commands/worktrees.mjs";
 
 const COMMANDS = {
+  worktrees: [worktrees, "worktrees", "Lead: list finished agent worktrees for Rex to approve"],
   status: [lead.status, "status", "Show every open ticket and what happens next"],
   report: [shift.report, "report [--hours 24]", "Decisions first, then what is ready to merge. Ends the night shift"],
   new: [lead.newTicket, "new <draft.md>", "Lead: turn a draft into a ticket with its own branch"],
