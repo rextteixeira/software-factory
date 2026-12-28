@@ -163,6 +163,7 @@ test("no GitHub check can be skipped, because GitHub counts a skipped check as p
   const jobs = WORKFLOWS.map((name) => {
     const workflow = readFileSync(new URL(`../factory/templates/workflows/${name}`, import.meta.url), "utf8");
     assert.doesNotMatch(workflow, /^\s*(if|paths|paths-ignore|continue-on-error):/m, name);
+    assert.doesNotMatch(workflow, /pull_request_target/, "GitHub blocks this trigger on public repos");
     return [...workflow.slice(workflow.indexOf("\njobs:")).matchAll(/^  ([a-z-]+):$/gm)].map((match) => match[1]);
   });
   assert.deepEqual(jobs, [["checks"], ["proof"]]);
