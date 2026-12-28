@@ -1,0 +1,18 @@
+{
+  "by": "antigravity",
+  "session": "3e63370b9b",
+  "fingerprint": "df3678db00cda169",
+  "at": "2026-12-28T19:58:19.557Z",
+  "covers": [
+    5
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const b = makeSandbox(); try { b.newTicket(); const miss = b.run(\"/bin/bash\", [\"-c\", \"node factory/cli.mjs brief T-999; echo exit:$?\"]); console.log(miss.output.trim()); b.factory(\"claude\", \"lead\")([\"stop\", \"--why\", \"lunch\"]); const stop = b.run(\"/bin/bash\", [\"-c\", \"node factory/cli.mjs brief T-001; echo exit:$?\"]); console.log(stop.output.trim()); if (!miss.output.includes(\"exit:1\") || !stop.output.includes(\"exit:1\")) process.exit(1); } finally { b.close(); }'",
+  "expect": [
+    "T-999 has no open branch.",
+    "The factory is stopped: lunch."
+  ],
+  "exit": 0,
+  "seconds": 2.1,
+  "output": "exit:1\nT-999 has no open branch. Run: node factory/cli.mjs status\nexit:1\nThe factory is stopped: lunch. Only Rex can restart it.\n"
+}
