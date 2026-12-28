@@ -17,10 +17,10 @@ You're the lead with nobody to ask. Read `.agents/skills/factory-lead/SKILL.md` 
 ## The loop
 
 1. Run `node factory/cli.mjs night`. It lists the next step for each ticket. When it refuses, go to the end.
-2. Do one step per ticket with `brief` and `delegate_task`, as in the lead skill. Work on at most two tickets at once.
-3. End your turn and wait for the agents to report. Don't poll or set a timer.
-4. Each time an agent's report wakes you, run `node factory/cli.mjs status`. Follow the lead skill's look-in steps for every builder marked `worth a look`.
-5. When a ticket reaches `rex`, run `finish` if the status says so, and move on.
+2. For builder, verifier or reviewer steps, use `brief` and `delegate_task` as in the lead skill. For `next: lead`, run `finish` when requested or handle failed checks as below. Work on at most two tickets at once.
+3. After `finish`, check `status`. For `next: github`, use T3 Code's `watch_pull_request` and end the turn. Let T3 Code wake you. Don't poll or set a timer.
+4. Each time T3 Code wakes you, run `node factory/cli.mjs status`. Follow the lead skill's look-in steps for every builder marked `worth a look`.
+5. Read failed check logs with `ci_logs`. For a GitHub or network failure, use `ci_rerun` once and watch again. Otherwise, or if the retry fails, park the ticket with the check name and what failed.
 
 If the only agent still running hangs, nothing wakes you. That ticket waits until Rex is back.
 
@@ -30,4 +30,4 @@ A plan limit is a reason to stop early, not to lower the bar. Never write a tick
 
 ## At the end
 
-Run `node factory/cli.mjs report`. Give Rex that report first, then for each proven ticket: what it does, the best piece of evidence, and the link. Keep it short enough to read on a phone.
+Run `node factory/cli.mjs report`. Give Rex that report first. Only for proven tickets where `status` shows `next: rex`, describe the change, show the best evidence and include the link. Keep it short enough to read on a phone.

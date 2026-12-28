@@ -58,7 +58,8 @@ export function report({ cwd, flags }) {
   const rows = allTickets(cwd);
   const pick = (state) => rows.filter((row) => row.state === state);
   const list = (items, line, none) => (items.length ? items.map(line).join("\n") : none);
-  const busy = rows.filter((row) => row.state !== "parked" && row.state !== "proven");
+  const ready = pick("proven").filter((row) => row.next === "rex");
+  const busy = rows.filter((row) => row.state !== "parked" && !ready.includes(row));
   const count = (type) => recent.filter((event) => event.type === type).length;
   if (active) {
     writeFlag("night", null, cwd);
@@ -68,9 +69,9 @@ export function report({ cwd, flags }) {
     "## Needs your decision",
     list(pick("parked"), (row) => `- ${row.id} ${row.title}: ${row.detail}`, "Nothing."),
     "\n## Proven, ready for you to merge",
-    list(pick("proven"), (row) => `- ${row.id} ${row.title}: ${row.detail}`, "Nothing."),
+    list(ready, (row) => `- ${row.id} ${row.title}: ${row.detail}`, "Nothing."),
     "\n## Not finished",
-    list(busy, (row) => `- ${row.id} ${row.title}: ${row.state}`, "Nothing."),
+    list(busy, (row) => `- ${row.id} ${row.title}: ${row.state}${row.state === "proven" ? `, ${row.detail}` : ""}`, "Nothing."),
     "\n## Mistakes made more than once",
     list(repeatedMistakes(events), (item) => `- ${item.class}, ${item.count} times: ${item.examples[0]}`, "None."),
     `\nSince ${new Date(since).toLocaleString()}: ${count("submit")} submitted, ${count("submit-failed")} failed attempts, ${count("bounce")} sent back, ${count("park")} parked.`,

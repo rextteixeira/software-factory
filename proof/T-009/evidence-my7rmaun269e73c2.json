@@ -1,0 +1,28 @@
+{
+  "by": "antigravity",
+  "session": "721232c519",
+  "fingerprint": "801b5a80dd1b314b",
+  "at": "2026-12-28T21:04:22.866Z",
+  "covers": [
+    10,
+    11,
+    12,
+    13
+  ],
+  "kind": "command",
+  "command": "sed -n \"49,55p\" .agents/skills/factory-lead/SKILL.md && echo \"---\" && sed -n \"20,24p\" .agents/skills/factory-night/SKILL.md && echo \"---\" && sed -n \"49p\" AGENTS.md && echo \"---\" && sed -n \"3p\" docs/features/README.md && echo \"---\" && sed -n \"26,28p\" docs/features/tickets.md",
+  "expect": [
+    "watch_pull_request",
+    "ci_logs",
+    "ci_rerun",
+    "Only when `status` shows a proven ticket with `next: rex`",
+    "Let T3 Code wake you.",
+    "GitHub can't tell Rex and their agents apart",
+    "What Rex and their agents can do",
+    "While a required check is missing or running, `status` shows `next: github`.",
+    "GitHub checks failed: proof (failure)."
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": "1. When status asks for `finish`, run `node factory/cli.mjs finish <id>`. It marks the pull request ready for review.\n2. Open the evidence yourself. Look at each picture. If it doesn't show the result it claims, say so.\n3. After `finish`, run `node factory/cli.mjs status`. At `next: github`, watch the pull request with T3 Code's `watch_pull_request` and end the turn. Don't poll. When T3 Code wakes you, run `status` again.\n4. If a check fails, read its log with `ci_logs`. Only for a GitHub or network failure, rerun it once with `ci_rerun` and watch again. For any other cause or a second failure, run `node factory/cli.mjs park <id> --why \"...\"` with the check name and what failed.\n5. Only when `status` shows a proven ticket with `next: rex`, tell Rex what changed, the proof, anything odd, and the link to merge.\n\nNever merge, even if Rex says \"merge it\".\n---\n2. For builder, verifier or reviewer steps, use `brief` and `delegate_task` as in the lead skill. For `next: lead`, run `finish` when requested or handle failed checks as below. Work on at most two tickets at once.\n3. After `finish`, check `status`. For `next: github`, use T3 Code's `watch_pull_request` and end the turn. Let T3 Code wake you. Don't poll or set a timer.\n4. Each time T3 Code wakes you, run `node factory/cli.mjs status`. Follow the lead skill's look-in steps for every builder marked `worth a look`.\n5. Read failed check logs with `ci_logs`. For a GitHub or network failure, use `ci_rerun` once and watch again. Otherwise, or if the retry fails, park the ticket with the check name and what failed.\n\n---\n| Only Rex merges | Command guard and this file. GitHub can't tell Rex and their agents apart |\n---\nWhat Rex and their agents can do with the factory, and what proves each part works. Agents read this to decide what to try. Keep one page per area, listed here.\n---\n- While a required check is missing or running, `status` shows `next: github`. Both `finish` and `brief` exit successfully and name the pending checks with the pull request link.\n- A failed check gives `next: lead` and a message like `GitHub checks failed: proof (failure).` The command `finish` exits 1. Cancelled and skipped checks also block merging.\n- Only the latest runs of `checks` and `proof` on the current commit count. When both succeed after `finish`, the proven ticket shows `next: rex` and the link. Until then, `report` lists it under “Not finished”. Projects outside GitHub still show `ready to merge` after `finish`.\n"
+}

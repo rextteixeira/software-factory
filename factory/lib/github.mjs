@@ -27,6 +27,32 @@ export function findPull(slug, branch) {
   return found[0] ?? null;
 }
 
+export function pullChecks(slug, pull, branch) {
+  const endpoint = `repos/${slug}/commits/${pull.headRefOid}/check-runs?filter=all&per_page=100`;
+  const pages = JSON.parse(gh(["api", endpoint, "--paginate", "--slurp"]));
+  const latest = new Map();
+  for (const page of pages) {
+    for (const run of page.check_runs) {
+      if (run.head_sha && run.head_sha !== pull.headRefOid) continue;
+      if (!latest.has(run.name) || run.id > latest.get(run.name).id) latest.set(run.name, run);
+    }
+  }
+  const waiting = [];
+  const failed = [];
+  for (const name of ["checks", "proof"]) {
+    const run = latest.get(name);
+    if (run?.status !== "completed") waiting.push(name);
+    else if (run.conclusion !== "success") failed.push(`${name} (${run.conclusion ?? "unknown"})`);
+  }
+  if (failed.length) return { next: "lead", detail: `GitHub checks failed: ${failed.join(", ")}. ${pull.url}` };
+  if (waiting.length) return { next: "github", detail: `GitHub is still checking: ${waiting.join(", ")}. ${pull.url}` };
+  const current = findPull(slug, branch);
+  if (!current || current.number !== pull.number || current.headRefOid !== pull.headRefOid || current.isDraft) {
+    throw new Stop(`The pull request changed while reading GitHub checks. Run status again. ${pull.url}`);
+  }
+  return { next: "rex", detail: `Rex can merge ${pull.url}` };
+}
+
 function evidenceRow(entry, slug, sha, id) {
   const covers = entry.covers.join(", ");
   if (entry.kind === "picture") {
@@ -54,7 +80,7 @@ export function pullBody({ change, proof, problems, slug, builders }) {
     ...overrules.map((entry) => `**Rex overruled a reviewer:** ${entry.why}`),
   ].filter(Boolean);
   return [
-    problems.length ? `## Not proven yet\n\n${problems.map((item) => `- ${item.message}`).join("\n")}` : "## Proven, waiting for Rex to merge",
+    problems.length ? `## Not proven yet\n\n${problems.map((item) => `- ${item.message}`).join("\n")}` : "## Local proof complete",
     flags.join("\n\n"),
     `## What changes\n\n${ticket.outcome}`,
     `## Results to check\n\n${ticket.doneWhen.map((item, index) => `${index + 1}. ${item}`).join("\n")}`,

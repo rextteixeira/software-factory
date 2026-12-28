@@ -46,7 +46,7 @@ Rex decides what to build and is the only one who merges. Three agents do the re
 | Existing tests keep their checks | `submit`, `proof` |
 | The rules themselves change only in a ticket marked `gates: yes` | `proof` |
 | Runaway work stops | Try, bounce and parallel limits. The lead looks in on slow builders and cancels only a builder that has stopped making progress |
-| Only Rex merges | Command guard and this file. GitHub can't tell Rex and his agents apart |
+| Only Rex merges | Command guard and this file. GitHub can't tell Rex and their agents apart |
 
 When Rex corrects you, fix it and run `node factory/cli.mjs mistakes --class short-name --why "what went wrong"`.
 <!-- factory:end -->
