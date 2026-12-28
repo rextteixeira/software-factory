@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "7fda9dd9d0",
+  "fingerprint": "217feee4dfe4257e",
+  "at": "2026-12-28T11:48:46.696Z",
+  "covers": [
+    1
+  ],
+  "kind": "command",
+  "command": "node test/helpers/sandbox.mjs \"node factory/cli.mjs status\"",
+  "expect": [
+    "No open tickets.\nTo start one, open a Claude thread in this project and describe the change you want.\n0 tickets merged so far."
+  ],
+  "exit": 0,
+  "seconds": 0.7,
+  "output": "$ node factory/cli.mjs status\nNo open tickets.\nTo start one, open a Claude thread in this project and describe the change you want.\n0 tickets merged so far.\n"
+}
