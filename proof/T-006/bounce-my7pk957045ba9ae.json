@@ -1,0 +1,8 @@
+{
+  "by": "claude",
+  "session": "64c7db6fd1",
+  "fingerprint": "4780d06248b77835",
+  "at": "2026-12-28T20:06:48.117Z",
+  "class": "touch-entry-missed",
+  "why": "new still creates tickets the gate can never accept, because entries are compared by text prefix instead of by what they match. (1) Brace lists: touch {AGENTS,CLAUDE}.md, {factory,.github}/** or {factory/cli.mjs,AGENTS.md} without gates, and {tickets,proof}/** with gates: yes, all exit 0 and create a branch, though every file they name is refused by submit with [protected] or [scope]. (2) Custom protected globs that do not end in /**: with protected [\"db/**/*.sql\",\"infra/*\"], touch db/migrations/*.sql and infra/*.tf without gates are accepted. This breaks the Outcome and Done when 3. Entries mixing allowed files, such as {factory,src}/** and **/*.md, must stay accepted. Shown by: In a sandbox project run node factory/cli.mjs new draft.md with \"touch: {AGENTS,CLAUDE}.md\" and no gates: it prints Created T-NNN, exit 0. Then edit AGENTS.md and submit: [protected] AGENTS.md. Same with \"touch: {tickets,proof}/**\" and gates: yes: created, then submit gives [scope] for tickets/other.md and proof/x.txt."
+}
