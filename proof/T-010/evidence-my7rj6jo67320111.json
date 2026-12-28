@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "828f2d5fb6",
+  "fingerprint": "2218e82cccb1f5bd",
+  "at": "2026-12-28T21:01:54.711Z",
+  "covers": [
+    2
+  ],
+  "kind": "command",
+  "command": "node -e 'const fs=require(\"node:fs\"),os=require(\"node:os\"),p=require(\"node:path\"),cp=require(\"node:child_process\");const d=fs.mkdtempSync(p.join(os.tmpdir(),\"ev2-\"));try{fs.writeFileSync(p.join(d,\"codex\"),`#!${process.execPath}\\nconst rl=require(\"node:readline\").createInterface({input:process.stdin});rl.on(\"line\",l=>{const m=JSON.parse(l);if(m.id===1)console.log(JSON.stringify({id:1,result:{}}));if(m.id===2){const [st,en]=process.env.ST.split(\":\");console.log(JSON.stringify({id:2,result:{data:[{hooks:[{command:\"node factory/hooks/guard.mjs codex\",enabled:en===\"1\",trustStatus:st}]}]}}));}});`,{mode:0o755});for(const s of [\"untrusted:1\",\"modified:1\",\"trusted:0\"]){const r=cp.spawnSync(process.execPath,[\"factory/cli.mjs\",\"doctor\"],{encoding:\"utf8\",env:{...process.env,PATH:d+\":\"+process.env.PATH,ST:s}});const line=r.stdout.trim().split(\"\\n\").pop();console.log(s,r.status,line);if(r.status!==0)process.exit(1);}}finally{fs.rmSync(d,{recursive:true,force:true});}'",
+  "expect": [
+    "x   Codex command guard is untrusted. Open Terminal in the project folder, run codex, type /hooks, and trust the hook that runs factory/hooks/guard.mjs.",
+    "x   Codex command guard is modified. Open Terminal in the project folder, run codex, type /hooks, and trust the hook that runs factory/hooks/guard.mjs.",
+    "x   Codex command guard is disabled (trusted). Open Terminal in the project folder, run codex, type /hooks, and trust the hook that runs factory/hooks/guard.mjs. Enable it too."
+  ],
+  "exit": 0,
+  "seconds": 2.6,
+  "output": "untrusted:1 0 x   Codex command guard is untrusted. Open Terminal in the project folder, run codex, type /hooks, and trust the hook that runs factory/hooks/guard.mjs.\nmodified:1 0 x   Codex command guard is modified. Open Terminal in the project folder, run codex, type /hooks, and trust the hook that runs factory/hooks/guard.mjs.\ntrusted:0 0 x   Codex command guard is disabled (trusted). Open Terminal in the project folder, run codex, type /hooks, and trust the hook that runs factory/hooks/guard.mjs. Enable it too.\n"
+}
