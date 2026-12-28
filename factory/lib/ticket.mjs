@@ -11,15 +11,17 @@ function section(body, heading) {
   return match ? match[1].trim() : "";
 }
 
+export const TICKET_HEADER = /^---\n([\s\S]*?\n)---/;
+
 export function parseTicket(text) {
-  const match = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(text.replaceAll("\r\n", "\n"));
+  const match = TICKET_HEADER.exec(text.replaceAll("\r\n", "\n"));
   if (!match) return null;
   const fields = {};
   for (const line of match[1].split("\n")) {
     const pair = /^([a-z_]+):\s*(.*)$/.exec(line);
     if (pair) fields[pair[1]] = pair[2].trim();
   }
-  const body = match[2];
+  const body = match.input.slice(match[0].length);
   const risk = fields.risk || "normal";
   return {
     id: fields.id ?? "",

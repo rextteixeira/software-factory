@@ -33,6 +33,16 @@ test("new removes obsolete minutes from the header alone", (t) => {
   assert.doesNotMatch(readFileSync("tickets/TEMPLATE.md", "utf8"), /^minutes:/m);
 });
 
+test("new assigns the id and drops minutes even with a space after the closing delimiter", (t) => {
+  const box = sandbox(t);
+  const draft = readFileSync("tickets/TEMPLATE.md", "utf8").replace("\n---\n", "\nminutes: 9000\n--- \n");
+  box.write(box.root, { "draft.md": draft });
+  accepted(box.factory("claude", "lead")(["new", join(box.root, "draft.md")]));
+  const text = box.run("git", ["show", "origin/factory/T-001:tickets/T-001.md"]).output;
+  assert.equal(parseTicket(text).id, "T-001");
+  assert.doesNotMatch(text, /^minutes:/m);
+});
+
 test("old tickets still validate and have no minutes field", () => {
   const ticket = parseTicket(readFileSync("tickets/T-002.md", "utf8"));
   assert.deepEqual(ticketProblems(ticket, DEFAULTS), []);

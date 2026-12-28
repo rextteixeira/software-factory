@@ -2,7 +2,7 @@ import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { git, Stop } from "../lib/shell.mjs";
 import { readConfig, readRules } from "../lib/config.mjs";
-import { parseTicket, ticketProblems } from "../lib/ticket.mjs";
+import { parseTicket, TICKET_HEADER, ticketProblems } from "../lib/ticket.mjs";
 import { ruleProblems } from "../lib/rules.mjs";
 import { whoAmI } from "../lib/agent.mjs";
 import { buildersOf } from "../lib/change.mjs";
@@ -26,7 +26,7 @@ export function newTicket({ cwd, args: [draft] }) {
   if (!existsSync(draft)) throw new Stop(`There is no file at ${draft}.`);
   const source = readFileSync(draft, "utf8").replaceAll("\r\n", "\n");
   const id = nextId(cwd);
-  const text = source.replace(/^---\n([\s\S]*?\n)---(?=\n|$)/, (_, header) => {
+  const text = source.replace(TICKET_HEADER, (_, header) => {
     const fields = header.replace(/^(id|minutes):.*\n/gm, "");
     return `---\nid: ${id}\n${fields}---`;
   });
