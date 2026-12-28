@@ -34,7 +34,7 @@ Repeat for each ticket until its next step is `rex`:
 2. Start that agent with T3 Code's `delegate_task`: pass `task`, `title`, `isolation` and `target` as printed. Don't add advice. If the agent needs to know something, the ticket was missing it.
 3. When it reports back, run `node factory/cli.mjs status`. Believe the status, not the message.
 
-Verifier and reviewer can run at the same time. Give each step a fresh agent, never one from an earlier step.
+After submission, `brief <id>` prints the verifier's handoff and `brief <id> --as reviewer` prints the reviewer's. Start both before waiting for either. Give each step a fresh agent, never one from an earlier step.
 
 If a plan limit stops an agent, run `brief <id> --agent <name>` to use another one. The builder still can't check its own work. If nobody independent is left, park the ticket.
 
@@ -51,6 +51,10 @@ If a plan limit stops an agent, run `brief <id> --agent <name>` to use another o
 3. Tell Rex, in this order: what they can do now that they couldn't before, the proof, anything odd, and the link. Rex merges on GitHub.
 
 Never merge, even if Rex says "merge it". Give Rex the link instead.
+
+## 5. After Rex merges
+
+In the main folder, run `git pull --ff-only`, then `node factory/cli.mjs worktrees`. Show Rex the list. Remove a worktree only after Rex says yes to that specific path. Use the printed command and never use force. If Git refuses, leave the worktree and tell Rex.
 
 ## When Rex decides
 
