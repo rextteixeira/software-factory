@@ -1,0 +1,8 @@
+{
+  "by": "claude",
+  "session": "a1d81a0a82",
+  "fingerprint": "b3be815ce1f741f7",
+  "at": "2026-12-28T21:29:05.025Z",
+  "class": "missing-builder-progress",
+  "why": "The new conflict step (next: builder) never shows that a builder has started, or that it is worth a look. finishedStep returns only the conflict text, while every other builder row goes through withProgress. status and night print the same row before and after take, even 10 hours later, so the lead never looks in on a hung builder and cannot tell the ticket is already being worked on. This breaks docs/features/tickets.md, which says a builder past lookInAfterMinutes reads 'worth a look', and step 4 of the night skill, which depends on that mark. Keep the conflict files in the row and add the progress, with a test. Not blocking, but fix it in the same pass if it is cheap: conflictsWithMain returns [] when git merge-tree exits 1 without listing a file (a split directory rename), so that conflict is treated as clean. Shown by: In the update-branch.test.mjs sandbox: finish T-001, advance main with src/greet.mjs = 'different', take T-001 --as builder, set that take event's time in .git/factory/ledger.jsonl to 10 hours ago, run status. It prints only 'Merge conflicts with main in src/greet.mjs.' Bounce the same ticket and run status again: it prints 'started 600 min ago, worth a look'."
+}
