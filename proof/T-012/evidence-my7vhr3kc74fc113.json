@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "fdc5165d7e",
+  "fingerprint": "87eca5a062f5fe21",
+  "at": "2026-12-28T22:52:49.093Z",
+  "covers": [
+    9
+  ],
+  "kind": "command",
+  "command": "node -e \"const fs = require(\\\"node:fs\\\"); const p = fs.readFileSync(\\\"docs/features/proof.md\\\", \\\"utf8\\\"); const r = fs.readFileSync(\\\"README.md\\\", \\\"utf8\\\"); console.log(p.split(\\\"\\n\\\").find((l) => l.includes(\\\"When bringing main in\\\"))); console.log(r.split(\\\"\\n\\\").find((l) => l.includes(\\\"needs proof\\\"))); console.log(\\\"HAS_OLD_PHRASE=\\\" + r.includes(\\\"after you\\\" + \\\" updated a branch\\\"));\"",
+  "expect": [
+    "keeps only the ticket's version",
+    "after the branch was updated",
+    "HAS_OLD_PHRASE=false"
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": "**When bringing main in cancels proof.** If main changed a file the ticket's commits also changed, bringing main into the branch cancels the older evidence and review. This holds however the versions were combined, even when a builder keeps only the ticket's version or git merges without a conflict. It happens again each time main changes the file, even when main only puts an earlier version back. If main changed none of the ticket's files, the proof stays valid. Run `node --test test/main-changed.test.mjs` to check both.\n| `needs proof` after the branch was updated | Main changed the same file | Nothing, it gets checked again |\nHAS_OLD_PHRASE=false\n"
+}
