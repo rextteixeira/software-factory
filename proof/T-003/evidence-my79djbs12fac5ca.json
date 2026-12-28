@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "5bd110a1d4",
+  "fingerprint": "526d978a00031a10",
+  "at": "2026-12-28T12:33:40.847Z",
+  "covers": [
+    10
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { readFileSync } from \\\"node:fs\\\"; const line = readFileSync(\\\"AGENTS.md\\\",\\\"utf8\\\").split(\\\"\\n\\\").find((l) => l.includes(\\\"Runaway work stops\\\")); if (!line) throw new Error(\\\"missing row\\\"); console.log(line);\"",
+  "expect": [
+    "The lead looks in on slow builders and cancels only a builder that has stopped making progress"
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": "| Runaway work stops | Try, bounce and parallel limits. The lead looks in on slow builders and cancels only a builder that has stopped making progress |\n"
+}
