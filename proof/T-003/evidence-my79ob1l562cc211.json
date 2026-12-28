@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "d55268a4c9",
+  "fingerprint": "24cf87654e7a60a0",
+  "at": "2026-12-28T12:42:03.340Z",
+  "covers": [
+    10
+  ],
+  "kind": "command",
+  "command": "grep \"Runaway work stops\" AGENTS.md",
+  "expect": [
+    "The lead looks in on slow builders and cancels only a builder that has stopped making progress"
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": "| Runaway work stops | Try, bounce and parallel limits. The lead looks in on slow builders and cancels only a builder that has stopped making progress |\n"
+}
