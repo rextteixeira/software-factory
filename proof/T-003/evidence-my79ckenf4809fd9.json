@@ -1,0 +1,18 @@
+{
+  "by": "antigravity",
+  "session": "5bd110a1d4",
+  "fingerprint": "526d978a00031a10",
+  "at": "2026-12-28T12:32:55.421Z",
+  "covers": [
+    4
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { mkdtempSync, rmSync, writeFileSync } from \\\"node:fs\\\"; import { tmpdir } from \\\"node:os\\\"; import { join } from \\\"node:path\\\"; import { execFileSync } from \\\"node:child_process\\\"; import { CONFIG_FILE, DEFAULTS, readJson } from \\\"./factory/lib/config.mjs\\\"; const dir = mkdtempSync(join(tmpdir(), \\\"f-inst-\\\")); try { execFileSync(\\\"git\\\",[\\\"init\\\",\\\"-q\\\",\\\"-b\\\",\\\"main\\\"],{cwd:dir}); execFileSync(\\\"git\\\",[\\\"config\\\",\\\"user.name\\\",\\\"T\\\"],{cwd:dir}); execFileSync(\\\"git\\\",[\\\"config\\\",\\\"user.email\\\",\\\"t@e.x\\\"],{cwd:dir}); writeFileSync(join(dir,\\\"package.json\\\"), JSON.stringify({name:\\\"d\\\",scripts:{test:\\\"node --test\\\"}})); execFileSync(\\\"git\\\",[\\\"add\\\",\\\".\\\"],{cwd:dir}); execFileSync(\\\"git\\\",[\\\"commit\\\",\\\"-q\\\",\\\"-m\\\",\\\"init\\\"],{cwd:dir}); const out = execFileSync(\\\"node\\\",[\\\"factory/cli.mjs\\\",\\\"install\\\",dir],{encoding:\\\"utf8\\\"}); console.log(out.split(\\\"\\n\\\")[0]); for (const [k,c] of [[\\\"repo\\\",readJson(CONFIG_FILE)],[\\\"defaults\\\",DEFAULTS],[\\\"installed\\\",readJson(join(dir,CONFIG_FILE))]]) { if (c.lookInAfterMinutes !== 60 || Object.hasOwn(c.limits, \\\"minutes\\\")) throw new Error(k); console.log(k, JSON.stringify({ top: c.lookInAfterMinutes, hasInLimits: Object.hasOwn(c.limits, \\\"minutes\\\") })); } } finally { rmSync(dir,{recursive:true,force:true}); }\"",
+  "expect": [
+    "Installed on the new branch factory-setup.",
+    "\"top\":60,\"hasInLimits\":false"
+  ],
+  "exit": 0,
+  "seconds": 0.2,
+  "output": "Installed on the new branch factory-setup. Nothing is committed yet.\nrepo {\"top\":60,\"hasInLimits\":false}\ndefaults {\"top\":60,\"hasInLimits\":false}\ninstalled {\"top\":60,\"hasInLimits\":false}\n"
+}
