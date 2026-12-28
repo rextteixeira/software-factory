@@ -1,0 +1,20 @@
+{
+  "by": "antigravity",
+  "session": "fdc5165d7e",
+  "fingerprint": "87eca5a062f5fe21",
+  "at": "2026-12-28T22:51:21.722Z",
+  "covers": [
+    6
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { rmSync } from \\\"node:fs\\\"; import { join } from \\\"node:path\\\"; import { makeSandbox } from \\\"./test/helpers/sandbox.mjs\\\"; const box = makeSandbox(); try { const land = (fn) => { const l = box.worktree(\\\"l\\\", \\\"origin/main\\\"); fn(l); box.run(\\\"git\\\", [\\\"-c\\\", \\\"core.hooksPath=/dev/null\\\", \\\"add\\\", \\\"-A\\\"], { cwd: l }); box.run(\\\"git\\\", [\\\"-c\\\", \\\"core.hooksPath=/dev/null\\\", \\\"commit\\\", \\\"-qm\\\", \\\"main\\\"], { cwd: l }); box.run(\\\"git\\\", [\\\"-c\\\", \\\"core.hooksPath=/dev/null\\\", \\\"push\\\", \\\"-q\\\", \\\"origin\\\", \\\"HEAD:main\\\"], { cwd: l }); }; const mergeClean = () => { const { folder } = box.take(\\\"T-001\\\", \\\"builder\\\", \\\"codex\\\"); const m = box.as(\\\"codex\\\", \\\"builder\\\")(\\\"git\\\", [\\\"merge\\\", \\\"--no-edit\\\", \\\"origin/main\\\"], { cwd: folder, mayFail: true }); if (!m.ok) throw new Error(m.output); box.factory(\\\"codex\\\", \\\"builder\\\")([\\\"submit\\\", \\\"T-001\\\"], { cwd: folder }); }; box.newTicket(); box.build(\\\"T-001\\\"); box.prove(\\\"T-001\\\"); box.review(\\\"T-001\\\"); console.log(\\\"INIT=\\\" + box.gate(\\\"T-001\\\").output.trim()); land((l) => box.write(l, { \\\"NOTE.md\\\": \\\"one\\n\\\" })); mergeClean(); const g1 = box.gate(\\\"T-001\\\"); console.log(\\\"UPDATE1=\\\" + g1.status + \\\" \\\" + g1.output.trim()); land((l) => box.write(l, { \\\"NOTE.md\\\": \\\"two\\n\\\", \\\"EXTRA.md\\\": \\\"x\\n\\\" })); mergeClean(); const g2 = box.gate(\\\"T-001\\\"); console.log(\\\"UPDATE2=\\\" + g2.status + \\\" \\\" + g2.output.trim()); land((l) => rmSync(join(l, \\\"EXTRA.md\\\"))); mergeClean(); const g3 = box.gate(\\\"T-001\\\"); console.log(\\\"UPDATE3=\\\" + g3.status + \\\" \\\" + g3.output.trim()); } finally { box.close(); }\"",
+  "expect": [
+    "UPDATE1=0",
+    "UPDATE2=0",
+    "UPDATE3=0",
+    "is proven for code"
+  ],
+  "exit": 0,
+  "seconds": 12.6,
+  "output": "INIT=T-001 is proven for code 2eccb8064dd4bc5e.\nUPDATE1=0 T-001 is proven for code 2eccb8064dd4bc5e.\nUPDATE2=0 T-001 is proven for code 2eccb8064dd4bc5e.\nUPDATE3=0 T-001 is proven for code 2eccb8064dd4bc5e.\n"
+}
