@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "a462832455",
+  "fingerprint": "f9b191502a5e0bbe",
+  "at": "2026-12-28T21:42:23.217Z",
+  "covers": [
+    4
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { chmodSync, mkdirSync, renameSync } from \"node:fs\"; import { join } from \"node:path\"; import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const box = makeSandbox(); try { for (const r of [box.newTicket(), box.build(\"T-001\"), box.prove(\"T-001\"), box.review(\"T-001\")]) if (r.status !== 0) throw new Error(r.output); const owner = join(box.root, \"github.com/owner\"); mkdirSync(owner, { recursive: true }); const origin = join(owner, \"app.git\"); renameSync(join(box.root, \"origin.git\"), origin); box.run(\"git\", [\"remote\", \"set-url\", \"origin\", origin]); const ghScript = [\"#!/usr/bin/env node\", \"const { execFileSync } = require(\\\"node:child_process\\\");\", \"const a = process.argv.slice(2);\", \"const key = a[0] + \\\" \\\" + a[1];\", \"const run = (g) => execFileSync(\\\"git\\\", g, { encoding: \\\"utf8\\\" }).trim();\", \"if (key === \\\"pr list\\\") { const n = Number(a[5].replace(/^.*T-/, \\\"\\\")); const h = run([\\\"rev-parse\\\", \\\"origin/\\\" + a[5]]); console.log(JSON.stringify([{ number: n, url: \\\"https://github.com/owner/app/pull/\\\" + n, headRefOid: h, isDraft: false }])); }\", \"else if (key === \\\"pr edit\\\") {}\", \"else if (a[0] === \\\"api\\\") console.log(\\\"[]\\\");\", \"else if (key === \\\"pr update-branch\\\") { const b = \\\"factory/T-\\\" + String(a[2]).padStart(3, \\\"0\\\"); const o = process.env.ORIGIN; const t = run([\\\"--git-dir\\\", o, \\\"merge-tree\\\", \\\"--write-tree\\\", b, \\\"main\\\"]); const c = run([\\\"--git-dir\\\", o, \\\"commit-tree\\\", t, \\\"-p\\\", b, \\\"-p\\\", \\\"main\\\", \\\"-m\\\", \\\"sync\\\"]); run([\\\"--git-dir\\\", o, \\\"update-ref\\\", \\\"refs/heads/\\\" + b, c]); }\", \"else process.exit(1);\"].join(\"\\n\") + \"\\n\"; box.write(box.root, { \"bin/gh\": ghScript }); chmodSync(join(box.root, \"bin/gh\"), 0o755); const extra = { ORIGIN: origin, PATH: `${box.root}/bin:${process.env.PATH}` }; const lead = (...a) => box.factory(\"claude\", \"lead\")(a, { extra }); lead(\"finish\", \"T-001\"); box.seedProject({ \"src/greet.mjs\": \"\\nexport function greet(name) {\\n  return `Hello ${name}`;\\n}\\n\" }); box.run(\"git\", [\"remote\", \"set-head\", \"origin\", \"main\"]); box.run(\"git\", [\"--git-dir\", origin, \"branch\", \"-f\", \"main\", \"fixture\"]); const u = lead(\"update\", \"T-001\"); const s = lead(\"status\"); console.log(\"UP=\" + u.status + \" \" + u.output.trim()); console.log(\"ST=\" + s.output.trim()); } finally { box.close(); }'",
+  "expect": [
+    "UP=0",
+    "needs proof again",
+    "next: verifier"
+  ],
+  "exit": 0,
+  "seconds": 16.5,
+  "output": "UP=0 T-001 now contains main and needs proof again. Run: node factory/cli.mjs status\nST=T-001  needs proof    next: verifier  Greet people politely\n       No current evidence for \"Running the app with Ada prints Hello Ada!\". Older evidence is for different code.\n0 tickets merged so far.\n"
+}
