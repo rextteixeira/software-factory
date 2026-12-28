@@ -1,0 +1,18 @@
+{
+  "by": "antigravity",
+  "session": "5555d92bad",
+  "fingerprint": "c5a733c021b2b730",
+  "at": "2026-12-28T20:07:55.922Z",
+  "covers": [
+    1
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e '\nimport { chmodSync, readFileSync, writeFileSync, mkdirSync } from \"node:fs\";\nimport { join } from \"node:path\";\nimport { spawnSync } from \"node:child_process\";\nimport { makeSandbox } from \"./test/helpers/sandbox.mjs\";\nconst realGit = spawnSync(\"which\", [\"git\"], { encoding: \"utf8\" }).stdout.trim();\nconst box = makeSandbox();\ntry {\n  const dir = join(box.root, \"shim\");\n  const log = join(box.root, \"calls\");\n  mkdirSync(dir, { recursive: true });\n  writeFileSync(log, \"\");\n  writeFileSync(join(dir, \"git\"), \"#!/bin/sh\\nif [ \\\"$1\\\" = fetch ]; then\\n  echo x >> \\\"$LOG\\\"\\n  if [ \\\"$(wc -l < \\\"$LOG\\\" | tr -d \\\" \\\")\\\" -eq 1 ]; then\\n    echo \\\"error: cannot lock ref 'refs/remotes/origin/main': stale\\\" >&2\\n    exit 1\\n  fi\\nfi\\nexec \\\"$RG\\\" \\\"$@\\\"\\n\");\n  chmodSync(join(dir, \"git\"), 0o755);\n  const r = spawnSync(process.execPath, [\"factory/cli.mjs\", \"status\"], { cwd: box.main, encoding: \"utf8\", env: { ...process.env, PATH: dir + \":\" + process.env.PATH, RG: realGit, LOG: log } });\n  const out = (r.stdout || \"\") + (r.stderr || \"\");\n  const tries = readFileSync(log, \"utf8\").trim().split(\"\\n\").length;\n  console.log(out.trim());\n  console.log(JSON.stringify({ exit: r.status, tries, sawError: out.includes(\"cannot lock ref\") }));\n} finally { box.close(); }\n'",
+  "expect": [
+    "No open tickets.",
+    "\"exit\":0,\"tries\":2,\"sawError\":false"
+  ],
+  "exit": 0,
+  "seconds": 1,
+  "output": "No open tickets.\nTo start one, open a Claude thread in this project and describe the change you want.\n0 tickets merged so far.\n{\"exit\":0,\"tries\":2,\"sawError\":false}\n"
+}
