@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "f0c8b4d204",
+  "fingerprint": "b554acbbf51a4fd0",
+  "at": "2026-12-28T20:12:04.954Z",
+  "covers": [
+    6
+  ],
+  "kind": "command",
+  "command": "node test/helpers/sandbox.mjs \"node factory/cli.mjs worktrees\"",
+  "expect": [
+    "No finished agent worktrees."
+  ],
+  "exit": 0,
+  "seconds": 0.6,
+  "output": "$ node factory/cli.mjs worktrees\nNo finished agent worktrees.\n"
+}

@@ -1,0 +1,15 @@
+{
+  "by": "claude",
+  "session": "65d89a0ff7",
+  "fingerprint": "df3678db00cda169",
+  "at": "2026-12-28T20:02:14.629Z",
+  "summary": "Checked all seven Done when results against the changed lines and in throwaway sandbox projects. The full suite passed (92 of 92), and breaking each of five behaviours on purpose made a new or changed test fail. The docs match what the commands print.",
+  "tried": [
+    "status with zero, one and two merged tickets: 0 tickets, 1 ticket, 2 tickets; zero and one by hand, two through the test",
+    "status while stopped, with no open tickets and with a parked one: stop reason and count shown, no To start one line",
+    "brief on a parked ticket, and on a proven one after finish: exit 0, with state, Next step: rex and the same detail as status",
+    "brief with a missing id, a bad id, a deleted branch, a stopped factory, and --as rex when Rex is not next: all still refused",
+    "git merge origin/main as the builder: the command guard and the commit hooks both allow it, so the new handoff line is true",
+    "squash merge with the ticket branch left behind: brief says proven and ready to merge with exit 0, where main exits 1 with the same wrong text; GitHub deletes the branch on merge, so this does not block"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "by": "antigravity",
+  "session": "f0c8b4d204",
+  "fingerprint": "b554acbbf51a4fd0",
+  "at": "2026-12-28T20:12:40.018Z",
+  "covers": [
+    8,
+    9
+  ],
+  "kind": "command",
+  "command": "cat .agents/skills/factory-lead/SKILL.md",
+  "expect": [
+    "git pull --ff-only",
+    "node factory/cli.mjs worktrees",
+    "Remove a worktree only after Rex says yes to that specific path.",
+    "never use force",
+    "If Git refuses, leave the worktree and tell Rex.",
+    "prints the verifier's handoff",
+    "brief <id> --as reviewer",
+    "Start both before waiting for either."
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": "---\nname: factory-lead\ndescription: Plan and run factory work for Rex. Use when Rex asks for a feature, fix or change in a repo that has factory/cli.mjs, or asks what is going on.\n---\n\n# Lead\n\nYou turn what Rex wants into tickets, hand each step to the right agent, and report back. You write no product code.\n\n## 1. Agree on the goal\n\n1. Say Rex's goal back in your own words, with the smallest change that meets it. Ask only what you can't find out from the repo.\n2. Read the code involved before planning. Reading is yours, editing is not.\n3. If the work has separate parts, make separate tickets. Two tickets that touch the same file run one after the other.\n\n## 2. Write the ticket\n\nCopy `tickets/TEMPLATE.md` to a temporary file outside the repo and fill it in.\n\n- **Outcome** is a state, not an activity.\n- **Done when** lists results someone can check. For an app, write what the user sees. For a script, write what it prints. Include the failure case, not only the happy one.\n- **touch** lists the exact files or folders. Keep it tight.\n- **verify** is one command that runs a test, fails today, and passes when the work is done. Required for `feature` and `fix`.\n- **risk: high** is for sign-in, payments, deleting data, secrets, database changes, or anything hard to undo. Claude builds those and both other agents check them.\n- **gates: yes** is only for changing the factory's own rules. Tell Rex when you use it.\n\nShow Rex the ticket in plain words. During the day, wait for a yes. Then run `node factory/cli.mjs new <draft.md>`.\n\n## 3. Run the loop\n\nRepeat for each ticket until its next step is `rex`:\n\n1. `node factory/cli.mjs brief <id>` prints the exact handoff for the next step.\n2. Start that agent with T3 Code's `delegate_task`: pass `task`, `title`, `isolation` and `target` as printed. Don't add advice. If the agent needs to know something, the ticket was missing it.\n3. When it reports back, run `node factory/cli.mjs status`. Believe the status, not the message.\n\nAfter submission, `brief <id>` prints the verifier's handoff and `brief <id> --as reviewer` prints the reviewer's. Start both before waiting for either. Give each step a fresh agent, never one from an earlier step.\n\nIf a plan limit stops an agent, run `brief <id> --agent <name>` to use another one. The builder still can't check its own work. If nobody independent is left, park the ticket.\n\n### When status says `worth a look`\n\n1. Read the current builder's T3 Code thread with `t3_thread_read`. Note the time and the newest thing in the thread. Never cancel on the first look.\n2. On later looks, compare with the last note for that builder. If anything is new, update the note and leave the builder alone, however long it takes.\n3. Only when two looks at least `lookInAfterMinutes` apart show nothing new, cancel the builder with `task_cancel` and run `node factory/cli.mjs park <id> --why \"...\"`. Include both observations in the reason. An earlier look with no change leaves the original note in place.\n\n## 4. Finish\n\n1. `node factory/cli.mjs finish <id>` checks everything again and marks the pull request ready.\n2. Open the evidence yourself. Look at each picture. If it doesn't show the result it claims, say so.\n3. Tell Rex, in this order: what they can do now that they couldn't before, the proof, anything odd, and the link. Rex merges on GitHub.\n\nNever merge, even if Rex says \"merge it\". Give Rex the link instead.\n\n## 5. After Rex merges\n\nIn the main folder, run `git pull --ff-only`, then `node factory/cli.mjs worktrees`. Show Rex the list. Remove a worktree only after Rex says yes to that specific path. Use the printed command and never use force. If Git refuses, leave the worktree and tell Rex.\n\n## When Rex decides\n\nRex's words are required for `unpark`, `overrule` and `resume`. Pass them exactly with `--rex-said`. Never write them yourself.\n"
+}

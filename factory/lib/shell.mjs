@@ -12,13 +12,20 @@ function cleanEnv(extra = {}) {
 }
 
 export function git(args, { cwd = process.cwd(), input, binary = false, allowFail = false, index, insideHook = false } = {}) {
-  const result = spawnSync("git", args, {
+  const invoke = () => spawnSync("git", args, {
     cwd,
     input,
     encoding: binary ? "buffer" : "utf8",
     maxBuffer: 256 * 1024 * 1024,
     env: insideHook ? process.env : cleanEnv(index ? { GIT_INDEX_FILE: index } : {}),
   });
+  let result = invoke();
+  if (args[0] === "fetch") {
+    for (let attempt = 1; attempt < 5; attempt++) {
+      if (result.status === 0 || !/cannot lock ref\b/.test(result.stderr)) break;
+      result = invoke();
+    }
+  }
   if (result.status !== 0) {
     if (allowFail) return null;
     throw new Stop(`git ${args.slice(0, 3).join(" ")} failed: ${String(result.stderr).trim()}`);

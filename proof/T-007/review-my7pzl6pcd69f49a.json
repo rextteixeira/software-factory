@@ -1,0 +1,17 @@
+{
+  "by": "claude",
+  "session": "b310b9c0a4",
+  "fingerprint": "b554acbbf51a4fd0",
+  "at": "2026-12-28T20:18:43.568Z",
+  "summary": "Checked all 11 results against the code, the lead skill and the docs. Everything offered for removal was clean and had either a matching submit in the ledger or no work beyond the ticket. The three problems from the earlier bounce are fixed: all 13 worktrees of merged tickets in this repo are now listed. Known gap, not blocking: a worktree switched onto a local branch appears in neither list, even with unsaved files. It gets no remove command, and take always detaches, so none of this repo's 28 agent worktrees are in that state.",
+  "tried": [
+    "Recomputed the fingerprint of every worktree in this repo with a separate script and compared it with the raw ledger: all 13 entries offered for removal had a matching submit and no uncommitted files",
+    "Sandbox, squash-merged ticket, folder names with spaces, a dollar sign, backticks, both kinds of quote and a newline: ran the printed commands in zsh and each removed exactly its own folder",
+    "Uncommitted edit plus unsubmitted commit, a staged file, and a new commit made after the merge: all listed under Keep with the right reason and no remove command",
+    "T-002 merged main after T-001 was squashed, was not resubmitted, then its branch was deleted: still recognised as T-002 closed, with submitted code. While T-002 was open it was not listed",
+    "Locked worktree: it is offered, git refuses the printed command and the folder stays, which the lead skill covers. Deleted folder: skipped without a crash",
+    "Worktree switched to a local branch, both clean and with an untracked file: missing from both lists, so nothing is lost but the lead is not told",
+    "Broke the command 11 ways in a throwaway clone: the ticket's tests caught 9. The two missed were the ticket id match on submits, which the fingerprint already covers because it includes the ticket file, and the check for a lead signature",
+    "git worktree list and git branch printed the same before and after, and running from an agent worktree gave the same list as the main folder"
+  ]
+}

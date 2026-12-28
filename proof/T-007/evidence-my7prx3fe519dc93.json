@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "f0c8b4d204",
+  "fingerprint": "b554acbbf51a4fd0",
+  "at": "2026-12-28T20:12:45.749Z",
+  "covers": [
+    11
+  ],
+  "kind": "command",
+  "command": "cat docs/features/control.md",
+  "expect": [
+    "node factory/cli.mjs worktrees",
+    "It removes nothing.",
+    "worktrees, branches and files stay unchanged"
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": "# Control\n\n**What it does.** Lets Rex stop, steer and look back at the work.\n\n**How to get to it.** Rex asks Claude, or runs the command.\n\n**How to drive it.**\n\n```sh\nnode test/helpers/sandbox.mjs \"node factory/cli.mjs stop --why testing\" \"node factory/cli.mjs status\" \"node factory/cli.mjs resume\" \"node factory/cli.mjs report\" \"node factory/cli.mjs night\"\n```\n\nAfter Rex merges, run `git pull --ff-only` in the main folder, then `node factory/cli.mjs worktrees`. It removes nothing. Show Rex the list and wait for approval for each path before using its printed command.\n\n**What proves it works.**\n\n- `worktrees` prints a removal command only for clean merged or closed agent worktrees that are still at the ticket commit or whose code matches a submission. It compares code from the merge base with the default branch, just as `submit` does. It lists unsaved file counts and unsubmitted commits separately. Open and parked tickets stay off the list. Run `node --test test/worktrees.test.mjs` to check that the worktrees, branches and files stay unchanged.\n- After `stop`, `status` starts with `STOPPED` and `new`, `brief`, `take` and `submit` refuse.\n- `resume` without `--rex-said` is refused with `Only Rex can decide this`.\n- `night` says `locked` until two proven tickets are merged.\n- `report` lists decisions first, then what is ready to merge.\n- `install <folder>` leaves the target project on a new branch with nothing committed.\n- Installing again updates the factory and keeps rules, exceptions, skills and settings the project changed. If the project changed the factory's own code, it refuses and names the files.\n- `setup` refuses when the project already runs its own git hooks, and prints the lines to add to them.\n\n**Traps.** `stop` prevents new steps. An agent that is already running keeps going until it is cancelled in T3 Code.\n"
+}
