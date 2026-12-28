@@ -1,17 +1,7 @@
 import { git } from "../lib/shell.mjs";
-import { readChange } from "../lib/change.mjs";
-import { mergedIds, openIds, refresh } from "../lib/context.mjs";
+import { leadOf, readChange } from "../lib/change.mjs";
+import { mainRef, mergedIds, openIds, refresh } from "../lib/context.mjs";
 import { historyOf, readLedger } from "../lib/ledger.mjs";
-
-function ticketChange(cwd, head) {
-  const start = git([
-    "log", "-1", "--first-parent", "--diff-filter=A", "--format=%H%x00%(trailers:key=Factory-Lead,valueonly)",
-    head, "--", "tickets/T-*.md",
-  ], { cwd });
-  const [commit, lead] = start.split("\0");
-  if (!lead?.trim()) return null;
-  return readChange({ cwd, base: `${commit}^`, head });
-}
 
 function reasonsToKeep(cwd, change, events) {
   const status = git(["--no-optional-locks", "status", "--porcelain", "-z", "--untracked-files=all", "--no-renames"], { cwd });
@@ -20,13 +10,14 @@ function reasonsToKeep(cwd, change, events) {
   if (count) reasons.push(`${count} file${count === 1 ? "" : "s"} uncommitted or untracked`);
   const submitted = events.some((event) =>
     event.type === "submit" && event.ticket === change.id && event.fingerprint === change.fingerprint);
-  if (!submitted) reasons.push("committed work was never submitted");
+  if (change.work.length && !submitted) reasons.push("committed work was never submitted");
   return reasons.join(", ");
 }
 
 export function worktrees({ cwd }) {
   refresh(cwd);
-  const merged = new Set(mergedIds(cwd));
+  const base = mainRef(cwd);
+  const merged = new Set(mergedIds(cwd, base));
   const open = new Set(openIds(cwd));
   const events = readLedger(cwd);
   const ready = [];
@@ -36,9 +27,11 @@ export function worktrees({ cwd }) {
     const [location, revision, state] = tree.split("\0");
     if (state !== "detached" || tree.includes("\0prunable ")) continue;
     const path = location.slice("worktree ".length);
-    const change = ticketChange(cwd, revision.slice("HEAD ".length));
-    const id = change?.id;
-    if (!id || open.has(id) || historyOf(events, id).parked) continue;
+    const head = revision.slice("HEAD ".length);
+    if (!git(["merge-base", base, head], { cwd, allowFail: true })) continue;
+    const change = readChange({ cwd, base, head });
+    const { id } = change;
+    if (!id || !leadOf(change).name || open.has(id) || historyOf(events, id).parked) continue;
     const entry = `${id} ${merged.has(id) ? "merged" : "closed"}  ${path}`;
     const reason = reasonsToKeep(path, change, events);
     if (reason) keep.push(`${entry}  (${reason})`);

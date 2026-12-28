@@ -17,11 +17,28 @@ function project(t) {
     return result.output;
   };
   const origin = (...args) => box.run("git", ["--git-dir", join(box.root, "origin.git"), ...args]);
-  return { box, builder: built.folder, list, origin };
+  const squash = () => {
+    const commit = origin("commit-tree", "factory/T-001^{tree}", "-p", "main", "-m", "T-001").output.trim();
+    origin("update-ref", "refs/heads/main", commit);
+    origin("update-ref", "-d", "refs/heads/factory/T-001");
+  };
+  const integrate = (files) => {
+    const cwd = box.worktree("upstream");
+    box.write(cwd, files);
+    box.run("git", ["add", "-A"], { cwd });
+    box.as("claude")("git", ["commit", "-qm", "upstream"], { cwd });
+    origin("fetch", cwd, "HEAD:refs/heads/main");
+    box.run("git", ["fetch", "origin"]);
+    box.as("codex", "builder")("git", ["merge", "--no-edit", "origin/main"], { cwd: built.folder });
+    accepted(box.factory("codex", "builder")(["submit", "T-001"], { cwd: built.folder }));
+  };
+  return { box, builder: built.folder, list, origin, squash, integrate };
 }
 
 test("merged worktrees get quoted commands only for clean, submitted code", (t) => {
-  const { box, builder, list, origin } = project(t);
+  const { box, builder, list, squash, integrate } = project(t);
+  const ticket = box.run("git", ["show", "origin/factory/T-001:tickets/T-001.md"]).output;
+  integrate({ "tickets/T-002.md": ticket.replace("T-001", "T-002") });
   const copy = (name) => {
     const cwd = box.worktree(name);
     box.run("git", ["checkout", "-q", "--detach", "origin/factory/T-001"], { cwd });
@@ -33,7 +50,7 @@ test("merged worktrees get quoted commands only for clean, submitted code", (t) 
   const local = copy("local");
   box.write(local, { "src/greet.mjs": "unsubmitted" });
   box.as("codex")("git", ["commit", "-qam", "extra work"], { cwd: local });
-  origin("update-ref", "refs/heads/main", "refs/heads/factory/T-001");
+  squash();
   const snapshot = () => [
     box.run("git", ["worktree", "list"]).output,
     box.run("git", ["branch"]).output,
@@ -70,4 +87,19 @@ test("only closed tickets appear when origin drops a branch, excluding parked an
   accepted(box.factory("claude")(["park", "T-001", "--why", "waiting for Rex"]));
   origin("update-ref", "-d", "refs/heads/factory/T-001");
   assert.equal(list(), "No finished agent worktrees.\n");
+});
+
+test("unrelated changes from main do not count as unsubmitted work", (t) => {
+  const { builder, list, squash, integrate } = project(t);
+  integrate({ "NOTE.json": "{}" });
+  squash();
+  assert.ok(list().includes(`git worktree remove '${builder}'`));
+});
+
+test("a clean worktree left at the ticket commit has no work to submit", (t) => {
+  const { box, list, squash } = project(t);
+  const cwd = box.worktree("cancelled");
+  box.run("git", ["checkout", "-q", "--detach", "origin/factory/T-001^"], { cwd });
+  squash();
+  assert.ok(list().includes(`git worktree remove '${cwd}'`));
 });
