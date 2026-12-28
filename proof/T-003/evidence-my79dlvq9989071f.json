@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "5bd110a1d4",
+  "fingerprint": "526d978a00031a10",
+  "at": "2026-12-28T12:33:44.158Z",
+  "covers": [
+    11
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { readFileSync } from \\\"node:fs\\\"; const lines = readFileSync(\\\"docs/features/tickets.md\\\",\\\"utf8\\\").split(\\\"\\n\\\").filter((l) => l.includes(\\\"worth a look\\\")); if (!lines.length) throw new Error(\\\"missing doc\\\"); console.log(lines.join(\\\"\\n\\\"));\"",
+  "expect": [
+    "triggers no automatic cancellation"
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": "After a builder takes a ticket, run `node factory/cli.mjs status`. Once the current builder has worked longer than `lookInAfterMinutes` (60 by default), the row reads, for example, `started 61 min ago, worth a look`. A sent-back ticket also keeps its reason.\n`worth a look` asks the lead to check the builder's thread. It sets no deadline and triggers no automatic cancellation. Progress means the builder keeps going. The lead cancels and parks only after two looks at least `lookInAfterMinutes` apart show nothing new.\n"
+}
