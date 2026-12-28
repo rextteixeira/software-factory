@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "3e63370b9b",
+  "fingerprint": "df3678db00cda169",
+  "at": "2026-12-28T19:57:32.164Z",
+  "covers": [
+    1
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const b = makeSandbox(); const l = b.factory(\"claude\", \"lead\"); try { console.log(l([\"status\"]).output); for (const id of [\"T-001\", \"T-002\"]) { b.newTicket(); b.run(\"git\", [\"--git-dir\", `${b.root}/origin.git`, \"update-ref\", \"refs/heads/main\", `refs/heads/factory/${id}`]); console.log(l([\"status\"]).output); } } finally { b.close(); }'",
+  "expect": [
+    "0 tickets merged so far.",
+    "1 ticket merged so far.",
+    "2 tickets merged so far."
+  ],
+  "exit": 0,
+  "seconds": 2.8,
+  "output": "No open tickets.\nTo start one, open a Claude thread in this project and describe the change you want.\n0 tickets merged so far.\n\nNo open tickets.\nTo start one, open a Claude thread in this project and describe the change you want.\n1 ticket merged so far.\n\nNo open tickets.\nTo start one, open a Claude thread in this project and describe the change you want.\n2 tickets merged so far.\n\n"
+}

@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "3e63370b9b",
+  "fingerprint": "df3678db00cda169",
+  "at": "2026-12-28T19:57:47.227Z",
+  "covers": [
+    3
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const b = makeSandbox(); const l = b.factory(\"claude\", \"lead\"); try { b.newTicket(); l([\"park\", \"T-001\", \"--why\", \"pick a greeting\"]); const r = l([\"brief\", \"T-001\"]); console.log(r.output); if (!r.ok) process.exit(1); } finally { b.close(); }'",
+  "expect": [
+    "T-001 is parked. Next step: rex. pick a greeting"
+  ],
+  "exit": 0,
+  "seconds": 4.9,
+  "output": "T-001 is parked. Next step: rex. pick a greeting\n\n"
+}

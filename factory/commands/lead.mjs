@@ -99,9 +99,11 @@ export function status({ cwd }) {
     ...(night ? [`Night shift until ${new Date(night.until).toLocaleString()}. Run report to end it.`] : []),
   ];
   if (!lines.length) {
-    lines.push("No open tickets.", "To start one, open a Claude thread in this project and describe the change you want.");
+    lines.push("No open tickets.");
+    if (!stop) lines.push("To start one, open a Claude thread in this project and describe the change you want.");
   }
-  return [...head, ...lines, `${mergedIds(cwd).length} tickets merged so far.`].join("\n");
+  const merged = mergedIds(cwd).length;
+  return [...head, ...lines, `${merged} ${merged === 1 ? "ticket" : "tickets"} merged so far.`].join("\n");
 }
 
 const SKILLS = { builder: "factory-build", verifier: "factory-prove", reviewer: "factory-review" };
@@ -128,7 +130,11 @@ export function brief({ cwd, args: [id], flags }) {
   const view = openTicket(cwd, id);
   const row = describe(id, view, readLedger(cwd));
   const role = flags.as ?? row.next;
-  if (!SKILLS[role]) throw new Stop(`${id} is ${row.state}. Next step: ${row.next}. ${row.detail}`);
+  if (!SKILLS[role]) {
+    const message = `${id} is ${row.state}. Next step: ${row.next}. ${row.detail}`;
+    if (role === "rex" && row.next === "rex") return message;
+    throw new Stop(message);
+  }
   const agent = flags.agent ?? pickAgent(role, view);
   const settings = view.config.agents[agent];
   if (!settings) throw new Stop(`factory.config.json has no settings for ${agent}.`);
@@ -140,7 +146,10 @@ export function brief({ cwd, args: [id], flags }) {
     `First read AGENTS.md, then .agents/skills/${SKILLS[role]}/SKILL.md, and follow it exactly.`,
     `Start with: node factory/cli.mjs take ${id} --as ${role}${flags.replace ? " --replace" : ""}`,
     ...back.map((message) => `It came back once already. ${message}`),
-    "Never merge, never push to main, and never ask Rex anything. If you are blocked, park the ticket and say why.",
+    role === "builder"
+      ? "Never merge the pull request or anything into main. Never push to main. You may run git merge origin/main to bring main into your own branch."
+      : "Never merge. Never push to main.",
+    "Never ask Rex anything. If you are blocked, park the ticket and say why.",
   ].join("\n");
   return JSON.stringify({ role, agent, title: `${id} ${role}`, isolation: "worktree", target: settings, task }, null, 2);
 }
