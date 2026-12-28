@@ -1,0 +1,12 @@
+{
+  "by": "codex",
+  "session": "6335f13ad3",
+  "fingerprint": "87eca5a062f5fe21",
+  "at": "2026-12-28T22:46:11.695Z",
+  "summary": "Checked all nine results and followed the fingerprint through gate, status, and worktrees. Only main commits touching ticket paths contribute, so unrelated updates preserve the original hash and repeated changes cannot revive proof.",
+  "tried": [
+    "node --test test/main-changed.test.mjs reported 9 pass, 0 fail, including repeated conflicts, reversions, deletion, and merged ticket history.",
+    "In a sandbox, landed a greeting edit on main via a non-fast-forward merge and kept the ticket version. Gate rejected both evidence and review, and status requested a verifier.",
+    "Proved a ticket adding docs/features/[a].md. Adding a.md on main preserved proof. Adding [a].md on main and keeping the ticket copy invalidated both records."
+  ]
+}

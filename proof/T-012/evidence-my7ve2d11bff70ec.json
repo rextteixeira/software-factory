@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "fdc5165d7e",
+  "fingerprint": "87eca5a062f5fe21",
+  "at": "2026-12-28T22:49:48.371Z",
+  "covers": [
+    1
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { makeSandbox, WORK } from \\\"./test/helpers/sandbox.mjs\\\"; const box = makeSandbox(); try { box.newTicket(); box.build(\\\"T-001\\\"); box.prove(\\\"T-001\\\"); box.review(\\\"T-001\\\"); const l = box.worktree(\\\"l\\\", \\\"origin/main\\\"); box.write(l, { \\\"src/greet.mjs\\\": \\\"export function greet(name) {\\n  return \\`Hello \\${name}.\\`;\\n}\\n\\\" }); box.run(\\\"git\\\", [\\\"-c\\\", \\\"core.hooksPath=/dev/null\\\", \\\"commit\\\", \\\"-qam\\\", \\\"main\\\"], { cwd: l }); box.run(\\\"git\\\", [\\\"-c\\\", \\\"core.hooksPath=/dev/null\\\", \\\"push\\\", \\\"-q\\\", \\\"origin\\\", \\\"HEAD:main\\\"], { cwd: l }); const { folder } = box.take(\\\"T-001\\\", \\\"builder\\\", \\\"codex\\\"); box.as(\\\"codex\\\", \\\"builder\\\")(\\\"git\\\", [\\\"merge\\\", \\\"--no-edit\\\", \\\"origin/main\\\"], { cwd: folder, mayFail: true }); box.write(folder, WORK); box.as(\\\"codex\\\", \\\"builder\\\")(\\\"git\\\", [\\\"add\\\", \\\"-A\\\"], { cwd: folder }); box.as(\\\"codex\\\", \\\"builder\\\")(\\\"git\\\", [\\\"commit\\\", \\\"--no-edit\\\"], { cwd: folder }); console.log(box.factory(\\\"codex\\\", \\\"builder\\\")([\\\"submit\\\", \\\"T-001\\\"], { cwd: folder }).output.trim()); const g = box.gate(\\\"T-001\\\"); console.log(\\\"EXIT=\\\" + g.status); console.log(g.output.trim()); console.log(box.factory(\\\"claude\\\", \\\"lead\\\")([\\\"status\\\"]).output.trim()); } finally { box.close(); }\"",
+  "expect": [
+    "EXIT=1",
+    "Older evidence is for different code",
+    "next: verifier"
+  ],
+  "exit": 0,
+  "seconds": 8.7,
+  "output": "T-001 is submitted.\nrunning: npm run test\nrunning: node --test test/polite.test.mjs\nrunning against the old code, where it must fail: node --test test/polite.test.mjs\nEXIT=1\nNot proven, so this can't merge:\n  x [evidence] No current evidence for \"Running the app with Ada prints Hello Ada!\". Older evidence is for different code.\n      The verifier runs: node factory/cli.mjs evidence T-001 --covers 1 ...\n  x [review] No current review by an agent that did not build or plan it.\n      The reviewer runs: node factory/cli.mjs review T-001 ...\nT-001  needs proof    next: verifier  Greet people politely\n       No current evidence for \"Running the app with Ada prints Hello Ada!\". Older evidence is for different code.\n0 tickets merged so far.\n"
+}

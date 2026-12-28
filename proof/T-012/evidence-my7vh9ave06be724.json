@@ -1,0 +1,18 @@
+{
+  "by": "antigravity",
+  "session": "fdc5165d7e",
+  "fingerprint": "87eca5a062f5fe21",
+  "at": "2026-12-28T22:52:15.280Z",
+  "covers": [
+    7
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { createHash } from \\\"node:crypto\\\"; import { makeSandbox, WORK } from \\\"./test/helpers/sandbox.mjs\\\"; const h = (a, s) => createHash(a).update(s).digest(\\\"hex\\\"); const blob = (s) => h(\\\"sha1\\\", \\\"blob \\\" + Buffer.byteLength(s) + \\\"\\x00\\\" + s); const box = makeSandbox(); try { const land = (f) => { const l = box.worktree(\\\"l\\\", \\\"origin/main\\\"); box.write(l, f); box.run(\\\"git\\\", [\\\"-c\\\", \\\"core.hooksPath=/dev/null\\\", \\\"add\\\", \\\"-A\\\"], { cwd: l }); box.run(\\\"git\\\", [\\\"-c\\\", \\\"core.hooksPath=/dev/null\\\", \\\"commit\\\", \\\"-qm\\\", \\\"main\\\"], { cwd: l }); box.run(\\\"git\\\", [\\\"-c\\\", \\\"core.hooksPath=/dev/null\\\", \\\"push\\\", \\\"-q\\\", \\\"origin\\\", \\\"HEAD:main\\\"], { cwd: l }); }; const merge = () => { const { folder } = box.take(\\\"T-001\\\", \\\"builder\\\", \\\"codex\\\"); box.as(\\\"codex\\\", \\\"builder\\\")(\\\"git\\\", [\\\"merge\\\", \\\"--no-edit\\\", \\\"origin/main\\\"], { cwd: folder }); box.factory(\\\"codex\\\", \\\"builder\\\")([\\\"submit\\\", \\\"T-001\\\"], { cwd: folder }); }; box.newTicket(); box.build(\\\"T-001\\\"); box.prove(\\\"T-001\\\"); box.review(\\\"T-001\\\"); const ticket = box.run(\\\"git\\\", [\\\"show\\\", \\\"origin/factory/T-001:tickets/T-001.md\\\"]).output; const want = h(\\\"sha256\\\", Object.entries({ ...WORK, \\\"tickets/T-001.md\\\": ticket }).map(([p, s]) => p + \\\"\\x00100644\\x00\\\" + blob(s)).sort().join(\\\"\\n\\\")).slice(0, 16); const fp = () => /code ([0-9a-f]+)\\./.exec(box.gate(\\\"T-001\\\").output)?.[1]; const f0 = fp(); land({ \\\"A.md\\\": \\\"1\\n\\\" }); const f1 = fp(); merge(); const f2 = fp(); land({ \\\"B.md\\\": \\\"2\\n\\\" }); merge(); const f3 = fp(); console.log(\\\"WANT=\\\" + want); console.log(\\\"F0=\\\" + f0 + \\\" F1=\\\" + f1 + \\\" F2=\\\" + f2 + \\\" F3=\\\" + f3); console.log(\\\"ALL_EQUAL=\\\" + [f0, f1, f2, f3].every((x) => x === want)); } finally { box.close(); }\"",
+  "expect": [
+    "ALL_EQUAL=true",
+    "2eccb8064dd4bc5e"
+  ],
+  "exit": 0,
+  "seconds": 10.8,
+  "output": "WANT=2eccb8064dd4bc5e\nF0=2eccb8064dd4bc5e F1=2eccb8064dd4bc5e F2=2eccb8064dd4bc5e F3=2eccb8064dd4bc5e\nALL_EQUAL=true\n"
+}

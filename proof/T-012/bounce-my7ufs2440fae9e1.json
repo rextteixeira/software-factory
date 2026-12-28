@@ -1,0 +1,8 @@
+{
+  "by": "codex",
+  "session": "7aa7241232",
+  "fingerprint": "dd480ea0aa49bc09",
+  "at": "2026-12-28T22:23:17.442Z",
+  "class": "stale-proof",
+  "why": "Result 5 fails when the second main change restores the original file. The endpoint diff drops the path, reviving the original evidence and review. Gate exits 0 without fresh proof. Shown by: In test/main-changed.test.mjs run const {box,prove,mainWrites,bringMainIn,cancelled}=project(t); mainWrites(sameLines); bringMainIn({settle:WORK}); cancelled(); prove(); mainWrites({[greet]:sameLines[greet].replace(\"}.\",\"}\")}); bringMainIn({settle:WORK}); cancelled(); The last assertion gets 0 instead of 1. Fingerprints went 2eccb8064dd4bc5e to f5f51fc8bcb1e9cc to 2eccb8064dd4bc5e."
+}

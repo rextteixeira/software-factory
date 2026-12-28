@@ -1,0 +1,20 @@
+{
+  "by": "antigravity",
+  "session": "fdc5165d7e",
+  "fingerprint": "87eca5a062f5fe21",
+  "at": "2026-12-28T22:50:44.807Z",
+  "covers": [
+    4
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { rmSync } from \\\"node:fs\\\"; import { join } from \\\"node:path\\\"; import { makeSandbox, WORK } from \\\"./test/helpers/sandbox.mjs\\\"; function check(label, landFn) { const box = makeSandbox(); try { box.newTicket(); box.build(\\\"T-001\\\"); box.prove(\\\"T-001\\\"); box.review(\\\"T-001\\\"); const l = box.worktree(\\\"l\\\", \\\"origin/main\\\"); landFn(box, l); box.run(\\\"git\\\", [\\\"-c\\\", \\\"core.hooksPath=/dev/null\\\", \\\"add\\\", \\\"-A\\\"], { cwd: l }); box.run(\\\"git\\\", [\\\"-c\\\", \\\"core.hooksPath=/dev/null\\\", \\\"commit\\\", \\\"-qm\\\", \\\"main\\\"], { cwd: l }); box.run(\\\"git\\\", [\\\"-c\\\", \\\"core.hooksPath=/dev/null\\\", \\\"push\\\", \\\"-q\\\", \\\"origin\\\", \\\"HEAD:main\\\"], { cwd: l }); const { folder } = box.take(\\\"T-001\\\", \\\"builder\\\", \\\"codex\\\"); const m = box.as(\\\"codex\\\", \\\"builder\\\")(\\\"git\\\", [\\\"merge\\\", \\\"--no-edit\\\", \\\"origin/main\\\"], { cwd: folder, mayFail: true }); if (m.ok) throw new Error(label + \\\" expected conflict\\\"); box.write(folder, WORK); box.as(\\\"codex\\\", \\\"builder\\\")(\\\"git\\\", [\\\"add\\\", \\\"-A\\\"], { cwd: folder }); box.as(\\\"codex\\\", \\\"builder\\\")(\\\"git\\\", [\\\"commit\\\", \\\"--no-edit\\\"], { cwd: folder }); box.factory(\\\"codex\\\", \\\"builder\\\")([\\\"submit\\\", \\\"T-001\\\"], { cwd: folder }); const g = box.gate(\\\"T-001\\\"); console.log(label + \\\"=\\\" + g.status); console.log(g.output.trim()); } finally { box.close(); } } check(\\\"DELETED\\\", (_, l) => rmSync(join(l, \\\"src/greet.mjs\\\"))); check(\\\"ADDED\\\", (b, l) => b.write(l, { \\\"docs/features/greeting.md\\\": \\\"# Main greeting\\n\\\" }));\"",
+  "expect": [
+    "DELETED=1",
+    "ADDED=1",
+    "Older evidence is for different code",
+    "No current review"
+  ],
+  "exit": 0,
+  "seconds": 16.3,
+  "output": "DELETED=1\nNot proven, so this can't merge:\n  x [evidence] No current evidence for \"Running the app with Ada prints Hello Ada!\". Older evidence is for different code.\n      The verifier runs: node factory/cli.mjs evidence T-001 --covers 1 ...\n  x [review] No current review by an agent that did not build or plan it.\n      The reviewer runs: node factory/cli.mjs review T-001 ...\nADDED=1\nNot proven, so this can't merge:\n  x [evidence] No current evidence for \"Running the app with Ada prints Hello Ada!\". Older evidence is for different code.\n      The verifier runs: node factory/cli.mjs evidence T-001 --covers 1 ...\n  x [review] No current review by an agent that did not build or plan it.\n      The reviewer runs: node factory/cli.mjs review T-001 ...\n"
+}

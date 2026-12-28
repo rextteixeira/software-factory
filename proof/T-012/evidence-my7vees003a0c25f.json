@@ -1,0 +1,20 @@
+{
+  "by": "antigravity",
+  "session": "fdc5165d7e",
+  "fingerprint": "87eca5a062f5fe21",
+  "at": "2026-12-28T22:50:01.002Z",
+  "covers": [
+    2
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { makeSandbox, WORK } from \\\"./test/helpers/sandbox.mjs\\\"; const box = makeSandbox(); try { box.newTicket(); box.build(\\\"T-001\\\"); box.prove(\\\"T-001\\\"); box.review(\\\"T-001\\\"); const l = box.worktree(\\\"l\\\", \\\"origin/main\\\"); box.write(l, { \\\"src/greet.mjs\\\": \\\"export function greet(name) {\\n  return \\`Hello \\${name}.\\`;\\n}\\n\\\" }); box.run(\\\"git\\\", [\\\"-c\\\", \\\"core.hooksPath=/dev/null\\\", \\\"commit\\\", \\\"-qam\\\", \\\"main\\\"], { cwd: l }); box.run(\\\"git\\\", [\\\"-c\\\", \\\"core.hooksPath=/dev/null\\\", \\\"push\\\", \\\"-q\\\", \\\"origin\\\", \\\"HEAD:main\\\"], { cwd: l }); const { folder } = box.take(\\\"T-001\\\", \\\"builder\\\", \\\"codex\\\"); box.as(\\\"codex\\\", \\\"builder\\\")(\\\"git\\\", [\\\"merge\\\", \\\"--no-edit\\\", \\\"origin/main\\\"], { cwd: folder, mayFail: true }); box.write(folder, WORK); box.as(\\\"codex\\\", \\\"builder\\\")(\\\"git\\\", [\\\"add\\\", \\\"-A\\\"], { cwd: folder }); box.as(\\\"codex\\\", \\\"builder\\\")(\\\"git\\\", [\\\"commit\\\", \\\"--no-edit\\\"], { cwd: folder }); box.factory(\\\"codex\\\", \\\"builder\\\")([\\\"submit\\\", \\\"T-001\\\"], { cwd: folder }); console.log(\\\"EVIDENCE:\\\" + box.prove(\\\"T-001\\\").ok); const g1 = box.gate(\\\"T-001\\\"); console.log(\\\"FIRST=\\\" + g1.status); console.log(g1.output.trim()); console.log(\\\"REVIEW:\\\" + box.review(\\\"T-001\\\").ok); const g2 = box.gate(\\\"T-001\\\"); console.log(\\\"SECOND=\\\" + g2.status); console.log(g2.output.trim()); } finally { box.close(); }\"",
+  "expect": [
+    "FIRST=1",
+    "No current review",
+    "SECOND=0",
+    "is proven for code"
+  ],
+  "exit": 0,
+  "seconds": 12.2,
+  "output": "EVIDENCE:true\nFIRST=1\nNot proven, so this can't merge:\n  x [review] No current review by an agent that did not build or plan it.\n      The reviewer runs: node factory/cli.mjs review T-001 ...\nREVIEW:true\nSECOND=0\nT-001 is proven for code 6d4fcf2d63ed2085.\n"
+}
