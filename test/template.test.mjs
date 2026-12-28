@@ -11,18 +11,8 @@ beforeEach(() => {
 });
 afterEach(() => box.close());
 
-function seedProject(files) {
-  const cwd = box.worktree("fixture");
-  const git = (...args) => box.run("git", args, { cwd });
-  box.write(cwd, files);
-  git("add", "-A");
-  git("commit", "-qm", "Project defaults");
-  git("push", "-q", "origin", "HEAD:refs/heads/fixture");
-  git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/fixture");
-}
-
-function ticket(touch = template, gates = "yes") {
-  accepted(box.newTicket({ kind: "chore", verify: "", touch, gates }));
+function ticket(touch = template, gates = "yes", id = "T-001") {
+  box.seedTicket(id, { kind: "chore", verify: "", touch, gates });
 }
 
 test("a gates ticket can edit the named template", () => {
@@ -32,7 +22,7 @@ test("a gates ticket can edit the named template", () => {
 
 for (const custom of [false, true]) {
   test(`template protection survives ${custom ? "custom" : "default"} protected paths`, () => {
-    if (custom) seedProject({ "factory.config.json": JSON.stringify({ protected: ["factory/**"], checks: ["npm test"] }) });
+    if (custom) box.seedProject({ "factory.config.json": JSON.stringify({ protected: ["factory/**"], checks: ["npm test"] }) });
     ticket(template, "no");
     refused(box.build("T-001", edit), /\[protected\] tickets\/TEMPLATE\.md /);
   });
@@ -47,8 +37,8 @@ for (const touch of ["tickets/**", "src/greet.mjs"]) {
 
 test("other tickets, template lookalikes and unrelated proof stay locked", () => {
   const paths = ["tickets/T-001.md", "tickets/T-002.md", "tickets/other.md", "tickets/TEMPLATE.md.bak", "tickets/x/TEMPLATE.md", "proof/T-001/review-a.json"];
-  seedProject({ "tickets/T-001.md": "Finished ticket\n", "tickets/T-002.md": "Another ticket\n" });
-  ticket(paths.join(", "));
+  box.seedProject({ "tickets/T-001.md": "Finished ticket\n", "tickets/T-002.md": "Another ticket\n" });
+  ticket(paths.join(", "), "yes", "T-003");
   const result = box.build("T-003", Object.fromEntries(paths.map((path) => [path, "Changed\n"])));
   for (const path of paths) refused(result, new RegExp(`\\[scope\\] ${path.replaceAll(".", "\\.")} `));
 });

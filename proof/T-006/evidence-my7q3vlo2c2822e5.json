@@ -1,0 +1,23 @@
+{
+  "by": "antigravity",
+  "session": "878c32c525",
+  "fingerprint": "4c0cbae972ee8d4a",
+  "at": "2026-12-28T20:22:03.660Z",
+  "covers": [
+    6
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { readFileSync } from \"node:fs\"; const cheat = readFileSync(\"test/cheating.test.mjs\",\"utf8\"); const tmpl = readFileSync(\"test/template.test.mjs\",\"utf8\"); const cLines = cheat.split(\"\\n\").filter((l) => l.includes(\"refused(\")); const tLines = tmpl.split(\"\\n\").filter((l) => l.includes(\"refused(\")); const hasSeeded = (s, pat) => s.split(\"\\n\").some((l) => l.includes(\"seededTicket\") && l.includes(pat)); if (!hasSeeded(cheat,\"factory/**\") || !hasSeeded(cheat,\"proof/**\")) throw new Error(\"missing seeded\"); if (tmpl.includes(\"newTicket\")) throw new Error(\"template uses new\"); if (!tmpl.includes(\"box.seedTicket\")) throw new Error(\"template missing seed\"); console.log(`cheating-refusals=${cLines.length} template-refusals=${tLines.length}`); console.log(cLines.filter((l) => /factory\\/|proof\\//.test(l)).map((l) => l.trim()).join(\"\\n\")); console.log(tLines.map((l) => l.trim()).join(\"\\n\")); console.log(`template-uses-new=${tmpl.includes(\"newTicket\")}`); console.log(`template-uses-seed=${tmpl.includes(\"box.seedTicket\")}`);'",
+  "expect": [
+    "cheating-refusals=50",
+    "template-refusals=4",
+    "box.build(seededTicket",
+    "template-uses-new=false",
+    "template-uses-seed=true",
+    "\\[protected\\] tickets\\/TEMPLATE\\.md",
+    "\\[scope\\] tickets\\/TEMPLATE\\.md"
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": "cheating-refusals=50 template-refusals=4\nrefused(box.build(seededTicket(`${TICKET.touch}, factory/**`), { ...WORK, \"factory/rules.json\": '{\"rules\":[]}' }), /\\[protected\\] factory\\/rules.json/);\nrefused(box.as(\"codex\")(\"git\", [\"push\", \"origin\", `:factory/${id}`], { cwd: folder, mayFail: true }), /not deleted from here/);\nrefused(box.build(\"T-001\", edit), /\\[protected\\] tickets\\/TEMPLATE\\.md /);\nrefused(box.build(\"T-001\", edit), /\\[scope\\] tickets\\/TEMPLATE\\.md /);\nfor (const path of paths) refused(result, new RegExp(`\\\\[scope\\\\] ${path.replaceAll(\".\", \"\\\\.\")} `));\nrefused(result, rename ? /\\[scope\\] tickets\\/template\\.md / : /\\[scope\\] tickets\\/TEMPLATE\\.md /);\ntemplate-uses-new=false\ntemplate-uses-seed=true\n"
+}

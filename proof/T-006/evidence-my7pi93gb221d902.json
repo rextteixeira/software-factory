@@ -1,0 +1,22 @@
+{
+  "by": "antigravity",
+  "session": "eeedf16291",
+  "fingerprint": "4780d06248b77835",
+  "at": "2026-12-28T20:05:10.200Z",
+  "covers": [
+    3
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const b = makeSandbox(); try { const es = [\"factory/cli.mjs\",\"factory/**\",\"AGENTS.md\"]; for (const e of es) { for (const g of [\"no\",\"yes\"]) { const r = b.newTicket({ touch: e, gates: g }); console.log(`G=${g} EXIT=${r.status} | ${r.output.trim().replace(/\\n/g,\" \")}`); } } b.seedProject({ \"factory.config.json\": JSON.stringify({ protected: [\"private/**\"] }) }); const c1 = b.newTicket({ touch: \"private/key.txt\", gates: \"no\" }); console.log(`CUST=priv EXIT=${c1.status} | ${c1.output.trim().replace(/\\n/g,\" \")}`); const c2 = b.newTicket({ touch: \"factory/**\", gates: \"no\" }); console.log(`CUST=fac EXIT=${c2.status} | ${c2.output.trim().replace(/\\n/g,\" \")}`); } finally { b.close(); }'",
+  "expect": [
+    "touch: factory/cli.mjs needs gates: yes.",
+    "touch: factory/** needs gates: yes.",
+    "touch: AGENTS.md needs gates: yes.",
+    "CUST=priv EXIT=1 |",
+    "touch: private/key.txt needs gates: yes.",
+    "CUST=fac EXIT=0 | Created T-004"
+  ],
+  "exit": 0,
+  "seconds": 4.5,
+  "output": "G=no EXIT=1 | This ticket isn't ready:   x touch: factory/cli.mjs needs gates: yes.\nG=yes EXIT=0 | Created T-001 \"Greet people politely\" on branch factory/T-001. Next: node factory/cli.mjs brief T-001\nG=no EXIT=1 | This ticket isn't ready:   x touch: factory/** needs gates: yes.\nG=yes EXIT=0 | Created T-002 \"Greet people politely\" on branch factory/T-002. Next: node factory/cli.mjs brief T-002\nG=no EXIT=1 | This ticket isn't ready:   x touch: AGENTS.md needs gates: yes.\nG=yes EXIT=0 | Created T-003 \"Greet people politely\" on branch factory/T-003. Next: node factory/cli.mjs brief T-003\nCUST=priv EXIT=1 | This ticket isn't ready:   x touch: private/key.txt needs gates: yes.\nCUST=fac EXIT=0 | Created T-004 \"Greet people politely\" on branch factory/T-004. Next: node factory/cli.mjs brief T-004\n"
+}
