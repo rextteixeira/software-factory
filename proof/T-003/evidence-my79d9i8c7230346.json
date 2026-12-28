@@ -1,0 +1,20 @@
+{
+  "by": "antigravity",
+  "session": "5bd110a1d4",
+  "fingerprint": "526d978a00031a10",
+  "at": "2026-12-28T12:33:28.118Z",
+  "covers": [
+    8
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { readFileSync } from \\\"node:fs\\\"; const txt = readFileSync(\\\".agents/skills/factory-lead/SKILL.md\\\",\\\"utf8\\\"); const part = txt.split(\\\"### When status says\\\")[1].split(\\\"## 4.\\\")[0]; console.log(\\\"### When status says\\\" + part.trimEnd());\"",
+  "expect": [
+    "t3_thread_read",
+    "Never cancel on the first look",
+    "task_cancel",
+    "two looks at least"
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": "### When status says `worth a look`\n\n1. Read the current builder's T3 Code thread with `t3_thread_read`. Note the time and the newest thing in the thread. Never cancel on the first look.\n2. On later looks, compare with the last note for that builder. If anything is new, update the note and leave the builder alone, however long it takes.\n3. Only when two looks at least `lookInAfterMinutes` apart show nothing new, cancel the builder with `task_cancel` and run `node factory/cli.mjs park <id> --why \"...\"`. Include both observations in the reason. An earlier look with no change leaves the original note in place.\n"
+}
