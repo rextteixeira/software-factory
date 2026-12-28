@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "d55268a4c9",
+  "fingerprint": "24cf87654e7a60a0",
+  "at": "2026-12-28T12:40:48.111Z",
+  "covers": [
+    2
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import assert from \"node:assert/strict\"; import { readFileSync, writeFileSync } from \"node:fs\"; import { join } from \"node:path\"; import { makeSandbox, TICKET } from \"./test/helpers/sandbox.mjs\"; import { parseTicket } from \"./factory/lib/ticket.mjs\"; const tmpl = readFileSync(\"tickets/TEMPLATE.md\", \"utf8\"); assert.ok(!/^minutes:/m.test(tmpl), \"TEMPLATE has minutes\"); const box = makeSandbox(); try { const { body, ...fields } = TICKET; const h = Object.entries({ ...fields, minutes: 9000 }).map(([k, v]) => `${k}: ${v}`).join(\"\\n\"); const d = join(box.root, \"d.md\"); writeFileSync(d, `---\\n${h}\\n--- \\n\\n${body}`); const res = box.factory(\"claude\", \"lead\")([\"new\", d]); assert.ok(res.ok, res.output); const saved = box.run(\"git\", [\"show\", \"origin/factory/T-001:tickets/T-001.md\"]).output; const hdr = saved.split(\"---\")[1]; const parsed = parseTicket(saved); assert.equal(parsed.id, \"T-001\"); assert.ok(!/^minutes:/m.test(hdr), hdr); console.log(res.output.trim()); console.log(hdr.trim()); } finally { box.close(); }'",
+  "expect": [
+    "Created T-001",
+    "Greet people politely",
+    "kind: feature"
+  ],
+  "exit": 0,
+  "seconds": 1,
+  "output": "Created T-001 \"Greet people politely\" on branch factory/T-001.\nNext: node factory/cli.mjs brief T-001\nid: T-001\ntitle: Greet people politely\nkind: feature\ntouch: src/greet.mjs, test/polite.test.mjs, docs/features/**\nverify: node --test test/polite.test.mjs\n"
+}
