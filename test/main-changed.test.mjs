@@ -91,6 +91,36 @@ for (const [name, files, how] of [
   });
 }
 
+test("main putting its original file back cancels the newer proof without reviving the first", (t) => {
+  const { box, prove, mainWrites, bringMainIn, cancelled } = project(t);
+  const original = { [greet]: box.run("git", ["show", `origin/main:${greet}`]).output };
+  mainWrites(sameLines);
+  bringMainIn({ settle: WORK });
+  cancelled();
+  prove();
+  mainWrites(original);
+  bringMainIn({ settle: WORK });
+  cancelled();
+  prove();
+  mainWrites(sameLines);
+  mainWrites(original);
+  bringMainIn({ conflict: false });
+  cancelled();
+});
+
+test("taking main's version of a file does not revive proof from before the ticket changed it", (t) => {
+  const { box, mainWrites, bringMainIn, cancelled } = project(t);
+  const main = "src/main.mjs";
+  const { folder: cwd } = box.take(id, "builder", "codex");
+  box.write(cwd, { [main]: 'import { greet } from "./greet.mjs";\n\nconsole.log(greet(process.argv[2] ?? "friend"));\n' });
+  box.as("codex", "builder")("git", ["commit", "-qam", "more work"], { cwd });
+  box.as("codex", "builder")("git", ["push", "-q", "origin", `HEAD:factory/${id}`], { cwd });
+  const theirs = { [main]: 'import { greet } from "./greet.mjs";\n\nconsole.log(greet(process.argv[2] ?? "world"));\n' };
+  mainWrites(theirs);
+  bringMainIn({ settle: theirs });
+  cancelled();
+});
+
 test("keeping a file main deleted cancels older proof", (t) => {
   const { land, bringMainIn, cancelled } = project(t);
   land((cwd) => rmSync(join(cwd, greet)));
