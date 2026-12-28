@@ -1,0 +1,22 @@
+{
+  "by": "antigravity",
+  "session": "878c32c525",
+  "fingerprint": "4c0cbae972ee8d4a",
+  "at": "2026-12-28T20:21:37.539Z",
+  "covers": [
+    5
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const check = (label, setup) => { const box = makeSandbox(); try { const r = setup(box); if (r.status !== 1) throw new Error(`${label} unexpectedly passed`); console.log(`=== ${label} status=${r.status} ===\\n${r.output.trim()}`); } finally { box.close(); } }; check(\"other-tickets-proof\", (box) => { box.seedProject({ \"tickets/T-002.md\": \"old\\n\", \"tickets/TEMPLATE.md.bak\": \"old\\n\" }); box.seedTicket(\"T-001\", { kind: \"chore\", verify: \"\", gates: \"yes\", touch: \"tickets/T-002.md, tickets/TEMPLATE.md.bak, proof/T-001/note.txt, proof/T-002/x.json\" }); return box.build(\"T-001\", { \"tickets/T-002.md\": \"x\\n\", \"tickets/TEMPLATE.md.bak\": \"x\\n\", \"proof/T-001/note.txt\": \"x\\n\", \"proof/T-002/x.json\": \"x\\n\" }); }); check(\"template-wildcard\", (box) => { box.seedTicket(\"T-001\", { kind: \"chore\", verify: \"\", gates: \"yes\", touch: \"tickets/**\" }); return box.build(\"T-001\", { \"tickets/TEMPLATE.md\": \"edited\\n\" }); }); check(\"template-no-gates\", (box) => { box.seedTicket(\"T-001\", { kind: \"chore\", verify: \"\", gates: \"no\", touch: \"tickets/TEMPLATE.md\" }); return box.build(\"T-001\", { \"tickets/TEMPLATE.md\": \"edited\\n\" }); }); check(\"protected-no-gates\", (box) => { box.seedTicket(\"T-001\", { kind: \"chore\", verify: \"\", gates: \"no\", touch: \"factory/rules.json, AGENTS.md\" }); return box.build(\"T-001\", { \"factory/rules.json\": \"{\\\"rules\\\":[]}\\n\", \"AGENTS.md\": \"# edited\\n\" }); });'",
+  "expect": [
+    "[scope] proof/T-001/note.txt",
+    "[scope] tickets/T-002.md",
+    "[scope] tickets/TEMPLATE.md",
+    "[protected] tickets/TEMPLATE.md",
+    "[protected] factory/rules.json",
+    "[protected] AGENTS.md"
+  ],
+  "exit": 0,
+  "seconds": 9.6,
+  "output": "=== other-tickets-proof status=1 ===\nAttempt 1 of 3 failed:\n  x [scope] proof/T-001/note.txt is not part of T-001's ticket or proof.\n      Only the factory writes to these folders.\n  x [scope] proof/T-002/x.json is not part of T-001's ticket or proof.\n      Only the factory writes to these folders.\n  x [scope] tickets/T-002.md is not part of T-001's ticket or proof.\n      Only the factory writes to these folders.\n  x [scope] tickets/TEMPLATE.md.bak is not part of T-001's ticket or proof.\n      Only the factory writes to these folders.\n=== template-wildcard status=1 ===\nAttempt 1 of 3 failed:\n  x [scope] tickets/TEMPLATE.md is not listed under touch.\n      Undo that change, or ask the lead for a ticket that covers it.\n=== template-no-gates status=1 ===\nAttempt 1 of 3 failed:\n  x [protected] tickets/TEMPLATE.md is part of the factory's own rules.\n      Only a ticket with gates: yes may change it.\n=== protected-no-gates status=1 ===\nAttempt 1 of 3 failed:\n  x [protected] AGENTS.md is part of the factory's own rules.\n      Only a ticket with gates: yes may change it.\n  x [protected] factory/rules.json is part of the factory's own rules.\n      Only a ticket with gates: yes may change it.\n"
+}

@@ -1,0 +1,18 @@
+{
+  "by": "antigravity",
+  "session": "eeedf16291",
+  "fingerprint": "4780d06248b77835",
+  "at": "2026-12-28T20:06:08.143Z",
+  "covers": [
+    7
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { readFileSync } from \"node:fs\"; console.log(readFileSync(\"docs/features/proof.md\",\"utf8\").split(\"\\n\").find((l)=>l.includes(\"Checking ticket scope\")));'",
+  "expect": [
+    "Before creating a branch, it names and refuses entries under",
+    "reserved for the factory"
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": "**Checking ticket scope.** Run `node factory/cli.mjs new draft.md`. Before creating a branch, it names and refuses entries under `touch` reserved for the factory (`tickets/` and `proof/`, except for the template below). Protected files and folders need `gates: yes`. A wildcard such as `**/*.md` can still include ordinary files. The gate checks each actual edit independently. Run `node --test test/touch.test.mjs` to check draft refusals.\n"
+}

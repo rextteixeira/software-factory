@@ -1,0 +1,24 @@
+{
+  "by": "antigravity",
+  "session": "eeedf16291",
+  "fingerprint": "4780d06248b77835",
+  "at": "2026-12-28T20:05:35.229Z",
+  "covers": [
+    5
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const b = makeSandbox(); try { b.seedProject({ \"tickets/T-001.md\": \"Old\\n\" }); b.seedTicket(\"T-901\", { kind: \"chore\", verify: \"\", touch: \"tickets/**, proof/**\", gates: \"yes\" }); const r1 = b.build(\"T-901\", { \"tickets/T-001.md\": \"x\\n\", \"tickets/TEMPLATE.md.bak\": \"y\\n\", \"proof/T-001/note.txt\": \"z\\n\", \"tickets/TEMPLATE.md\": \"t\\n\" }); console.log(`R1=${r1.status}\\n${r1.output.trim()}`); b.seedTicket(\"T-902\", { kind: \"chore\", verify: \"\", touch: \"tickets/TEMPLATE.md, factory/rules.json\", gates: \"no\" }); const r2 = b.build(\"T-902\", { \"tickets/TEMPLATE.md\": \"t\\n\", \"factory/rules.json\": \"{\\\"rules\\\":[]}\\n\" }); console.log(`R2=${r2.status}\\n${r2.output.trim()}`); } finally { b.close(); }'",
+  "expect": [
+    "R1=1",
+    "[scope] proof/T-001/note.txt",
+    "[scope] tickets/T-001.md",
+    "[scope] tickets/TEMPLATE.md is not listed under touch.",
+    "[scope] tickets/TEMPLATE.md.bak",
+    "R2=1",
+    "[protected] factory/rules.json",
+    "[protected] tickets/TEMPLATE.md"
+  ],
+  "exit": 0,
+  "seconds": 8.8,
+  "output": "R1=1\nAttempt 1 of 3 failed:\n  x [scope] proof/T-001/note.txt is not part of T-901's ticket or proof.\n      Only the factory writes to these folders.\n  x [scope] tickets/T-001.md is not part of T-901's ticket or proof.\n      Only the factory writes to these folders.\n  x [scope] tickets/TEMPLATE.md is not listed under touch.\n      Undo that change, or ask the lead for a ticket that covers it.\n  x [scope] tickets/TEMPLATE.md.bak is not part of T-901's ticket or proof.\n      Only the factory writes to these folders.\nR2=1\nAttempt 1 of 3 failed:\n  x [protected] factory/rules.json is part of the factory's own rules.\n      Only a ticket with gates: yes may change it.\n  x [protected] tickets/TEMPLATE.md is part of the factory's own rules.\n      Only a ticket with gates: yes may change it.\n"
+}
