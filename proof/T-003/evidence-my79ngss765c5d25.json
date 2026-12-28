@@ -1,0 +1,20 @@
+{
+  "by": "antigravity",
+  "session": "d55268a4c9",
+  "fingerprint": "24cf87654e7a60a0",
+  "at": "2026-12-28T12:41:21.060Z",
+  "covers": [
+    6
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import assert from \"node:assert/strict\"; import { writeFileSync } from \"node:fs\"; import { join } from \"node:path\"; import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; import { stateFolder } from \"./factory/lib/ledger.mjs\"; const box = makeSandbox(); try { assert.ok(box.newTicket().ok); const ago = (m) => new Date(Date.now() - m * 60_000).toISOString(); for (const m of [0, 59, 60, 61, 180]) { writeFileSync(join(stateFolder(box.main), \"ledger.jsonl\"), JSON.stringify({ at: ago(m), type: \"take\", ticket: \"T-001\", role: \"builder\", by: \"codex\" }) + \"\\n\"); const out = box.run(process.execPath, [\"factory/cli.mjs\", \"status\"]).output; assert.ok(!/over its|limit|cancel/i.test(out), out); const line = out.split(\"\\n\")[1].trim(); console.log(m + \"=\" + line); assert.equal(/look$/.test(line), m > 60); } } finally { box.close(); }'",
+  "expect": [
+    "0=started 0 min ago",
+    "60=started 60 min ago",
+    "61=started 61 min ago, worth a look",
+    "180=started 180 min ago, worth a look"
+  ],
+  "exit": 0,
+  "seconds": 3.1,
+  "output": "0=started 0 min ago\n59=started 59 min ago\n60=started 60 min ago\n61=started 61 min ago, worth a look\n180=started 180 min ago, worth a look\n"
+}
