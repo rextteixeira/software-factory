@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { git, Stop } from "./shell.mjs";
 import { readConfig, readRules } from "./config.mjs";
 import { readChange } from "./change.mjs";
@@ -20,6 +21,18 @@ export function mainRef(cwd) {
 
 export function refresh(cwd) {
   git(["fetch", "-q", "--prune", "origin"], { cwd });
+}
+
+export function behindMain({ cwd, mergeBase }) {
+  return mergeBase !== git(["rev-parse", mainRef(cwd)], { cwd });
+}
+
+export function conflictsWithMain({ cwd, headSha }) {
+  const args = ["merge-tree", "--write-tree", "--name-only", "-z", headSha, mainRef(cwd)];
+  const result = spawnSync("git", args, { cwd, encoding: "utf8" });
+  if (result.status === 0) return [];
+  if (result.status !== 1) throw new Stop(`Cannot check for conflicts: ${result.error?.message ?? result.stderr}`);
+  return result.stdout.split("\0\0")[0].split("\0").slice(1);
 }
 
 export function open({ cwd, base = mainRef(cwd), head = "HEAD" }) {

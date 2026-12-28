@@ -16,6 +16,7 @@ const COMMANDS = {
   report: [shift.report, "report [--hours 24]", "Decisions first, then what is ready to merge. Ends the night shift"],
   new: [lead.newTicket, "new <draft.md>", "Lead: turn a draft into a ticket with its own branch"],
   brief: [lead.brief, "brief <id> [--as role] [--agent name] [--replace]", "Lead: print the exact handoff for the next step"],
+  update: [lead.update, "update <id>", "Lead: bring main into the next finished pull request"],
   finish: [lead.finish, "finish <id>", "Lead: check the proof and mark the pull request ready"],
   take: [worker.take, "take <id> --as builder|verifier|reviewer [--replace]", "Worker: load the ticket in this worktree"],
   check: [worker.check, "check <id>", "Builder: run every check without submitting"],

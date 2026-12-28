@@ -52,9 +52,15 @@ If a plan limit stops an agent, run `brief <id> --agent <name>` to use another o
 4. If a check fails, read its log with `ci_logs`. Only for a GitHub or network failure, rerun it once with `ci_rerun` and watch again. For any other cause or a second failure, run `node factory/cli.mjs park <id> --why "..."` with the check name and what failed.
 5. Only when `status` shows a proven ticket with `next: rex`, tell Rex what changed, the proof, anything odd, and the link to merge.
 
+When status asks for `node factory/cli.mjs update <id>`, run it, then check `status` and watch the pull request again at `next: github`. Hand conflicts to the builder and expired proof to the verifier with `brief`. At `next: waiting`, leave that branch alone. Never ask Rex to press Update branch.
+
+If `status` can't reach GitHub, run `status` once more. If it still can't, leave the ticket as it is and mention it in the report. Don't park it.
+
 Never merge, even if Rex says "merge it".
 
 ## 5. After Rex merges
+
+Run `node factory/cli.mjs status` and update the next branch it names. Follow the finish steps again.
 
 In the main folder, run `git pull --ff-only`, then `node factory/cli.mjs worktrees`. Show Rex the list. Remove a worktree only after Rex says yes to that specific path. Use the printed command and never use force. If Git refuses, leave the worktree and tell Rex.
 

@@ -23,7 +23,7 @@ Good to know:
 - *"What's going on?"* gets you the status.
 - *"Stop the factory"* blocks new work.
 - When you correct an agent, say *"record that as a mistake"*. If it happens twice, ask for *"gardening"* and it becomes a check.
-- If two finished pull requests are waiting, merge one, then press **Update branch** on the other. Its proof still counts unless both changed the same file.
+- When several pull requests are finished, merge one at a time. An agent keeps the next one up to date and checks its proof again.
 
 Small typo or a question? Just ask Claude. The factory is for changes you want to keep.
 
