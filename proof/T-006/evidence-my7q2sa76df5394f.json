@@ -1,0 +1,20 @@
+{
+  "by": "antigravity",
+  "session": "878c32c525",
+  "fingerprint": "4c0cbae972ee8d4a",
+  "at": "2026-12-28T20:21:11.419Z",
+  "covers": [
+    2
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const box = makeSandbox(); try { const deny = box.newTicket({ touch: \"tickets/TEMPLATE.md\" }); const b = box.run(\"git\", [\"ls-remote\",\"--heads\",\"origin\",\"factory/*\"]).output.trim(); const allow = box.newTicket({ touch: \"tickets/TEMPLATE.md\", gates: \"yes\" }); if (deny.status !== 1 || b !== \"\" || allow.status !== 0) throw new Error(\"unexpected result\"); console.log(`without-gates status=${deny.status} branches=${b ? 1 : 0}\\n${deny.output.trim()}\\nwith-gates status=${allow.status}\\n${allow.output.trim()}`); } finally { box.close(); }'",
+  "expect": [
+    "tickets/TEMPLATE.md needs gates: yes.",
+    "branches=0",
+    "Created T-001",
+    "on branch factory/T-001."
+  ],
+  "exit": 0,
+  "seconds": 1.3,
+  "output": "without-gates status=1 branches=0\nThis ticket isn't ready:\n  x touch: tickets/TEMPLATE.md needs gates: yes.\nwith-gates status=0\nCreated T-001 \"Greet people politely\" on branch factory/T-001.\nNext: node factory/cli.mjs brief T-001\n"
+}
