@@ -1,0 +1,24 @@
+{
+  "by": "antigravity",
+  "session": "a462832455",
+  "fingerprint": "f9b191502a5e0bbe",
+  "at": "2026-12-28T21:42:49.694Z",
+  "covers": [
+    5
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { chmodSync, mkdirSync, readFileSync, renameSync } from \"node:fs\"; import { join } from \"node:path\"; import { record } from \"./factory/lib/ledger.mjs\"; import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const box = makeSandbox(); try { for (const r of [box.newTicket(), box.build(\"T-001\"), box.prove(\"T-001\"), box.review(\"T-001\")]) if (r.status !== 0) throw new Error(r.output); const owner = join(box.root, \"github.com/owner\"); mkdirSync(owner, { recursive: true }); const origin = join(owner, \"app.git\"); renameSync(join(box.root, \"origin.git\"), origin); box.run(\"git\", [\"remote\", \"set-url\", \"origin\", origin]); const ghScript = [\"#!/usr/bin/env node\", \"const fs = require(\\\"node:fs\\\");\", \"const { execFileSync } = require(\\\"node:child_process\\\");\", \"const a = process.argv.slice(2);\", \"const key = a[0] + \\\" \\\" + a[1];\", \"const run = (g) => execFileSync(\\\"git\\\", g, { encoding: \\\"utf8\\\" }).trim();\", \"if (key === \\\"pr list\\\") { const n = Number(a[5].replace(/^.*T-/, \\\"\\\")); const h = run([\\\"rev-parse\\\", \\\"origin/\\\" + a[5]]); console.log(JSON.stringify([{ number: n, url: \\\"https://github.com/owner/app/pull/\\\" + n, headRefOid: h, isDraft: false }])); }\", \"else if (key === \\\"pr edit\\\") {}\", \"else if (a[0] === \\\"api\\\") console.log(\\\"[]\\\");\", \"else if (key === \\\"pr update-branch\\\") { fs.appendFileSync(process.env.ROOT + \\\"/calls\\\", a[2] + \\\"\\\\n\\\"); process.exit(1); }\", \"else process.exit(1);\"].join(\"\\n\") + \"\\n\"; box.write(box.root, { calls: \"\", \"bin/gh\": ghScript }); chmodSync(join(box.root, \"bin/gh\"), 0o755); const extra = { ROOT: box.root, ORIGIN: origin, PATH: `${box.root}/bin:${process.env.PATH}` }; const lead = (...a) => box.factory(\"claude\", \"lead\")(a, { extra }); lead(\"finish\", \"T-001\"); box.seedProject({ \"docs/features/greeting.md\": \"other\\n\", \"src/greet.mjs\": \"conflict\\n\" }); box.run(\"git\", [\"remote\", \"set-head\", \"origin\", \"main\"]); box.run(\"git\", [\"--git-dir\", origin, \"branch\", \"-f\", \"main\", \"fixture\"]); const u = lead(\"update\", \"T-001\"); const s = lead(\"status\"); const b = lead(\"brief\", \"T-001\"); const parsed = JSON.parse(b.output); console.log(\"UP=\" + u.status + \" \" + u.output.trim()); console.log(\"ST=\" + s.output.trim()); console.log(\"ROLE=\" + parsed.role + \" TASK_HAS_FILES=\" + (parsed.task.includes(\"docs/features/greeting.md\") && parsed.task.includes(\"src/greet.mjs\"))); console.log(\"CALLS=\" + readFileSync(join(box.root, \"calls\"), \"utf8\").trim().length); box.take(\"T-001\", \"builder\", \"codex\"); record({ type: \"take\", ticket: \"T-001\", role: \"builder\" }, box.main, new Date(Date.now() - 600 * 60000)); box.write(box.main, { \".git/factory/night.json\": JSON.stringify({ queue: [\"T-001\"], started: new Date().toISOString(), until: new Date(Date.now() + 60000).toISOString() }) }); const s2 = lead(\"status\").output; const n2 = lead(\"night\").output; console.log(\"WORTH_STATUS=\" + /started 600 min ago, worth a look/.test(s2)); console.log(\"WORTH_NIGHT=\" + /started 600 min ago, worth a look/.test(n2)); } finally { box.close(); }'",
+  "expect": [
+    "UP=1",
+    "docs/features/greeting.md, src/greet.mjs",
+    "CALLS=0",
+    "next: builder",
+    "ROLE=builder",
+    "TASK_HAS_FILES=true",
+    "WORTH_STATUS=true",
+    "WORTH_NIGHT=true"
+  ],
+  "exit": 0,
+  "seconds": 18.9,
+  "output": "UP=1 T-001: Merge conflicts with main in docs/features/greeting.md, src/greet.mjs.\nST=T-001  proven         next: builder   Greet people politely\n       Merge conflicts with main in docs/features/greeting.md, src/greet.mjs.\n0 tickets merged so far.\nROLE=builder TASK_HAS_FILES=true\nCALLS=0\nWORTH_STATUS=true\nWORTH_NIGHT=true\n"
+}
