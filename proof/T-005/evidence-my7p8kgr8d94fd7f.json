@@ -1,0 +1,20 @@
+{
+  "by": "antigravity",
+  "session": "3e63370b9b",
+  "fingerprint": "df3678db00cda169",
+  "at": "2026-12-28T19:57:39.586Z",
+  "covers": [
+    2
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const b = makeSandbox(); const l = b.factory(\"claude\", \"lead\"); try { l([\"stop\", \"--why\", \"lunch\"]); const s = l([\"status\"]).output; console.log(s); if (s.includes(\"To start one\")) process.exit(1); l([\"resume\", \"--rex-said\", \"back\"]); console.log(l([\"status\"]).output); } finally { b.close(); }'",
+  "expect": [
+    "STOPPED: lunch",
+    "No open tickets.",
+    "0 tickets merged so far.",
+    "open a Claude thread in this project"
+  ],
+  "exit": 0,
+  "seconds": 3.3,
+  "output": "STOPPED: lunch\nNo open tickets.\n0 tickets merged so far.\n\nNo open tickets.\nTo start one, open a Claude thread in this project and describe the change you want.\n0 tickets merged so far.\n\n"
+}

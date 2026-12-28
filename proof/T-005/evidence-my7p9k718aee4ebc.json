@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "3e63370b9b",
+  "fingerprint": "df3678db00cda169",
+  "at": "2026-12-28T19:58:25.072Z",
+  "covers": [
+    6
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const b = makeSandbox(); const l = b.factory(\"claude\", \"lead\"); try { b.newTicket(); for (const role of [\"builder\", \"verifier\", \"reviewer\"]) { const t = JSON.parse(l([\"brief\", \"T-001\", \"--as\", role]).output).task; console.log(`=== ${role} ===\\n${t}`); if (role !== \"builder\" && /merge\\s+origin/.test(t)) process.exit(1); } } finally { b.close(); }'",
+  "expect": [
+    "Never merge the pull request or anything into main.",
+    "You may run git merge origin/main to bring main into your own branch.",
+    "Never merge. Never push to main."
+  ],
+  "exit": 0,
+  "seconds": 4.1,
+  "output": "=== builder ===\nYou are the builder for T-001: Greet people politely.\nGoal: The greeting ends with an exclamation mark for everyone.\nFirst read AGENTS.md, then .agents/skills/factory-build/SKILL.md, and follow it exactly.\nStart with: node factory/cli.mjs take T-001 --as builder\nNever merge the pull request or anything into main. Never push to main. You may run git merge origin/main to bring main into your own branch.\nNever ask Rex anything. If you are blocked, park the ticket and say why.\n=== verifier ===\nYou are the verifier for T-001: Greet people politely.\nGoal: The greeting ends with an exclamation mark for everyone.\nFirst read AGENTS.md, then .agents/skills/factory-prove/SKILL.md, and follow it exactly.\nStart with: node factory/cli.mjs take T-001 --as verifier\nNever merge. Never push to main.\nNever ask Rex anything. If you are blocked, park the ticket and say why.\n=== reviewer ===\nYou are the reviewer for T-001: Greet people politely.\nGoal: The greeting ends with an exclamation mark for everyone.\nFirst read AGENTS.md, then .agents/skills/factory-review/SKILL.md, and follow it exactly.\nStart with: node factory/cli.mjs take T-001 --as reviewer\nNever merge. Never push to main.\nNever ask Rex anything. If you are blocked, park the ticket and say why.\n"
+}

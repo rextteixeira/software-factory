@@ -26,5 +26,18 @@ test("status prints the stop reason before the empty ticket list", (t) => {
   t.after(() => box.close());
   const lead = box.factory("claude", "lead");
   accepted(lead(["stop", "--why", "lunch"]));
-  assert.equal(lead(["status"]).output, `STOPPED: lunch\n${empty}\n`);
+  assert.equal(lead(["status"]).output, `STOPPED: lunch\nNo open tickets.\n0 tickets merged so far.\n`);
+  accepted(lead(["resume", "--rex-said", "back from lunch"]));
+  assert.equal(lead(["status"]).output, `${empty}\n`);
+});
+
+test("status uses the singular only for one merged ticket", (t) => {
+  const box = makeSandbox();
+  t.after(() => box.close());
+  const lead = box.factory("claude", "lead");
+  for (const [id, count] of [["T-001", "1 ticket"], ["T-002", "2 tickets"]]) {
+    accepted(box.newTicket());
+    box.run("git", ["--git-dir", `${box.root}/origin.git`, "update-ref", "refs/heads/main", `refs/heads/factory/${id}`]);
+    assert.equal(lead(["status"]).output, empty.replace("0 tickets", count) + "\n");
+  }
 });
