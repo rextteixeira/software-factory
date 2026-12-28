@@ -35,19 +35,23 @@ function ticketRules(change, config) {
 function scopeRules(change, config) {
   const { ticket, work, id } = change;
   const found = [];
-  for (const { path, mode, after } of work) {
+  for (const { path, mode, after, status } of work) {
     if (!ORDINARY.includes(mode)) {
       found.push(problem("link", `${path} is a link or a nested repo, so its contents can't be checked.`, "Add a normal file."));
     } else if (after === null && !ASSET.test(path)) {
       found.push(problem("hidden-text", `${path} contains a hidden zero character, which switches the text checks off.`, "Remove it. Only pictures, fonts and similar files may be binary."));
     }
-    if (!matchesAny(path, ticket.touch)) {
+    const template = path === "tickets/TEMPLATE.md";
+    const listed = template ? ticket.touch.includes(path) : matchesAny(path, ticket.touch);
+    if (!listed) {
       found.push(problem("scope", `${path} is not listed under touch.`, "Undo that change, or ask the lead for a ticket that covers it."));
     }
-    if (matchesAny(path, config.protected) && !ticket.gates) {
+    if ((template || matchesAny(path, config.protected)) && !ticket.gates) {
       found.push(problem("protected", `${path} is part of the factory's own rules.`, "Only a ticket with gates: yes may change it."));
     }
-    if (path.startsWith("tickets/") || path.startsWith("proof/")) {
+    if (template) {
+      if (status !== "M") found.push(problem("scope", `${path} may only be edited.`, "Keep the existing template in place."));
+    } else if (path.startsWith("tickets/") || path.startsWith("proof/")) {
       found.push(problem("scope", `${path} is not part of ${id}'s ticket or proof.`, "Only the factory writes to these folders."));
     }
   }
