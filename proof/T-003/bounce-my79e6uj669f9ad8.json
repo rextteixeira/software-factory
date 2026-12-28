@@ -1,0 +1,8 @@
+{
+  "by": "claude",
+  "session": "96efcc6de2",
+  "fingerprint": "526d978a00031a10",
+  "at": "2026-12-28T12:34:11.362Z",
+  "class": "dropped-ticket-id",
+  "why": "When the closing --- of a draft header has a trailing space, new prints Created T-001 but commits a ticket with no id line, and minutes: 9000 stays in the header (breaks result 2). That ticket can never be submitted: every submit fails with 'The ticket id and its file name differ.', and the ticket file can't be edited. The code on main adds the id for the same draft. Cause: the header pattern in newTicket (factory/commands/lead.mjs) is stricter than the one in parseTicket, so the replace silently does nothing on a header parseTicket accepts. Shown by: node test/helpers/sandbox.mjs \"awk 'NR>1 && /^---\\$/ {print \\\"minutes: 9000\\\"; print \\\"--- \\\"; next} {print}' tickets/TEMPLATE.md > ../draft.md\" \"node factory/cli.mjs new ../draft.md\" \"git show origin/factory/T-001:tickets/T-001.md | head -10\""
+}
