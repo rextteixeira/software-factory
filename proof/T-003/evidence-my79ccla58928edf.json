@@ -1,0 +1,20 @@
+{
+  "by": "antigravity",
+  "session": "5bd110a1d4",
+  "fingerprint": "526d978a00031a10",
+  "at": "2026-12-28T12:32:43.767Z",
+  "covers": [
+    1
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { makeSandbox } from \\\"./test/helpers/sandbox.mjs\\\"; const box = makeSandbox(); try { const n = box.newTicket(); if (!n.ok) throw new Error(n.output); for (const r of [\\\"builder\\\",\\\"verifier\\\",\\\"reviewer\\\"]) { const res = box.factory(\\\"claude\\\")([\\\"brief\\\",\\\"T-001\\\",\\\"--as\\\",r]); if (!res.ok) throw new Error(res.output); const task = JSON.parse(res.output).task; if (/time|minutes|deadline|budget/i.test(task)) throw new Error(task); console.log(\\\"=== \\\" + r + \\\" ===\\n\\\" + task); } } finally { box.close(); }\"",
+  "expect": [
+    "take T-001 --as builder",
+    "take T-001 --as verifier",
+    "take T-001 --as reviewer",
+    "Never merge, never push to main"
+  ],
+  "exit": 0,
+  "seconds": 1.7,
+  "output": "=== builder ===\nYou are the builder for T-001: Greet people politely.\nGoal: The greeting ends with an exclamation mark for everyone.\nFirst read AGENTS.md, then .agents/skills/factory-build/SKILL.md, and follow it exactly.\nStart with: node factory/cli.mjs take T-001 --as builder\nNever merge, never push to main, and never ask Rex anything. If you are blocked, park the ticket and say why.\n=== verifier ===\nYou are the verifier for T-001: Greet people politely.\nGoal: The greeting ends with an exclamation mark for everyone.\nFirst read AGENTS.md, then .agents/skills/factory-prove/SKILL.md, and follow it exactly.\nStart with: node factory/cli.mjs take T-001 --as verifier\nNever merge, never push to main, and never ask Rex anything. If you are blocked, park the ticket and say why.\n=== reviewer ===\nYou are the reviewer for T-001: Greet people politely.\nGoal: The greeting ends with an exclamation mark for everyone.\nFirst read AGENTS.md, then .agents/skills/factory-review/SKILL.md, and follow it exactly.\nStart with: node factory/cli.mjs take T-001 --as reviewer\nNever merge, never push to main, and never ask Rex anything. If you are blocked, park the ticket and say why.\n"
+}
