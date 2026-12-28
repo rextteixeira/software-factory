@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "b84343069a",
+  "fingerprint": "86c589b8d67fac9a",
+  "at": "2026-12-28T12:17:19.138Z",
+  "covers": [
+    1
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const b = makeSandbox(); try { b.newTicket({ kind: \"chore\", verify: \"\", touch: \"tickets/TEMPLATE.md\", gates: \"yes\" }); const r = b.build(\"T-001\", { \"tickets/TEMPLATE.md\": \"Updated template\\n\" }); console.log(r.ok, r.output); } finally { b.close(); }'",
+  "expect": [
+    "true T-001 is submitted."
+  ],
+  "exit": 0,
+  "seconds": 2.4,
+  "output": "true T-001 is submitted.\nrunning: npm run test\n\n"
+}

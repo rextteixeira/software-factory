@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "b84343069a",
+  "fingerprint": "86c589b8d67fac9a",
+  "at": "2026-12-28T12:17:24.113Z",
+  "covers": [
+    2
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; for (const custom of [false, true]) { const b = makeSandbox(); try { if (custom) { const c = b.worktree(\"cfg\"); b.write(c, { \"factory.config.json\": JSON.stringify({ protected: [\"factory/**\"], checks: [\"npm test\"] }) }); b.run(\"git\", [\"add\", \"-A\"], { cwd: c }); b.run(\"git\", [\"commit\", \"-qm\", \"cfg\"], { cwd: c }); b.run(\"git\", [\"push\", \"-q\", \"origin\", \"HEAD:refs/heads/fixture\"], { cwd: c }); b.run(\"git\", [\"symbolic-ref\", \"refs/remotes/origin/HEAD\", \"refs/remotes/origin/fixture\"], { cwd: c }); } b.newTicket({ kind: \"chore\", verify: \"\", touch: \"tickets/TEMPLATE.md\", gates: \"no\" }); const r = b.build(\"T-001\", { \"tickets/TEMPLATE.md\": \"Updated\\n\" }); console.log(custom ? \"CUSTOM\" : \"DEFAULT\", r.ok); console.log(r.output); } finally { b.close(); } }'",
+  "expect": [
+    "DEFAULT false",
+    "CUSTOM false",
+    "[protected] tickets/TEMPLATE.md"
+  ],
+  "exit": 0,
+  "seconds": 4.7,
+  "output": "DEFAULT false\nAttempt 1 of 3 failed:\n  x [protected] tickets/TEMPLATE.md is part of the factory's own rules.\n      Only a ticket with gates: yes may change it.\n\nCUSTOM false\nAttempt 1 of 3 failed:\n  x [protected] tickets/TEMPLATE.md is part of the factory's own rules.\n      Only a ticket with gates: yes may change it.\n\n"
+}

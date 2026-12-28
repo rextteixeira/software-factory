@@ -6,6 +6,8 @@
 
 **How to drive it.** `node --test test/cheating.test.mjs` walks the whole path with stand-in agents.
 
+**Editing the ticket template.** Set `gates: yes` and list `tickets/TEMPLATE.md` exactly under `touch`. A wildcard such as `tickets/**` does not count. You may edit the existing template, but you cannot delete it. Run `node --test test/template.test.mjs` to check these rules.
+
 **What proves it works.**
 
 - `evidence` prints `Saved. Every result has evidence.` when nothing is missing.
