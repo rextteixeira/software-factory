@@ -21,9 +21,9 @@ export const DEFAULTS = {
   ],
   uncounted: ["**/package-lock.json", "**/pnpm-lock.yaml", "**/yarn.lock", "**/uv.lock"],
   featureMap: "docs/features",
+  lookInAfterMinutes: 60,
   limits: {
     lines: 400,
-    minutes: 60,
     commandMinutes: 10,
     fileLines: 500,
     tries: 3,
@@ -46,6 +46,7 @@ export function readConfig(cwd, ref) {
   return {
     ...DEFAULTS,
     ...own,
+    lookInAfterMinutes: own.lookInAfterMinutes ?? own.limits?.minutes ?? DEFAULTS.lookInAfterMinutes,
     limits: { ...DEFAULTS.limits, ...own.limits },
     night: { ...DEFAULTS.night, ...own.night },
   };

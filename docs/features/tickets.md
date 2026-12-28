@@ -10,6 +10,10 @@
 node test/helpers/sandbox.mjs "node factory/cli.mjs status" "node factory/cli.mjs new tickets/TEMPLATE.md" "node factory/cli.mjs status" "node factory/cli.mjs brief T-001"
 ```
 
+After a builder takes a ticket, run `node factory/cli.mjs status`. Once the current builder has worked longer than `lookInAfterMinutes` (60 by default), the row reads, for example, `started 61 min ago, worth a look`. A sent-back ticket also keeps its reason.
+
+`worth a look` asks the lead to check the builder's thread. It sets no deadline and triggers no automatic cancellation. Progress means the builder keeps going. The lead cancels and parks only after two looks at least `lookInAfterMinutes` apart show nothing new.
+
 **What proves it works.**
 
 - With no open tickets, `status` prints `To start one, open a Claude thread in this project and describe the change you want.` after `No open tickets.`.

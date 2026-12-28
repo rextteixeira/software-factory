@@ -1,9 +1,9 @@
 {
   "setup": "",
   "checks": ["node --test \"test/*.test.mjs\"", "node factory/cli.mjs selfcheck"],
+  "lookInAfterMinutes": 60,
   "limits": {
     "lines": 400,
-    "minutes": 60,
     "commandMinutes": 10,
     "fileLines": 500,
     "tries": 3,

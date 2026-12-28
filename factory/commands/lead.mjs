@@ -24,9 +24,12 @@ export function newTicket({ cwd, args: [draft] }) {
   refresh(cwd);
   const base = mainRef(cwd);
   if (!existsSync(draft)) throw new Stop(`There is no file at ${draft}.`);
-  const source = readFileSync(draft, "utf8").replaceAll("\r\n", "\n").replace(/^id:.*\n/m, "");
+  const source = readFileSync(draft, "utf8").replaceAll("\r\n", "\n");
   const id = nextId(cwd);
-  const text = source.replace(/^---\n/, `---\nid: ${id}\n`);
+  const text = source.replace(/^---\n([\s\S]*?\n)---(?=\n|$)/, (_, header) => {
+    const fields = header.replace(/^(id|minutes):.*\n/gm, "");
+    return `---\nid: ${id}\n${fields}---`;
+  });
   const ticket = parseTicket(text);
   const leaks = ruleProblems([{ path: `tickets/${id}.md`, before: "", after: text }], readRules(cwd, base));
   const problems = [...ticketProblems(ticket, readConfig(cwd, base)), ...leaks.map((item) => `${item.message} ${item.fix}`)];
@@ -46,21 +49,26 @@ export function newTicket({ cwd, args: [draft] }) {
   return `Created ${id} "${ticket.title}" on branch ${branchOf(id)}.\nNext: node factory/cli.mjs brief ${id}`;
 }
 
-function progress(started, limit) {
+function progress(started, lookInAfterMinutes) {
   if (!started) return "not started";
   const minutes = Math.round((Date.now() - Date.parse(started)) / 60_000);
-  return `started ${minutes} min ago${minutes > limit ? `, over its ${limit} minute limit` : ""}`;
+  return `started ${minutes} min ago${minutes > lookInAfterMinutes ? ", worth a look" : ""}`;
 }
 
 function describe(id, view, events) {
   const { ticket, work, fingerprint } = view.change;
-  const { parked, started, finished } = historyOf(events, id);
+  const { parked, taken, finished } = historyOf(events, id);
   const row = (state, next, detail) => ({ id, title: ticket?.title ?? "unreadable ticket", state, next, detail });
   if (parked) return row("parked", "rex", parked.why);
-  if (work.length === 0) return row("to build", "builder", progress(started, ticket?.minutes ?? view.config.limits.minutes));
-  if (view.code.length) return row("failing checks", "builder", view.code[0].message);
+  const elapsed = progress(taken?.at, view.config.lookInAfterMinutes);
+  const withProgress = (reason) => taken ? `${reason} — ${elapsed}` : reason;
+  if (work.length === 0) return row("to build", "builder", elapsed);
+  if (view.code.length) return row("failing checks", "builder", withProgress(view.code[0].message));
   const codes = view.missing.map((item) => item.code);
-  if (codes.includes("bounced")) return row("sent back", "builder", view.missing[codes.indexOf("bounced")].message);
+  if (codes.includes("bounced")) {
+    const reason = view.missing[codes.indexOf("bounced")].message;
+    return row("sent back", "builder", withProgress(reason));
+  }
   if (codes.includes("evidence") || codes.includes("broken-proof")) return row("needs proof", "verifier", view.missing[0].message);
   if (codes.includes("forged-proof")) return row("bad proof", "rex", view.missing[codes.indexOf("forged-proof")].message);
   if (codes.includes("second-agent")) return row("needs proof", "verifier", view.missing[codes.indexOf("second-agent")].message);
@@ -131,7 +139,6 @@ export function brief({ cwd, args: [id], flags }) {
     `Goal: ${ticket.outcome}`,
     `First read AGENTS.md, then .agents/skills/${SKILLS[role]}/SKILL.md, and follow it exactly.`,
     `Start with: node factory/cli.mjs take ${id} --as ${role}${flags.replace ? " --replace" : ""}`,
-    `Time budget: ${ticket.minutes ?? view.config.limits.minutes} minutes.`,
     ...back.map((message) => `It came back once already. ${message}`),
     "Never merge, never push to main, and never ask Rex anything. If you are blocked, park the ticket and say why.",
   ].join("\n");

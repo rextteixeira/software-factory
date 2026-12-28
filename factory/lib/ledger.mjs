@@ -42,7 +42,6 @@ export function historyOf(events, id) {
     taken,
     bounces: count("bounce"),
     parked: current.findLast((event) => event.type === "park") ?? null,
-    started: current.find((event) => event.type === "take" && event.role === "builder")?.at ?? null,
     finished: current.findLast((event) => event.type === "finish") ?? null,
   };
 }
