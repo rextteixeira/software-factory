@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "d55268a4c9",
+  "fingerprint": "24cf87654e7a60a0",
+  "at": "2026-12-28T12:40:30.750Z",
+  "covers": [
+    1
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import assert from \"node:assert/strict\"; import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const box = makeSandbox(); try { assert.ok(box.newTicket({ minutes: 9000 }).ok); for (const r of [\"builder\", \"verifier\", \"reviewer\"]) { const b = JSON.parse(box.run(process.execPath, [\"factory/cli.mjs\", \"brief\", \"T-001\", \"--as\", r]).output); assert.ok(!/time|budget|minute/i.test(b.task), r + \": \" + b.task); console.log(b.task); } } finally { box.close(); }'",
+  "expect": [
+    "You are the builder for T-001: Greet people politely.",
+    "You are the verifier for T-001: Greet people politely.",
+    "You are the reviewer for T-001: Greet people politely."
+  ],
+  "exit": 0,
+  "seconds": 1.7,
+  "output": "You are the builder for T-001: Greet people politely.\nGoal: The greeting ends with an exclamation mark for everyone.\nFirst read AGENTS.md, then .agents/skills/factory-build/SKILL.md, and follow it exactly.\nStart with: node factory/cli.mjs take T-001 --as builder\nNever merge, never push to main, and never ask Rex anything. If you are blocked, park the ticket and say why.\nYou are the verifier for T-001: Greet people politely.\nGoal: The greeting ends with an exclamation mark for everyone.\nFirst read AGENTS.md, then .agents/skills/factory-prove/SKILL.md, and follow it exactly.\nStart with: node factory/cli.mjs take T-001 --as verifier\nNever merge, never push to main, and never ask Rex anything. If you are blocked, park the ticket and say why.\nYou are the reviewer for T-001: Greet people politely.\nGoal: The greeting ends with an exclamation mark for everyone.\nFirst read AGENTS.md, then .agents/skills/factory-review/SKILL.md, and follow it exactly.\nStart with: node factory/cli.mjs take T-001 --as reviewer\nNever merge, never push to main, and never ask Rex anything. If you are blocked, park the ticket and say why.\n"
+}
