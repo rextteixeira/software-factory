@@ -1,0 +1,18 @@
+{
+  "by": "antigravity",
+  "session": "fdc5165d7e",
+  "fingerprint": "87eca5a062f5fe21",
+  "at": "2026-12-28T22:52:29.011Z",
+  "covers": [
+    8
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { makeSandbox, TICKET, WORK } from \\\"./test/helpers/sandbox.mjs\\\"; const box = makeSandbox(); try { const louder = \\\"test/louder.test.mjs\\\"; const work2 = { \\\"src/greet.mjs\\\": WORK[\\\"src/greet.mjs\\\"].replace(\\\"!\\\", \\\"!!\\\"), [louder]: WORK[\\\"test/polite.test.mjs\\\"].replace(\\\"/!$/\\\", \\\"/!!$/\\\"), \\\"docs/features/louder.md\\\": \\\"# Louder\\n\\nIt prints Hello Ada!!\\n\\\" }; const mergeToMain = (id) => { const l = box.worktree(\\\"l\\\", \\\"origin/main\\\"); box.run(\\\"git\\\", [\\\"-c\\\", \\\"core.hooksPath=/dev/null\\\", \\\"merge\\\", \\\"-q\\\", \\\"--squash\\\", \\\"origin/factory/\\\" + id], { cwd: l }); box.run(\\\"git\\\", [\\\"-c\\\", \\\"core.hooksPath=/dev/null\\\", \\\"commit\\\", \\\"-qm\\\", id], { cwd: l }); box.run(\\\"git\\\", [\\\"-c\\\", \\\"core.hooksPath=/dev/null\\\", \\\"push\\\", \\\"-q\\\", \\\"origin\\\", \\\"HEAD:main\\\"], { cwd: l }); }; box.newTicket(); box.build(\\\"T-001\\\"); box.prove(\\\"T-001\\\"); box.review(\\\"T-001\\\"); box.newTicket({ title: \\\"Greet louder\\\", touch: TICKET.touch + \\\", \\\" + louder, verify: \\\"node --test \\\" + louder }); box.build(\\\"T-002\\\", work2); box.prove(\\\"T-002\\\"); box.review(\\\"T-002\\\"); mergeToMain(\\\"T-001\\\"); console.log(\\\"AFTER_ONE:\\\" + box.factory(\\\"claude\\\", \\\"lead\\\")([\\\"night\\\"]).output.trim()); const { folder } = box.take(\\\"T-002\\\", \\\"builder\\\", \\\"codex\\\"); box.as(\\\"codex\\\", \\\"builder\\\")(\\\"git\\\", [\\\"merge\\\", \\\"--no-edit\\\", \\\"origin/main\\\"], { cwd: folder, mayFail: true }); box.write(folder, work2); box.as(\\\"codex\\\", \\\"builder\\\")(\\\"git\\\", [\\\"add\\\", \\\"-A\\\"], { cwd: folder }); box.as(\\\"codex\\\", \\\"builder\\\")(\\\"git\\\", [\\\"commit\\\", \\\"--no-edit\\\"], { cwd: folder }); box.factory(\\\"codex\\\", \\\"builder\\\")([\\\"submit\\\", \\\"T-002\\\"], { cwd: folder }); box.prove(\\\"T-002\\\"); box.review(\\\"T-002\\\"); mergeToMain(\\\"T-002\\\"); console.log(\\\"AFTER_TWO:\\\" + box.factory(\\\"claude\\\", \\\"lead\\\")([\\\"night\\\"]).output.trim()); } finally { box.close(); }\"",
+  "expect": [
+    "Only 1 of 2",
+    "Ready. Start it with"
+  ],
+  "exit": 0,
+  "seconds": 17.1,
+  "output": "AFTER_ONE:Night shift is locked:\n  x Only 1 of 2 supervised tickets have been proven and merged. Run the rest while you watch.\nAFTER_TWO:Ready. Start it with: node factory/cli.mjs night --start\n"
+}
