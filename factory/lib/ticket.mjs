@@ -52,27 +52,103 @@ function runsTests(command, config) {
 
 export const TEMPLATE = "tickets/TEMPLATE.md";
 
+const RESERVED = "{tickets,proof}/**";
+
 export function factoryOnly(path) {
-  return path !== TEMPLATE && (path.startsWith("tickets/") || path.startsWith("proof/"));
+  return path !== TEMPLATE && matchesAny(path, [RESERVED]);
 }
 
 export function protectedFile(path, config) {
   return path === TEMPLATE || matchesAny(path, config.protected);
 }
 
-function protectedEntry(entry, config) {
-  if (!/[*?{]/.test(entry)) return protectedFile(entry, config);
-  return config.protected?.some((pattern) =>
-    pattern === entry || (pattern.endsWith("/**") && entry.startsWith(pattern.slice(0, -2))),
-  );
+function globStates(glob, end) {
+  const states = [];
+  const next = () => {
+    const state = { skip: [], edges: [] };
+    states.push(state);
+    return state;
+  };
+  let current = next();
+  const groups = [];
+  for (const token of glob.match(/\*\*\/?|./gs) ?? []) {
+    const after = next();
+    if (token === "{") {
+      groups.push({ start: current, end: next() });
+      current.skip.push(after);
+    } else if (token === "," && groups.length) {
+      current.skip.push(groups.at(-1).end);
+      groups.at(-1).start.skip.push(after);
+    } else if (token === "}" && groups.length) {
+      const group = groups.pop();
+      current.skip.push(group.end);
+      group.end.skip.push(after);
+    } else if (token === "**/") {
+      const folders = next();
+      current.skip.push(after, folders);
+      folders.edges.push(["**", folders], ["/", after]);
+    } else if (token === "*" || token === "**") {
+      current.skip.push(after);
+      current.edges.push([token, current]);
+    } else current.edges.push([token, after]);
+    current = after;
+  }
+  current.end = end;
+  return states;
+}
+
+function closure(starts) {
+  const reachable = new Set(starts);
+  for (const state of reachable) for (const target of state.skip) reachable.add(target);
+  return [...reachable].sort((a, b) => a.id - b.id);
+}
+
+function restriction(entry, ticket, config) {
+  if (!/[*?{]/.test(entry)) {
+    if (factoryOnly(entry)) return "reserved";
+    return !ticket.gates && protectedFile(entry, config) ? "protected" : null;
+  }
+  const patterns = [globStates(entry, "entry"), globStates(RESERVED, "reserved")];
+  if (!ticket.gates) for (const glob of config.protected ?? []) patterns.push(globStates(glob, "protected"));
+  patterns.flat().forEach((state, id) => { state.id = id; });
+  const entryStates = new Set(patterns[0]);
+  const pending = [{ states: closure(patterns.map(([start]) => start)), atStart: true }];
+  const seen = new Set();
+  let reason = null;
+  while (pending.length) {
+    const { states, atStart } = pending.pop();
+    const key = atStart + states.map((state) => state.id).join();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const ends = states.map((state) => state.end);
+    if (!atStart && ends.includes("entry")) {
+      if (ends.includes("reserved")) reason ??= "reserved";
+      else if (ends.includes("protected")) reason = "protected";
+      else return null;
+    }
+    const edges = states.flatMap((state) => state.edges);
+    const alphabet = new Set(["/", null, ...edges.map(([token]) => token)]);
+    for (const char of alphabet) {
+      if (atStart && char === "/") continue;
+      const targets = [];
+      for (const [token, target] of edges) {
+        if (token === char || token === "**" || (char !== "/" && (token === "*" || token === "?"))) targets.push(target);
+      }
+      if (targets.some((target) => entryStates.has(target))) {
+        pending.push({ states: closure(targets), atStart: char === "/" });
+      }
+    }
+  }
+  return reason;
 }
 
 export function ticketProblems(ticket, config) {
   const problems = existingTicketProblems(ticket, config);
   for (const entry of ticket?.touch ?? []) {
-    if (factoryOnly(entry)) {
+    const reason = restriction(entry, ticket, config);
+    if (reason === "reserved") {
       problems.push(`touch: ${entry} is reserved. Only the factory writes to these folders.`);
-    } else if (!ticket.gates && protectedEntry(entry, config)) {
+    } else if (reason === "protected") {
       problems.push(`touch: ${entry} needs gates: yes.`);
     }
   }

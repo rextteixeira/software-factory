@@ -38,3 +38,17 @@ test("new uses the project's protected list and always protects the template", (
   for (const entry of ["private/**", "private/key.txt", "docs/a.md", "tickets/TEMPLATE.md"]) reject(entry, /gates: yes/);
   accepted(box.newTicket({ touch: "factory/**, docs/*.md" }));
 });
+
+test("every alternative in a brace list must be forbidden to refuse the entry", () => {
+  reject("{tickets,proof}/**", /only the factory writes/i, "yes");
+  for (const entry of ["{AGENTS,CLAUDE}.md", "{factory,.github}/**", "{factory/cli.mjs,AGENTS.md}", "{proof,factory}/**"]) {
+    reject(entry, /gates: yes/);
+  }
+  accepted(box.newTicket({ touch: "{proof,src}/**, {AGENTS,README}.md" }));
+});
+
+test("protected globs cover narrower wildcards at any depth", () => {
+  box.seedProject({ "factory.config.json": JSON.stringify({ protected: ["db/**/*.sql", "infra/*"] }) });
+  for (const entry of ["db/migrations/*.sql", "db/?.sql", "infra/*.tf"]) reject(entry, /gates: yes/);
+  accepted(box.newTicket({ touch: "db/**/*, infra/**/*.tf, db/*.{sql,txt}" }));
+});
