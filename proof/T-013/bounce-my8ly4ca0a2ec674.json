@@ -1,0 +1,8 @@
+{
+  "by": "codex",
+  "session": "64df816047",
+  "fingerprint": "0f1fc667a709adcb",
+  "at": "2026-12-29T11:13:22.796Z",
+  "class": "stale-main",
+  "why": "refresh relies on remote.origin.fetch. When that excludes main, a behind ticket gets both tags and a squash request against stale main. Even after the stub lands it the CLI says it was not merged. Fetch main explicitly before checking and again after requesting the merge. Shown by: In test/merge.test.mjs project(t), prove, review and finish T-001. Run box.run(\"git\",[\"config\",\"remote.origin.fetch\",\"+refs/heads/factory/*:refs/remotes/origin/factory/*\"]). Advance remote main with the existing commit-tree and update-ref fixture. With default github.land run lead(\"merge\",id). asked() contains 7 -R owner/app --squash --match-head-commit and onGitHub(\"tag\") lists both restore points instead of a behind-main refusal."
+}
