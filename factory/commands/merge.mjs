@@ -1,20 +1,18 @@
-import { rmSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { readdirSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
 import { git, Stop } from "../lib/shell.mjs";
 import { whoAmI } from "../lib/agent.mjs";
-import { readLedger, record, stateFolder } from "../lib/ledger.mjs";
+import { readLedger, record } from "../lib/ledger.mjs";
 import { mainRef, mergedIds, openTicket, refresh, refuseIfStopped } from "../lib/context.mjs";
 import { gh, repoSlug } from "../lib/github.mjs";
 import { describe } from "./lead.mjs";
 
 function requireRulesFromMain(cwd) {
-  const index = join(stateFolder(cwd), `index-${process.pid}`);
-  git(["-c", "core.sparseCheckout=false", "read-tree", mainRef(cwd)], { cwd, index });
-  git(["-c", "core.sparseCheckout=false", "--work-tree", resolve(fileURLToPath(import.meta.url), "../../.."), "add", "-A", ":/factory"], { cwd, index });
-  const changed = git(["diff", "--cached", "--name-only", mainRef(cwd), "--", "factory"], { cwd, index });
-  rmSync(index, { force: true });
-  if (changed) throw new Stop(`Nothing was merged. This folder's copy of the factory differs from main:\n${changed}\nUpdate the main folder with git pull --ff-only, remove edits and extra files there, then run merge in that folder.`);
+  const root = resolve(process.argv[1], "../..");
+  const here = readdirSync(join(root, "factory"), { recursive: true, withFileTypes: true }).filter((entry) => !entry.isDirectory()).map((entry) => `${entry.isFile() ? git(["hash-object", "--no-filters", join(entry.parentPath, entry.name)], { cwd }) : "link"} ${relative(root, join(entry.parentPath, entry.name))}`);
+  const onMain = git(["ls-tree", "-r", "-z", "--full-tree", "--format=%(objectname) %(path)", mainRef(cwd), "factory/"], { cwd }).split("\0").filter(Boolean);
+  const changed = [...new Set(here).symmetricDifference(new Set(onMain))].map((file) => file.slice(file.indexOf(" ") + 1));
+  if (changed.length) throw new Stop(`Nothing was merged. This folder's copy of the factory differs from main:\n${[...new Set(changed)].sort().join("\n")}\nUpdate the main folder with git pull --ff-only, remove edits and extra files there, then run merge in that folder.`);
 }
 
 function errorFrom(action) {

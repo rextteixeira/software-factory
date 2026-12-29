@@ -80,12 +80,13 @@ test("nothing is merged or saved unless the ticket is proven, current and green"
     for (const args of [["merge", id], ["status"]]) untouched(/hides what is on GitHub[\s\S]*(origin|replace)\//, lead(...args));
     rmSync(join(box.main, ".git", ref));
   }
-  box.write(box.main, { "factory/rules.json": "{}\n", ".git/info/sparse-checkout": "/*\n!/factory/rules.json\n" });
-  untouched(/factory\/rules\.json[\s\S]*git pull --ff-only/);
   const nested = join(box.main, ".claude/worktrees/agent");
   box.run("git", ["worktree", "add", "-q", "--detach", nested, "origin/main"]);
+  box.run("/bin/bash", ["-c", `rm -r factory/commands && ln -s ${nested}/factory/commands factory/commands`]);
+  box.write(box.main, { "factory/rules.json": "{}\n", ".git/info/sparse-checkout": "/*\n!/factory/rules.json\n", "factory/local.mjs": "export const local = true;\n", ".git/info/exclude": "factory/local.mjs\n" });
+  untouched(/factory\/commands\n[\s\S]*factory\/local\.mjs\nfactory\/rules\.json\n[\s\S]*git pull --ff-only/);
   untouched(/differs from main/, lead.from(nested)("merge", id));
-  box.run("git", ["checkout", "factory/rules.json"]);
+  box.run("/bin/bash", ["-c", "rm factory/commands factory/local.mjs && git checkout -q factory"]);
   const main = onGitHub("rev-parse", "main");
   onGitHub("update-ref", "refs/heads/main", onGitHub("commit-tree", "main^{tree}", "-p", "main", "-m", "newer"));
   untouched(/behind main/);
