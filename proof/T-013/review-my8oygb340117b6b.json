@@ -1,0 +1,12 @@
+{
+  "by": "codex",
+  "session": "ee0ea58db8",
+  "fingerprint": "4e9332f20bbd39fb",
+  "at": "2026-12-29T12:37:37.158Z",
+  "summary": "Checked the proof and finish gates, GitHub Actions results, pinned squash request, restore tag verification, fetched main and ledger, command guard, hooks and night queue. All 25 tests across merge, github-green, units and update-branch passed with local fixtures.",
+  "tried": [
+    "Pre-created only the matching main restore tag in a sandbox. The command reused it, saved the branch tag, and refused to report a merge when the stand-in returned success without changing main.",
+    "Disconnected the sandbox remote after the request. The command failed with result unknown and printed both restore points.",
+    "Ran the sandbox tests with a changed restore tag, stale proof, a skipped check and concurrent changes to main. The first three prevented merge requests and the concurrent change produced a warning and exit 1."
+  ]
+}
