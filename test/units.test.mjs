@@ -105,10 +105,21 @@ test("the guard blocks merging and hiding, and nothing ordinary", () => {
     "gh repo edit --visibility private", "git commit --no-verify -m x", "git commit -nm x", "git commit -anm x", "git push origin main",
     "git push origin HEAD:main", "git push origin HEAD:refs/heads/main", "git push --force origin factory/T-001", "git push -f",
     "git config core.hooksPath /dev/null", "git -c core.hooksPath=/dev/null commit -m x", "git -C app push origin main",
+    "gh api -X POST repos/a/b/merges -f base=main -f head=x", "gh api \\\n  -X PUT \"repos/a/b/pulls/4/merge\"", "for n in 4 5; do gh pr merge $n; done",
+    ...["mergePullRequest", "enablePullRequestAutoMerge", "mergeBranch", "updateRef", "deleteRef", "createCommitOnBranch", "updateRepository"].map((name) => `gh api graphql -f query='\nmutation {\n  ${name}(input: {}) { id } }'`),
+    ...["--force", "--force-with-lease", "--force-with-lease=x:abc", "--delete", "--mirror", "-uf"].map((flag) => `git push ${flag} origin factory/T-001`),
+    "git push origin +factory/T-001", "git push origin '+HEAD:refs/heads/factory/T-001'", "git push origin x --delete", "git push origin abc:refs/tags/restore/T-001/main-abc", "git push origin restore/T-001/main-abc",
+    "gh api -X DELETE repos/a/b/git/refs/tags/restore/T-001/main-abc", "gh api --method PATCH /repos/a/b/git/refs/heads/x -f sha=abc -F force=true", "gh api repos/$R/git/refs/heads/x -f sha=abc", "gh api repos/a/b/branches/x/rename -f new_name=y",
+    "gh api -X PUT repos/a/b/contents/a.md -f message='a; b' -f content=x", "gh api -XDELETE repos/a/b", "gh api -X PATCH repos/{owner}/{repo} -f visibility=private", "gh api -X PUT repos/a/b/actions/workflows/1/disable", "gh repo delete a/b --yes", "gh repo rename x", "gh workflow disable checks", "gh pr close 4 --delete-branch", "gh release delete v1 --cleanup-tag",
+    `bash -lc "gh pr merge 4"`, "zsh -lc 'git push --force origin x'", "bash -lc gh pr merge 4", "if gh pr merge 4; then date; fi", "! gh pr merge 4", "{ gh pr merge 4; }", "timeout 60 gh pr merge 4", "env -u GH_TOKEN gh pr merge 4", "~/.local/bin/gh pr merge 4", "GH_TOKEN=$(gh auth token) gh pr merge 4",
+    "git branch -r | xargs -n1 git push origin --delete", "git -C \"/tmp/My App\" push --force origin x", "git --git-dir /x/.git push --force origin x", "gh api repos/a/b/pulls/$(gh pr view --json number -q .number)/merge -X PUT",
   ];
   const allowed = [
     "gh pr view 4", "gh pr -R a/b view 4", "gh pr list --search merge", "gh pr create --title 'merge names'", "gh pr list", "git commit -m 'main menu'", "git commit -am 'no change'", "git commit -m 'add -n flag'", 'git commit -m "mention --no-verify"', "git push origin HEAD:refs/heads/factory/T-001",
     "git push origin maintenance", "git log main", "git fetch origin main", "echo 'gh pr merge is not allowed'", "gh api repos/a/b/pulls/4",
+    "node factory/cli.mjs merge T-001", "gh api repos/a/b", "gh api repos/a/b/git/refs/heads/main", "gh api repos/a/b/contents/docs/merge.md", "gh api -X GET repos/a/b/branches -f per_page=5", "gh api repos/a/b/actions/workflows", "gh api repos/a/b/tags",
+    "gh api graphql -f query='query { repository(owner: \"a\", name: \"b\") { ref(qualifiedName: \"main\") { id } deleteBranchOnMerge } }'", "gh api repos/a/b/issues/4/comments -f body='restore/ and git/refs'", "gh api repos/$R/issues/4/comments -f body=hi", "git push -u origin factory/T-002", "git push --dry-run origin x", "git push origin fix/restore/x", "git push origin fix/main-menu", "git commit -m 'Say so, then gh pr merge is refused'",
+    "gh api \"repos/$(gh repo view --json nameWithOwner -q .nameWithOwner)/issues/4/comments\" -f body=x", "gh api repos/a/b/contents/docs/merges.md", "gh api -X POST repos/a/b/actions/workflows/x.yml/dispatches -f ref=x",
   ];
   for (const command of blocked) assert.ok(verdict(command), `should block: ${command}`);
   for (const command of allowed) assert.equal(verdict(command), null, `should allow: ${command}`);
@@ -117,6 +128,7 @@ test("the guard blocks merging and hiding, and nothing ordinary", () => {
 test("the guard answers each agent in its own format", () => {
   const claude = answer({ tool_name: "Bash", tool_input: { command: "gh pr merge 1" } }, "claude");
   assert.equal(claude.hookSpecificOutput.permissionDecision, "deny");
+  assert.match(claude.hookSpecificOutput.permissionDecisionReason, /node factory\/cli\.mjs merge <id>/);
   assert.equal(answer({ tool_input: { command: "ls" } }, "codex"), null);
   assert.equal(answer({ toolCall: { args: { CommandLine: "gh pr merge 1" } } }, "antigravity").decision, "deny");
   assert.equal(answer({ toolCall: { args: { CommandLine: "ls" } } }, "antigravity").decision, "allow");

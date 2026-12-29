@@ -2,6 +2,7 @@
 import { parseArgs } from "node:util";
 import { git, Stop } from "./lib/shell.mjs";
 import * as lead from "./commands/lead.mjs";
+import { merge } from "./commands/merge.mjs";
 import * as worker from "./commands/worker.mjs";
 import * as shift from "./commands/night.mjs";
 import * as ci from "./commands/ci.mjs";
@@ -18,6 +19,7 @@ const COMMANDS = {
   brief: [lead.brief, "brief <id> [--as role] [--agent name] [--replace]", "Lead: print the exact handoff for the next step"],
   update: [lead.update, "update <id>", "Lead: bring main into the next finished pull request"],
   finish: [lead.finish, "finish <id>", "Lead: check the proof and mark the pull request ready"],
+  merge: [merge, "merge <id>", "Lead: save restore points on GitHub, then merge a proven ticket"],
   take: [worker.take, "take <id> --as builder|verifier|reviewer [--replace]", "Worker: load the ticket in this worktree"],
   check: [worker.check, "check <id>", "Builder: run every check without submitting"],
   submit: [worker.submit, "submit <id>", "Builder: run every check, push, open the draft pull request"],

@@ -50,15 +50,15 @@ If a plan limit stops an agent, run `brief <id> --agent <name>` to use another o
 2. Open the evidence yourself. Look at each picture. If it doesn't show the result it claims, say so.
 3. After `finish`, run `node factory/cli.mjs status`. At `next: github`, watch the pull request with T3 Code's `watch_pull_request` and end the turn. Don't poll. When T3 Code wakes you, run `status` again.
 4. If a check fails, read its log with `ci_logs`. Only for a GitHub or network failure, rerun it once with `ci_rerun` and watch again. For any other cause or a second failure, run `node factory/cli.mjs park <id> --why "..."` with the check name and what failed.
-5. Only when `status` shows a proven ticket with `next: rex`, tell Rex what changed, the proof, anything odd, and the link to merge.
+5. When `status` shows `node factory/cli.mjs merge <id>`, run it in the main folder. It saves restore points on GitHub, then merges. Merge one ticket, run `git pull --ff-only` there, then tell Rex what changed, the proof, anything odd, and that Rex can always go back.
 
 When status asks for `node factory/cli.mjs update <id>`, run it, then check `status` and watch the pull request again at `next: github`. Hand conflicts to the builder and expired proof to the verifier with `brief`. At `next: waiting`, leave that branch alone. Never ask Rex to press Update branch.
 
 If `status` can't reach GitHub, run `status` once more. If it still can't, leave the ticket as it is and mention it in the report. Don't park it.
 
-Never merge, even if Rex says "merge it".
+Never merge any other way, even if Rex says "merge it": not with `gh`, not with T3 Code's own merge tool. If `merge` refuses, fix the reason. If it says something else landed at the same moment, stop merging and tell Rex. A pull request without a ticket is Rex's to merge.
 
-## 5. After Rex merges
+## 5. After the merge
 
 Run `node factory/cli.mjs status` and update the next branch it names. Follow the finish steps again.
 

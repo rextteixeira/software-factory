@@ -14,15 +14,15 @@ Run `node factory/cli.mjs doctor` in the project folder. On the Codex command gu
 
 Trust the folder in Codex first. Open Terminal in the project folder, run `codex`, type `/hooks`, and trust the hook that runs `factory/hooks/guard.mjs`. Enable it if disabled. Run `doctor` again and look for `Codex trusts the command guard`.
 
-After Rex merges, run `git pull --ff-only` in the main folder, then `node factory/cli.mjs worktrees`. It removes nothing. Show Rex the list and wait for approval for each path before using its printed command.
+After a merge, run `git pull --ff-only` in the main folder, then `node factory/cli.mjs worktrees`. It removes nothing. Show Rex the list and wait for approval for each path before using its printed command.
 
 **What proves it works.**
 
 - `node --test test/codex-hooks.test.mjs` checks all three guard results, including managed guards and projects with other hook types. It verifies that a stalled Codex process stops after ten seconds and that its children stop even if Codex exits first.
 - `worktrees` prints a removal command only for clean merged or closed agent worktrees that are still at the ticket commit or whose code matches a submission. It compares code from the merge base with the default branch, just as `submit` does. It lists unsaved file counts and unsubmitted commits separately. Open and parked tickets stay off the list. Run `node --test test/worktrees.test.mjs` to check that the worktrees, branches and files stay unchanged.
-- After `stop`, `status` starts with `STOPPED` and `new`, `brief`, `take` and `submit` refuse.
+- After `stop`, `status` starts with `STOPPED` and `new`, `brief`, `take`, `submit`, `update` and `merge` refuse.
 - `resume` without `--rex-said` is refused with `Only Rex can decide this`.
-- `night` says `locked` until two proven tickets are merged.
+- `night` says `locked` until two proven tickets are merged. After that it merges proven tickets one at a time, including those that were waiting for another.
 - `report` lists decisions first, then what is ready to merge.
 - `install <folder>` leaves the target project on a new branch with nothing committed.
 - Installing again updates the factory and keeps rules, exceptions, skills and settings the project changed. If the project changed the factory's own code, it refuses and names the files.

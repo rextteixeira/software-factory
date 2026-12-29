@@ -23,7 +23,7 @@ Models and effort levels are in `factory.config.json`.
 - **GitHub repeats the work.** It runs the checks, the new test against the old code, and every recorded command. It uses the gate from main, so a pull request can't loosen its own gate.
 - **The ticket is the first commit and never changes.** Otherwise a builder could move the finish line.
 - **Tests must fail first.** For features and fixes, the new test runs against the old code and has to fail there.
-- **Nothing merges at night.** Verified work waits for Rex.
+- **The factory merges proven work, day and night.** `merge` checks everything itself, then saves two tags on GitHub: main just before the merge, and the ticket branch. The tags are never moved or deleted, so Rex can always go back.
 
 ## Changing the GitHub checks
 
@@ -33,7 +33,7 @@ To change it later, update the file in `factory/templates/workflows/` in a norma
 
 ## What this can't do
 
-- **It can't tell Rex from their agents on GitHub.** They share one login. GitHub blocks unproven merges for everyone, but a proven pull request could be merged by an agent that ignores its instructions and the command guard.
+- **It can't tell Rex from their agents on GitHub.** They share one login. The command guard only reads commands, so an agent can avoid it on purpose, for example by keeping a GitHub query in a file. Then the pre-push hook still protects main, ticket branches and restore tags from a normal `git push`, but not from other tools or from `git push --mirror`, which doesn't tell the hook what it deletes. GitHub's own rules block unproven merges on public repos and with GitHub Pro. On a private repo without it, nothing on GitHub itself stops a raw merge.
 - **Reviews and pictures rest on honesty.** GitHub repeats commands, not opinions. An agent set on forging a review could do it. The design stops shortcuts and mistakes, not a determined attacker.
 - **A stranger can edit the checks in their own copy.** The repo is public, so anyone can open a pull request, and one that changes `.github` could fake a green result. It still can't merge itself. Never merge a pull request that touches `.github` unless you asked for it.
 - **The guard needs trust.** In Antigravity, trusting the folder is enough. In Codex, trust the folder first, then approve the hook separately. Open Terminal in the project folder, run `codex`, type `/hooks`, and trust the hook that runs `factory/hooks/guard.mjs`. One approval covers the project's worktrees. Codex asks again if the hook's entry in `.codex/hooks.json` changes. Without approval, the guard stays off and the remaining protections are this repo's instructions, the git hooks and GitHub.

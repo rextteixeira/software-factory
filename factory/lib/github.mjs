@@ -6,6 +6,8 @@ export function repoSlug(cwd = process.cwd()) {
   return /github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?$/.exec(url)?.[1] ?? null;
 }
 
+const ACTIONS_APP = 15368;
+
 export const WORKFLOWS = ["factory-checks.yml", "factory-proof.yml"];
 
 export function workflowLink(slug, name, content) {
@@ -23,7 +25,7 @@ export function gh(args, { input, allowFail = false } = {}) {
 }
 
 export function findPull(slug, branch) {
-  const found = JSON.parse(gh(["pr", "list", "-R", slug, "--head", branch, "--state", "open", "--json", "number,url,isDraft,headRefOid"]));
+  const found = JSON.parse(gh(["pr", "list", "-R", slug, "--head", branch, "--base", "main", "--state", "open", "--json", "number,url,isDraft,headRefOid"]));
   return found[0] ?? null;
 }
 
@@ -33,6 +35,7 @@ export function pullChecks(slug, pull, branch) {
   const latest = new Map();
   for (const page of pages) {
     for (const run of page.check_runs) {
+      if (run.app?.id !== ACTIONS_APP) continue;
       if (run.head_sha && run.head_sha !== pull.headRefOid) continue;
       if (!latest.has(run.name) || run.id > latest.get(run.name).id) latest.set(run.name, run);
     }
@@ -50,7 +53,7 @@ export function pullChecks(slug, pull, branch) {
   if (!current || current.number !== pull.number || current.headRefOid !== pull.headRefOid || current.isDraft) {
     throw new Stop(`The pull request changed while reading GitHub checks. Run status again. ${pull.url}`);
   }
-  return { next: "rex", detail: `Rex can merge ${pull.url}` };
+  return { next: "lead", mergePull: pull.number, detail: `Run: node factory/cli.mjs merge ${branch.replace("factory/", "")}. ${pull.url}` };
 }
 
 function evidenceRow(entry, slug, sha, id) {
@@ -74,7 +77,7 @@ export function pullBody({ change, proof, problems, slug, builders }) {
   const reviews = proof.reviews.filter(current);
   const overrules = proof.overrules.filter(current);
   const flags = [
-    ticket.gates && "**This changes the factory's own rules. Read the diff yourself before merging.**",
+    ticket.gates && "**This changes the factory's own rules. The lead reads the whole diff before merging.**",
     ticket.changesTests && "**This changes existing tests. Check that they still test the right thing.**",
     ticket.risk === "high" && "**High risk ticket.**",
     ...overrules.map((entry) => `**Rex overruled a reviewer:** ${entry.why}`),
@@ -87,6 +90,7 @@ export function pullBody({ change, proof, problems, slug, builders }) {
     evidence.length && `## Evidence\n\n${evidence.map((entry) => evidenceRow(entry, slug, headSha, id)).join("\n\n")}`,
     reviews.length && `## Review\n\n${reviews.map(reviewRow).join("\n\n")}`,
     `Built by ${builders.join(", ") || "nobody yet"}. Full ticket: \`tickets/${id}.md\`. Proof is for code \`${fingerprint}\`.`,
+    `The factory merges this pull request with \`node factory/cli.mjs merge ${id}\` once it is proven and GitHub is green. It saves restore points first, so Rex can always go back.`,
     "🤖 Generated with [Claude Code](https://claude.com/claude-code)",
   ].filter(Boolean).join("\n\n");
 }

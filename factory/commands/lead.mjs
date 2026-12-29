@@ -69,7 +69,7 @@ function finishedStep(slug, pull, change) {
   return { next: "lead", updatePull: pull.number, detail: `Branch is behind main. Run: node factory/cli.mjs update ${id}` };
 }
 
-function describe(cwd, id, view, events, fetchError) {
+export function describe(cwd, id, view, events, fetchError) {
   const { ticket, work, fingerprint } = view.change;
   const { parked, taken, finished } = historyOf(events, id);
   const info = { id, title: ticket?.title ?? "unreadable ticket" };
@@ -95,7 +95,8 @@ function describe(cwd, id, view, events, fetchError) {
     try {
       const pull = currentPull(slug, id, view.change.headSha);
       if (!pull) return row("proven", "lead", "No open pull request on GitHub.");
-      if (!pull.isDraft && pull.url === finished.url) {
+      if (pull.isDraft) return row("proven", "lead", `The pull request is still a draft. Run: node factory/cli.mjs finish ${id}`);
+      if (pull.url === finished.url) {
         const step = finishedStep(slug, pull, view.change);
         if (step.next === "builder") return row("proven", step.next, withProgress(step.detail));
         return { ...info, state: "proven", ...step };
@@ -104,7 +105,7 @@ function describe(cwd, id, view, events, fetchError) {
       return row("proven", "lead", `Cannot verify GitHub checks: ${error.message}`);
     }
   }
-  return row("proven", "lead", `run: node factory/cli.mjs finish ${id}`);
+  return row("proven", "lead", `Not finished. Run: node factory/cli.mjs finish ${id}`);
 }
 
 export function allTickets(cwd, fetchError, known) {
@@ -117,7 +118,7 @@ export function allTickets(cwd, fetchError, known) {
       return { id, title: "this ticket can't be read", state: "failing checks", next: "builder", detail: error.message };
     }
   });
-  const active = rows.find((row) => row.state === "proven" && ["github", "rex"].includes(row.next));
+  const active = rows.find((row) => row.mergePull || row.next === "github");
   const behind = rows.filter((row) => row.updatePull).sort((a, b) => Number(a.id.slice(2)) - Number(b.id.slice(2)));
   const first = active ?? behind[0];
   return rows.map((row) => {
@@ -185,6 +186,7 @@ export function brief({ cwd, args: [id], flags }) {
   const role = flags.as ?? row.next;
   if (!SKILLS[role]) {
     const message = `${id} is ${row.state}. Next step: ${row.next}. ${row.detail}`;
+    if (role === row.next && row.mergePull) return `${id} is proven, next: lead. ${row.detail}`;
     if (role === row.next && (row.updatePull || ["rex", "github"].includes(role))) return message;
     throw new Stop(message);
   }
@@ -228,8 +230,8 @@ export function finish({ cwd, args: [id] }) {
   if (!pull) return `${id} is proven and waiting for Rex to merge.`;
   const step = queued(cwd, { id, ...finishedStep(slug, pull, view.change) });
   const { next, detail } = step;
-  if (next === "lead" && !step.updatePull) throw new Stop(`${id}: ${detail}`);
-  return `${id} is proven. ${detail}`;
+  if (next === "lead" && !step.updatePull && !step.mergePull) throw new Stop(`${id}: ${detail}`);
+  return `${id} is proven, next: ${next}. ${detail}`;
 }
 
 export function update({ cwd, args: [id] }) {
@@ -246,7 +248,7 @@ export function update({ cwd, args: [id] }) {
   const row = queued(cwd, describe(cwd, id, view, events));
   if (row.state !== "proven") throw new Stop(`${id} is not finished. ${row.detail}`);
   if (!row.updatePull || row.next !== "lead") {
-    if (["github", "rex"].includes(row.next)) throw new Stop(`${id} is not behind main.`);
+    if (row.mergePull || row.next === "github") throw new Stop(`${id} is not behind main.`);
     throw new Stop(`${id}: ${row.detail}`);
   }
   gh(["pr", "update-branch", String(row.updatePull), "-R", slug]);

@@ -30,9 +30,10 @@ function commitMessage(cwd, file) {
 function prePush(cwd) {
   for (const line of readFileSync(0, "utf8").split("\n").filter(Boolean)) {
     const [, local, target, remote] = line.split(" ");
-    if (target === "refs/heads/main") throw new Stop("Nothing is pushed straight to main. Rex merges pull requests on GitHub.");
+    if (target === "refs/heads/main") throw new Stop("Nothing is pushed straight to main. Proven work gets there with: node factory/cli.mjs merge <id>. Rex can always go back.");
+    if (target.startsWith("refs/tags/restore/") && !/^0+$/.test(remote)) throw new Stop(`${target.slice(10)} is a restore point. It is never moved or deleted, so Rex can always go back.`);
     if (!target.startsWith("refs/heads/factory/")) continue;
-    if (/^0+$/.test(local)) throw new Stop(`${target.slice(11)} is not deleted from here. GitHub removes it after Rex merges.`);
+    if (/^0+$/.test(local)) throw new Stop(`${target.slice(11)} is not deleted from here. GitHub removes it after the merge.`);
     if (/^0+$/.test(remote)) continue;
     if (hookGit(["merge-base", "--is-ancestor", remote, local], { cwd, allowFail: true }) === null) {
       throw new Stop(`This push would erase work on ${target.slice(11)}. Fetch it and build on top.`);

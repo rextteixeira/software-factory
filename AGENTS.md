@@ -9,7 +9,7 @@ This repo is the factory itself: the script, rules and skills that let Claude Co
 <!-- factory:start -->
 ## How work happens here
 
-Rex decides what to build and is the only one who merges. Three agents do the rest, and `node factory/cli.mjs` decides whether work counts. Run it with no arguments to see every command.
+Rex decides what to build. Three agents do the rest, `node factory/cli.mjs` decides whether work counts, and the lead merges proven work with its `merge` command. Run it with no arguments to see every command.
 
 | Your role | Read this first |
 | --- | --- |
@@ -46,7 +46,7 @@ Rex decides what to build and is the only one who merges. Three agents do the re
 | Existing tests keep their checks | `submit`, `proof` |
 | The rules themselves change only in a ticket marked `gates: yes` | `proof` |
 | Runaway work stops | Try, bounce and parallel limits. The lead looks in on slow builders and cancels only a builder that has stopped making progress |
-| Only Rex merges | Command guard and this file. GitHub can't tell Rex and their agents apart |
+| Only the lead merges, with `node factory/cli.mjs merge <id>`. No agent uses T3 Code's own merge tool | `merge` refuses unproven work and saves restore points first, so Rex can always go back. The command guard refuses raw merges. In Codex and Antigravity only this file rules out T3 Code's merge tool |
 
 When Rex corrects you, fix it and run `node factory/cli.mjs mistakes --class short-name --why "what went wrong"`.
 <!-- factory:end -->
