@@ -2,13 +2,14 @@ import { readFileSync } from "node:fs";
 
 const WORDS = String.raw`(?:sudo|env|command|exec|time|timeout|nohup|xargs|then|do|else|if|elif|while|until|!|\{)\s+(?:[-{A-Z\d]\S*\s+)*`;
 const VALUE = String.raw`(?:"[^"]*"|'[^']*'|\$\([^()]*\)|\$(?!\()|[^\s"'$])*`;
-const START = String.raw`(?:^|[;&|\n(]|\s-exec\s|\b(?:ba|z)?sh\s+-\w*c\s+["']?)[^\S\n]*(?:${WORDS}|[A-Za-z_]\w*=${VALUE}\s+)*(?:[^\s"';|&()]*\/)?`;
+const START = String.raw`(?:^|[;&|\n(]|\s-exec\s|\b(?:ba|z)?sh(?:\s+-\S+(?:\s+pipefail)?)*?\s+-\w*c\s+\$?["']?)[^\S\n]*(?:${WORDS}|[A-Za-z_]\w*=${VALUE}\s+)*(?:[^\s"';|&()]*\/)?`;
 const GIT = String.raw`git(?:\s+(?:-[cC]|--git-dir|--work-tree)\s+(?:"[^"]*"|'[^']*'|[^\s"']\S*)|\s+--?[a-z][\w-]*(?:=\S+)?)*\s+`;
 
 const FLAGS = String.raw`(?:\s+--?[\w-]+(?:=\S+|\s+(?!(?:pr|api|repo|merge|review)\b)[^\s-]\S*)?)*\s+`;
 const GH = `gh${FLAGS}`;
-const ARGS = String.raw`((?:"(?:\\.|[^"\\])*"|'[^']*'|\\.|[^;|&\n"'\\])*)`;
+const ARGS = String.raw`((?:\$\([^()]*\)|"(?:\\.|[^"\\])*"|'[^']*'|\\.|[^;|&\n"'\\])*)`;
 const API = new RegExp(`${START}${GH}api\\b${ARGS}`, "g");
+const REPO = /^(?:https?:\/\/[^/]+|\$[^/]*)?\/?(?:repositories\/[^/]+|repos\/\$[^/]*(?=\/?$)|(?:repos\/\$[^/]*|\$[^/]*(?:\/[^/]+\/[^/]+)??)(?=\/(?:actions|branches|check-(?:run|suite)s|comments|commits|compare|contents|deployments|dispatches|git|issues|labels|merges|merge-upstream|milestones|pulls|releases|rulesets|statuses)(?:\/|$))|repos\/[^/]+\/[^/]+)\/?/i;
 const PUSH = new RegExp(`${START}${GIT}push\\b${ARGS}`, "g");
 const GRAPHQL = `^(?=[\\s\\S]*${START}${GH}api\\b[^\\n]*\\bgraphql\\b)[\\s\\S]*\\b`;
 
@@ -28,19 +29,19 @@ const BLOCKED = [
 ];
 
 const ARGUMENTS = [
-  [API, (args) => /\/(pulls\/(\$\([^()]*\)|[^/\s]+)\/merge|merges|merge-upstream)(?![\w./-])/.test(args), MERGE],
-  [API, (args) => /\/(rulesets|protection|statuses|check-runs)/.test(args), SETTINGS],
-  [API, changesRepo, `${SETTINGS} ${KEEP}`],
+  [API, (args) => apiCall(args).some(({ path, writes }) => (writes ? /(^|[^/]\/)(pulls\/[^/]+\/merge|(?<!labels\/)merges|merge-upstream)\/?$|^\/\$[^/]*\/merge$/i : /^(pulls\/[^/]+\/merge|merges|merge-upstream)\/?$/i).test(path)), MERGE],
+  [API, (args) => apiCall(args).some(({ path }) => /^(\/+(orgs|enterprises)\/[^/]+\/rulesets|rulesets|statuses|commits\/.+\/statuses)(\/|$)/i.test(path)), SETTINGS],
+  [API, (args) => apiCall(args).some(({ path, repo, writes }) => repo && writes && !/^(issues|pulls|labels|milestones|releases|comments|commits|deployments|dispatches|check-suites|actions\/(runs|jobs|workflows\/[^/]+\/dispatches))(\/|$)/i.test(path)), `${SETTINGS} ${KEEP}`],
   [PUSH, (args) => /[\s:/"'+]main(?![\w./-])/.test(args), `Nothing is pushed to main. ${MERGE}`],
   [PUSH, (args) => /\s["']?(--(force|del|mir|prune)|-[46nquv]*[fd]|[:+]\S)|([\s:"'+]|tags\/)restore\//.test(args), KEEP],
 ];
 
-function changesRepo(args) {
-  const methods = [...args.matchAll(/\s["']?(?:-i?X|--method)[\s="']*(\w*)/g)].map(([, name]) => name.toUpperCase());
-  const writes = methods.length ? methods.some((name) => !["GET", "HEAD"].includes(name)) : /\s["']?(-i?[fF]|--(raw-)?field|--input)/.test(args);
-  const path = /[\s"'/]repos(?:itories)?\/((?:\$\([^()]*\)|[^\s"'?])*)/i.exec(args)?.[1];
-  const ordinary = /^(\$[^/]+|[^/]+\/[^/]+)\/(issues|pulls|labels|milestones|releases|comments|commits|deployments|dispatches|check-suites|actions\/(runs|jobs|workflows\/[^/]+\/dispatches))\b/;
-  return writes && path !== undefined && !ordinary.test(path);
+function apiCall(args) {
+  const words = [...args.matchAll(/(?:\$\([^()]*\)|\$\{[^}]*\}|`[^`]*`|\\"(?:[^"\\]|\\[^"])*\\"|"(?:\\.|[^"\\])*"|'[^']*'|\\.|[^\s"'`\\()<>])+/g)].map(([word]) => word.replace(/\$\([^()]*\)|\$\{[^}]*\}|`[^`]*`/g, "$").replace(/["'\\]/g, ""));
+  const paths = words.filter((word, at) => !word.startsWith("-") && !/^(-i*[XfFHqtp]|--(method|(raw-)?field|header|input|jq|template|preview|hostname|cache))$/.test(words[at - 1]));
+  const methods = words.flatMap((word, at) => (/^(-i*X|--method)$/.test(word) ? [words[at + 1]] : /^(?:-i*X|--method)=?(.+)/.exec(word)?.slice(1) ?? []));
+  const writes = methods.length ? methods.some((name) => !/^(GET|HEAD)$/i.test(name)) : words.some((word) => /^(-i*[fF]|--(raw-)?field|--input)/.test(word));
+  return paths.map((word) => word.split(/[?#]/)[0].replace(/(?<!:)\/+/g, "/")).map((word) => ({ path: REPO.test(word) ? word.replace(REPO, "") : `/${word}`, repo: REPO.test(word), writes }));
 }
 
 export function verdict(text) {
