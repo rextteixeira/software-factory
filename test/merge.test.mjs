@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chmodSync, readFileSync, renameSync, rmSync, symlinkSync } from "node:fs";
+import { chmodSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { readLedger } from "../factory/lib/ledger.mjs";
 import { accepted, refused } from "./helpers/expect.mjs";
@@ -30,18 +30,14 @@ function project(t) {
   t.after(() => box.close());
   const origin = join(box.root, "origin.git");
   const remote = join(box.root, "github.com/owner/app.git");
-  box.write(box.root, { "bin/gh": GH, asked: "", "github.com/owner/folder": "" });
+  box.write(box.root, { "bin/gh": GH, asked: "", settings: `[url "${remote}"]\ninsteadOf = ${origin}\n[push]\nfollowTags = true\ngpgSign = true\n[core]\nsparseCheckout = true\n`, "github.com/owner/folder": "" });
   symlinkSync(origin, remote);
   chmodSync(join(box.root, "bin/gh"), 0o755);
+  const env = { ROOT: box.root, PATH: `${box.root}/bin:${process.env.PATH}`, GIT_CONFIG_GLOBAL: join(box.root, "settings") };
   const run = (name, extra) => ({ name, status: "completed", conclusion: "success", app: { id: 15368 }, ...extra });
   const github = { pull: {}, runs: [run("checks"), run("proof")], land: [`factory/${id}`], fail: false };
-  const from = (cwd) => (...args) => {
-    box.run("git", ["remote", "set-url", "origin", remote]);
-    const extra = { ROOT: box.root, GITHUB: JSON.stringify(github), PATH: `${box.root}/bin:${process.env.PATH}` };
-    const result = box.as("claude", "lead")(process.execPath, [join(box.main, "factory/cli.mjs"), ...args], { cwd, extra, mayFail: true });
-    box.run("git", ["remote", "set-url", "origin", origin]);
-    return result;
-  };
+  const from = (cwd) => (...args) =>
+    box.as("claude", "lead")(process.execPath, [join(box.main, "factory/cli.mjs"), ...args], { cwd, extra: { ...env, GITHUB: JSON.stringify(github) }, mayFail: true });
   const lead = Object.assign(from(box.main), { from });
   const onGitHub = (...args) => box.run("git", ["--git-dir", origin, ...args]).output.trim();
   const asked = () => readFileSync(join(box.root, "asked"), "utf8").trim().split("\n");
@@ -49,15 +45,13 @@ function project(t) {
     refused(result, pattern);
     assert.deepEqual([asked(), onGitHub("tag")], [[""], ""]);
   };
-  box.run("git", ["push", "-q", "origin", "main:develop"]);
-  box.run("git", ["remote", "set-head", "origin", "develop"]);
-  accepted(box.newTicket());
-  accepted(box.build(id));
-  return { box, origin, github, run, lead, onGitHub, asked, untouched };
+  for (const command of ["push -q origin main:develop", "remote set-head origin develop", "config remote.origin.fetch +refs/heads/develop:refs/remotes/origin/develop", "tag -am v1 v1"]) box.run("git", command.split(" "));
+  for (const result of [box.newTicket(), box.build(id)]) accepted(result);
+  return { box, origin, remote, github, run, lead, onGitHub, asked, untouched };
 }
 
 test("nothing is merged or saved unless the ticket is proven, current and green", (t) => {
-  const { box, origin, github, run, lead, onGitHub, untouched } = project(t);
+  const { box, origin, remote, github, run, lead, onGitHub, untouched } = project(t);
   untouched(/needs proof.*No current evidence/);
   for (const step of [box.prove, box.review]) accepted(step(id));
   untouched(/Not finished/);
@@ -77,12 +71,16 @@ test("nothing is merged or saved unless the ticket is proven, current and green"
     untouched(reason);
   }
   Object.assign(github, proof());
-  renameSync(origin, `${origin}.away`);
-  const unreachable = lead("merge", id);
-  renameSync(`${origin}.away`, origin);
-  untouched(/fetch.*failed/, unreachable);
+  rmSync(remote);
+  untouched(/fetch.*failed/);
+  symlinkSync(origin, remote);
   untouched(/GitHub project/, box.factory("claude", "lead")(["merge", id]));
-  box.write(box.main, { "factory/rules.json": "{}\n" });
+  for (const ref of ["origin/main", "refs/origin/main", "refs/heads/origin/main", `refs/tags/origin/factory/${id}`, `refs/replace/${onGitHub("rev-parse", "main")}`]) {
+    box.run("git", ["update-ref", ref, `refs/remotes/origin/factory/${id}`]);
+    for (const args of [["merge", id], ["status"]]) untouched(/hides what is on GitHub[\s\S]*(origin|replace)\//, lead(...args));
+    rmSync(join(box.main, ".git", ref));
+  }
+  box.write(box.main, { "factory/rules.json": "{}\n", ".git/info/sparse-checkout": "/*\n!/factory/rules.json\n" });
   untouched(/factory\/rules\.json[\s\S]*git pull --ff-only/);
   const nested = join(box.main, ".claude/worktrees/agent");
   box.run("git", ["worktree", "add", "-q", "--detach", nested, "origin/main"]);
@@ -129,17 +127,14 @@ test("a merge saves both restore points first and reports what main really shows
   assert.match(lead("merge", id).output, /GitHub answered with an error[\s\S]*T-001 was merged into main/);
   onGitHub("update-ref", "refs/heads/main", main);
   github.fail = false;
-  const { output } = lead("merge", id);
-  assert.match(output, /^T-001 was merged into main/);
-  for (const tag of tags) assert.ok(output.includes(`${tag} keeps `), output);
-  assert.deepEqual(tags.map((tag) => onGitHub("rev-parse", tag)), [main, head]);
-  assert.equal(asked().at(-1), `7 -R owner/app --squash --match-head-commit ${head}`);
+  assert.match(lead("merge", id).output, new RegExp(`^T-001 was merged into main[\\s\\S]*${tags[0]} keeps [\\s\\S]*${tags[1]} keeps `));
+  assert.equal(onGitHub("tag", "--format=%(objectname) %(refname:short)"), `${head} ${tags[1]}\n${main} ${tags[0]}`);
   const event = readLedger(box.main).findLast((item) => item.type === "merge");
   assert.deepEqual([event.ticket, event.commit, event.restore.map((item) => item.tag)], [id, onGitHub("rev-parse", "main"), tags]);
   refused(lead("merge", id), /already merged/);
-  assert.equal(asked().length, 5);
-  const push = (...args) => box.as("claude")("git", ["push", ...args], { mayFail: true });
-  refused(push("--force", "origin", `${head}:refs/tags/${tags[0]}`), /restore point/);
-  refused(push("origin", "--delete", tags[0]), /restore point/);
+  assert.deepEqual(asked(), Array(5).fill(`7 -R owner/app --squash --match-head-commit ${head}`));
+  for (const args of [["--force", "origin", `${head}:refs/tags/${tags[0]}`], ["origin", "--delete", tags[0]]]) {
+    refused(box.as("claude")("git", ["push", ...args], { mayFail: true }), /restore point/);
+  }
   assert.equal(onGitHub("rev-parse", tags[0]), main);
 });

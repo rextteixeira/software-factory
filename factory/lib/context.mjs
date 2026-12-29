@@ -17,7 +17,11 @@ export function needId(value) {
 export const mainRef = () => "origin/main";
 
 export function refresh(cwd) {
-  git(["fetch", "-q", "--prune", "origin"], { cwd });
+  const refs = ["main", "factory/*"].map((name) => `+refs/heads/${name}:refs/remotes/origin/${name}`);
+  git(["fetch", "-q", "--prune", "--no-tags", "--refmap=", "origin", ...refs], { cwd });
+  const names = git(["for-each-ref", "--format=%(refname:short)", "refs/remotes/origin/main", "refs/remotes/origin/factory/", "refs/replace/"], { cwd }).split("\n");
+  const hidden = names.filter((name) => name && !name.startsWith("origin/")).join("\n");
+  if (hidden) throw new Stop(`Something local hides what is on GitHub. Look for a branch, tag or file in .git with the same name, or a replaced commit, and rename or remove it:\n${hidden}`);
 }
 
 export function behindMain({ cwd, mergeBase }) {

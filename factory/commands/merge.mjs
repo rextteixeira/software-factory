@@ -10,8 +10,8 @@ import { describe } from "./lead.mjs";
 
 function requireRulesFromMain(cwd) {
   const index = join(stateFolder(cwd), `index-${process.pid}`);
-  git(["read-tree", mainRef(cwd)], { cwd, index });
-  git(["--work-tree", resolve(fileURLToPath(import.meta.url), "../../.."), "add", "-A", ":/factory"], { cwd, index });
+  git(["-c", "core.sparseCheckout=false", "read-tree", mainRef(cwd)], { cwd, index });
+  git(["-c", "core.sparseCheckout=false", "--work-tree", resolve(fileURLToPath(import.meta.url), "../../.."), "add", "-A", ":/factory"], { cwd, index });
   const changed = git(["diff", "--cached", "--name-only", mainRef(cwd), "--", "factory"], { cwd, index });
   rmSync(index, { force: true });
   if (changed) throw new Stop(`Nothing was merged. This folder's copy of the factory differs from main:\n${changed}\nUpdate the main folder with git pull --ff-only, remove edits and extra files there, then run merge in that folder.`);
@@ -20,15 +20,13 @@ function requireRulesFromMain(cwd) {
 function errorFrom(action) {
   try {
     action();
-    return "";
   } catch (error) {
     return error.message;
   }
 }
 
 function saveRestorePoints(cwd, points) {
-  const refs = points.map(({ tag, commit }) => `${commit}:refs/tags/${tag}`);
-  const failure = errorFrom(() => git(["push", "-q", "--atomic", "origin", ...refs], { cwd }));
+  const failure = errorFrom(() => git(["push", "-q", "--atomic", "--no-follow-tags", "--no-signed", "origin", ...points.map(({ tag, commit }) => `${commit}:refs/tags/${tag}`)], { cwd }));
   if (failure) throw new Stop(`The restore points could not be saved. ${failure}\nNo merge was asked for.`);
   const live = git(["ls-remote", "origin", ...points.map(({ tag }) => `refs/tags/${tag}`)], { cwd, allowFail: true })?.split("\n") ?? [];
   const wrong = points.find(({ tag, commit }) => !live.includes(`${commit}\trefs/tags/${tag}`));
@@ -53,13 +51,12 @@ export function merge({ cwd, args: [id] }) {
   saveRestorePoints(cwd, restore);
   const saved = `Restore points on GitHub:\n${restore.map(({ tag, keeps }) => `  ${tag} keeps ${keeps}`).join("\n")}`;
   const failure = errorFrom(() => gh(["pr", "merge", String(row.mergePull), "-R", slug, "--squash", "--match-head-commit", head]));
-  const answer = failure && `GitHub answered with an error: ${failure}\n`;
+  const answer = failure ? `GitHub answered with an error: ${failure}\n` : "";
   const unread = errorFrom(() => refresh(cwd));
   if (unread) throw new Stop(`${answer}GitHub was asked to merge ${id}, but main can't be read, so the result is unknown. ${unread}\nRun: node factory/cli.mjs status\n${saved}`);
   if (!mergedIds(cwd).includes(id)) throw new Stop(`${id} was not merged. Main does not contain it.\n${answer}${saved}`);
-  const read = (name) => git(["rev-parse", name], { cwd });
-  const commit = read(mainRef(cwd));
-  const exact = read(`${commit}^@`) === main && read(`${commit}^{tree}`) === read(`${head}^{tree}`);
+  const commit = git(["rev-parse", mainRef(cwd)], { cwd });
+  const exact = git(["rev-parse", `${commit}^@`, `${commit}^{tree}`], { cwd }) === git(["rev-parse", main, `${head}^{tree}`], { cwd });
   record({ type: "merge", ticket: id, by: whoAmI().name, commit, exact, restore }, cwd);
   if (!exact) throw new Stop(`${answer}${id} was merged, but something else landed on main at the same moment. Main is not exactly the code that was proven, so check it before the next merge.\n${saved}`);
   return `${answer}${id} was merged into main as ${commit.slice(0, 8)}.\n${saved}\nNext: run git pull --ff-only in the main folder, then node factory/cli.mjs status`;

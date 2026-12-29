@@ -139,7 +139,7 @@ export function status({ cwd }) {
   try {
     refresh(cwd);
   } catch (error) {
-    if (!repoSlug(cwd)) throw error;
+    if (!repoSlug(cwd) || !error.message.startsWith("git fetch")) throw error;
     fetchError = `Showing cached branches. ${error.message}`;
   }
   const stop = readFlag("STOP", cwd);
