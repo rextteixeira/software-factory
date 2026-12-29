@@ -1,0 +1,8 @@
+{
+  "by": "codex",
+  "session": "937371ca0b",
+  "fingerprint": "43c98236826b95e0",
+  "at": "2026-12-29T10:30:59.298Z",
+  "class": "wrong-merge-base",
+  "why": "Results 2, 5 and 7 fail when origin/HEAD points to develop. The PR targets main but mainRef reads develop. A ticket already behind main gets both tags and a merge request, the main restore tag saves develop, and the command then falsely reports that the ticket did not merge. Shown by: In test/merge.test.mjs project(t), prove, review and finish T-001. Run onGitHub('branch','develop','main'), box.run('git',['fetch','origin']), box.run('git',['remote','set-head','origin','develop']), then advance main with the existing newer commit-tree fixture. Call lead('merge',id). asked() records PR 7, onGitHub('tag') shows both tags, and output says Main does not contain it even though fake gh landed it. Require origin/main consistently or refuse mismatched bases before saving tags."
+}
