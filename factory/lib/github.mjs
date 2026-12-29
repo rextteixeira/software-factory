@@ -7,7 +7,6 @@ export function repoSlug(cwd = process.cwd()) {
 }
 
 const ACTIONS_APP = 15368;
-
 export const WORKFLOWS = ["factory-checks.yml", "factory-proof.yml"];
 
 export function workflowLink(slug, name, content) {

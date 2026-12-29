@@ -14,10 +14,7 @@ export function needId(value) {
   return value;
 }
 
-export function mainRef(cwd) {
-  const name = git(["symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"], { cwd, allowFail: true });
-  return name || "origin/main";
-}
+export const mainRef = () => "origin/main";
 
 export function refresh(cwd) {
   git(["fetch", "-q", "--prune", "origin"], { cwd });

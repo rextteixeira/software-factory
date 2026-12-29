@@ -47,9 +47,8 @@ function apiCall(args) {
 export function verdict(text) {
   const command = text.replaceAll("\\\n", " ");
   const bare = command.replace(/"[^"]*"|'[^']*'/g, "QUOTED");
-  const blocked = BLOCKED.find(([pattern, , ignoreQuotes]) => pattern.test(ignoreQuotes ? bare : command));
   const refused = ([program, refuses]) => [...command.matchAll(program)].some(([, args]) => refuses(args));
-  return blocked?.[1] ?? ARGUMENTS.find(refused)?.[2] ?? null;
+  return BLOCKED.find(([pattern, , ignoreQuotes]) => pattern.test(ignoreQuotes ? bare : command))?.[1] ?? ARGUMENTS.find(refused)?.[2] ?? null;
 }
 
 function commandsIn(value, key = "") {

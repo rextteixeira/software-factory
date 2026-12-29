@@ -16,7 +16,7 @@ After a builder takes a ticket, run `node factory/cli.mjs status`. Once the curr
 
 After proof and review, run `node factory/cli.mjs finish T-001`, then `node factory/cli.mjs status`. On GitHub, `finish` marks the pull request ready for review. If the branch is behind main, run the command shown by `status`, for example `node factory/cli.mjs update T-001`. Then run `status` again. When it shows `node factory/cli.mjs merge T-001`, run that in the main folder, then `git pull --ff-only`.
 
-Use `node --test test/github-green.test.mjs test/update-branch.test.mjs test/merge.test.mjs` to exercise these outcomes offline.
+Use `node --test test/github-green.test.mjs test/update-branch.test.mjs` to exercise these outcomes offline.
 
 **What proves it works.**
 
@@ -30,7 +30,7 @@ Use `node --test test/github-green.test.mjs test/update-branch.test.mjs test/mer
 - While a required check is missing or running, `status` shows `next: github`. Both `finish` and `brief` exit successfully and name the pending checks with the pull request link.
 - A failed check gives `next: lead` and a message like `GitHub checks failed: proof (failure).` The command `finish` exits 1. Cancelled and skipped checks also block merging.
 - Only the latest runs of `checks` and `proof` by GitHub Actions on the current commit count. When the branch contains main and both succeed after `finish`, the proven ticket shows `next: lead`, the exact `merge` command and the link. Until then, `report` lists it under “Not finished”. Projects outside GitHub still show `ready to merge` after `finish`.
-- `merge` prints `T-001 was merged into main` and two tags under `restore/T-001/`, one for main just before the merge and one for the ticket branch. In every other case it exits 1 and says why. If something else landed on main at the same moment, it says so and exits 1.
+- `merge` prints `T-001 was merged into main` and two tags under `restore/T-001/`, one for main just before the merge and one for the ticket branch. In every other case it exits 1 and says why. Main always means the branch called `main`, even if the project has another default branch on GitHub. If something else landed on main at the same moment, it says so and exits 1. Run `node --test test/merge.test.mjs` to check all of this offline.
 - A draft that says "looks better" under Done when is refused with `can't be checked`.
 
 **Traps.** `submit` succeeding means the checks passed. It does not mean the work is proven.

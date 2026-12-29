@@ -18,7 +18,7 @@ You're the lead with nobody to ask. Read `.agents/skills/factory-lead/SKILL.md` 
 
 1. Run `node factory/cli.mjs night`. It lists the next step for each ticket. When it refuses, go to the end.
 2. For builder, verifier or reviewer steps, use `brief` and `delegate_task` as in the lead skill. For `next: lead`, run the `finish`, `update` or `merge` command it shows, following the lead skill's finish steps, or handle failed checks as below. Work on at most two tickets at once. After starting agents, end your turn and wait for them to report.
-3. After `finish`, `update` or `merge`, check `status`. For `next: github`, use T3 Code's `watch_pull_request` and end the turn. Let T3 Code wake you. Don't poll or set a timer.
+3. After `finish` or `update`, check `status`. For `next: github`, use T3 Code's `watch_pull_request` and end the turn. Let T3 Code wake you. Don't poll or set a timer.
 4. Each time T3 Code wakes you, run `node factory/cli.mjs status`. Follow the lead skill's look-in steps for every builder marked `worth a look`.
 5. Read failed check logs with `ci_logs`. For a GitHub or network failure, use `ci_rerun` once and watch again. Otherwise, or if the retry fails, park the ticket with the check name and what failed.
 

@@ -49,6 +49,8 @@ function project(t) {
     refused(result, pattern);
     assert.deepEqual([asked(), onGitHub("tag")], [[""], ""]);
   };
+  box.run("git", ["push", "-q", "origin", "main:develop"]);
+  box.run("git", ["remote", "set-head", "origin", "develop"]);
   accepted(box.newTicket());
   accepted(box.build(id));
   return { box, origin, github, run, lead, onGitHub, asked, untouched };
@@ -118,9 +120,8 @@ test("a merge saves both restore points first and reports what main really shows
   onGitHub("update-ref", `refs/tags/${tags[0]}`, main);
   Object.assign(github, { land: [], fail: true });
   refused(lead("merge", id), /T-001 was not merged[\s\S]*GitHub said no/);
-  github.fail = false;
   for (const land of [[main, head], [`${head}~1`]]) {
-    github.land = land;
+    Object.assign(github, { land, fail: land.length > 1 });
     refused(lead("merge", id), /T-001 was merged, but something else landed/);
     onGitHub("update-ref", "refs/heads/main", main);
   }

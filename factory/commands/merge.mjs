@@ -8,12 +8,10 @@ import { mainRef, mergedIds, openTicket, refresh, refuseIfStopped } from "../lib
 import { gh, repoSlug } from "../lib/github.mjs";
 import { describe } from "./lead.mjs";
 
-const RUNNING_FROM = resolve(fileURLToPath(import.meta.url), "../../..");
-
 function requireRulesFromMain(cwd) {
   const index = join(stateFolder(cwd), `index-${process.pid}`);
   git(["read-tree", mainRef(cwd)], { cwd, index });
-  git(["--work-tree", RUNNING_FROM, "add", "-A", ":/factory"], { cwd, index });
+  git(["--work-tree", resolve(fileURLToPath(import.meta.url), "../../.."), "add", "-A", ":/factory"], { cwd, index });
   const changed = git(["diff", "--cached", "--name-only", mainRef(cwd), "--", "factory"], { cwd, index });
   rmSync(index, { force: true });
   if (changed) throw new Stop(`Nothing was merged. This folder's copy of the factory differs from main:\n${changed}\nUpdate the main folder with git pull --ff-only, remove edits and extra files there, then run merge in that folder.`);
