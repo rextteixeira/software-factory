@@ -1,3 +1,4 @@
+import { RULES_FILE } from "./config.mjs";
 import { matchesAny } from "./glob.mjs";
 
 const LEAKS = ["secret", "home-path"];
@@ -51,25 +52,21 @@ function excepted(book, rule, path, today) {
 
 function leaksIn(rule, text) {
   return [...text.matchAll(compiled(rule))].map((match) => {
-    const value = match[0].startsWith("-----BEGIN") ? text.slice(match.index).split("-----END")[0] : match[0];
-    return { value, line: text.slice(0, match.index).split("\n").length };
+    const end = match[0].startsWith("-----BEGIN") ? "-----END" : "\n";
+    return { value: text.slice(match.index).split(end)[0].trimEnd(), line: text.slice(0, match.index).split("\n").length };
   });
 }
 
 export function returningLeaks(files, book, today = new Date()) {
-  return leakRules(book).flatMap((rule) => {
-    const found = files.map((file) => ({ ...file, old: leaksIn(rule, file.before), now: leaksIn(rule, file.after) }));
-    const grew = (value, group) => {
-      const count = (side) => group.flatMap((file) => file[side]).filter((leak) => leak.value === value).length;
-      return count("now") > count("old");
-    };
-    return found.filter((file) => file.restored).flatMap((file) => {
-      const { path, now } = file;
-      if (!rulesFor(path, book).includes(rule) || excepted(book, rule, path, today)) return [];
-      const back = now.find(({ value }) => grew(value, [file]) && grew(value, found));
-      return back ? [{ code: rule.id, message: `${path}:${back.line} would come back.`, fix: rule.fix }] : [];
-    });
-  });
+  return files.flatMap(({ path, before, after }) =>
+    rulesFor(path, { rules: leakRules(book), ignore: [RULES_FILE] }).flatMap((rule) => {
+      const left = new Map();
+      for (const { value } of leaksIn(rule, before)) left.set(value, (left.get(value) ?? 0) + 1);
+      const back = leaksIn(rule, after).find(({ value }) => !takeOne(left, value));
+      const refuse = back && !excepted(book, rule, path, today);
+      return refuse ? [{ code: rule.id, message: `${path}:${back.line} would come back.`, fix: rule.fix }] : [];
+    }),
+  );
 }
 
 export function ruleProblems(files, book, today = new Date()) {

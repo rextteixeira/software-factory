@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
+import { reversalCommand } from "../factory/lib/reversal.mjs";
 import { parseTicket } from "../factory/lib/ticket.mjs";
-import { makeSandbox, WORK } from "./helpers/sandbox.mjs";
+import { makeSandbox, TICKET, WORK } from "./helpers/sandbox.mjs";
 import { accepted, refused } from "./helpers/expect.mjs";
 
 function project(t) {
@@ -24,6 +25,7 @@ function project(t) {
     git("add", "-A");
     git("commit", "-qm", "Older code");
     git("push", "-q", "origin", "HEAD:main");
+    git("fetch", "-q", "origin");
   };
   const ticketOf = (id) => origin("show", `factory/${id}:tickets/${id}.md`);
   return { box, lead, undo, origin, land, seedUnchecked, ticketOf };
@@ -122,20 +124,36 @@ test("an undo restores a file that was split for being too long", (t) => {
   refused(submit(), /\[huge-file\] src\/data.mjs/);
 });
 
-test("an undo that would bring back a secret or a home folder creates no ticket, even if another replaced it", (t) => {
+test("an undo that would bring back a secret or a home folder path creates no ticket, and the gate refuses it too", (t) => {
   const { box, undo, land, origin, seedUnchecked } = project(t);
-  const place = (name) => `export const place = "${["", "Users", name, "notes.txt"].join("/")}";\n`;
-  const risky = { "src/key.mjs": `export const key = "${["AKIA", "IOSFODNN7EXAMPLE"].join("")}";\n`, "src/place.mjs": place("someone") };
+  const place = (name) => ["", "Users", "someone", name].join("/") + "\n";
+  const key = `key = ${["AKIA", "IOSFODNN7EXAMPLE"].join("")}\n`;
+  const risky = { "src/key.mjs": key, "yarn.lock": key, "assets/logo.png": "abc\0 " + key, "src/place.mjs": place("old") };
+  const safe = { "src/key.mjs": "key = 1;\n", "yarn.lock": "clean\n", "assets/logo.png": "abc\0 clean\n", "src/place.mjs": place("new") };
   seedUnchecked(risky);
-  box.run("git", ["fetch", "-q", "origin"]);
-  accepted(box.newTicket({ kind: "refactor", verify: "", touch: Object.keys(risky).join(", ") }));
-  accepted(box.build("T-001", { "src/key.mjs": "export const key = process.env.KEY;\n", "src/place.mjs": place("another") }));
-  land("T-001");
+  const fields = { kind: "refactor", verify: "", touch: Object.keys(risky).join(", ") };
+  accepted(box.newTicket(fields));
+  accepted(box.build("T-001", safe));
+  const commit = land("T-001");
   const result = undo("T-001");
-  refused(result, /\[secret\] src\/key.mjs/);
-  assert.equal(result.status, 1);
-  assert.match(result.output, /\[home-path\] src\/place.mjs/);
-  assert.equal(origin("branch", "--list", "factory/*"), "factory/T-001");
+  assert.deepEqual([result.status, origin("branch", "--list", "factory/*")], [1, "factory/T-001"]);
+  box.seedTicket("T-002", { ...fields, title: "Undo T-001", risk: "high", body: `${TICKET.body}\n${reversalCommand(commit)}\n` });
+  box.run("git", ["fetch", "-q", "origin"]);
+  const forced = box.build("T-002", risky, { commit: ["--no-verify"] });
+  for (const { output } of [result, forced]) {
+    for (const path of ["src/key.mjs", "yarn.lock", "assets/logo.png"]) assert.ok(output.includes(`[secret] ${path}:1`), output);
+    assert.match(output, /\[home-path\] src\/place.mjs:1/);
+  }
+});
+
+test("an undo also obeys the older rules file it brings back, as the commit hook does", (t) => {
+  const { box, undo, land, origin, seedUnchecked } = project(t);
+  const rules = "factory/rules.json";
+  seedUnchecked({ "src/a.mjs": ["", "home", "someone", "old"].join("/") + "\n" });
+  accepted(box.newTicket({ kind: "refactor", verify: "", gates: "yes", touch: rules + ", src/a.mjs" }));
+  accepted(box.build("T-001", { [rules]: origin("show", "main:" + rules).replace("/home/", "/house/"), "src/a.mjs": "export const a = 1;\n" }));
+  land("T-001");
+  refused(undo("T-001"), /\[home-path\] src\/a.mjs:1/);
 });
 
 test("undo submits a binary PNG edit with the original bytes restored", (t) => {

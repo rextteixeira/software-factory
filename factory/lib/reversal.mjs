@@ -28,6 +28,11 @@ export function reversal(cwd, base, commit) {
   return { tree, conflicts, clean: result.status === 0 };
 }
 
+export function bothSides(cwd, base, tree, paths) {
+  const read = (side, path) => git(["cat-file", "blob", `${side}:${path}`], { cwd, allowFail: true }) ?? "";
+  return paths.map((path) => ({ path, before: read(base, path), after: read(tree, path) }));
+}
+
 export function restoredPaths({ cwd, mergeBase, headSha, ticket, ticketFile, work }) {
   const id = ticket.risk === "high" && TITLE.exec(ticket.title)?.[1];
   const target = id && mergeHistory(cwd, mergeBase).find((item) => item.id === id);

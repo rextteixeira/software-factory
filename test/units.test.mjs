@@ -96,13 +96,16 @@ test("rules stop new problems, not old ones", () => {
 test("a restored file keeps old problems but never secrets, and lends nothing to other files", () => {
   const timer = "setTimeout(save, 50);\n";
   const key = `key = ${["AKIA", "IOSFODNN7EXAMPLE"].join("")}\n`;
-  const codes = (...files) => [...ruleProblems(files, book), ...returningLeaks(files, book)].map((item) => `${item.code} ${item.message.split(":")[0]}`);
+  const codes = (...files) => [...ruleProblems(files, book), ...returningLeaks(files.filter((file) => file.restored), book)].map((item) => `${item.code} ${item.message.split(":")[0]}`);
   const back = { path: "src/z.js", before: "", after: timer + key, restored: true };
   assert.deepEqual(codes(back), ["secret src/z.js"]);
   const pem = (body) => ["-----BEGIN PRIVATE", ` KEY-----\n${body}\n-----END`].join("");
   assert.deepEqual(codes({ ...back, before: pem("new"), after: pem("old") }), ["secret src/z.js"]);
   assert.deepEqual(codes({ ...back, before: key, after: `${timer}${key}` }), []);
-  assert.deepEqual(codes({ ...back, after: key }, { ...back, path: "src/y.js", before: key, after: "" }), []);
+  assert.deepEqual(codes({ ...back, after: key }, { ...back, path: "src/y.js", before: key, after: "" }), ["secret src/z.js"]);
+  const home = (name) => `open("${["", "home", "someone", "My Files", name].join("/")}")\n`;
+  assert.deepEqual(codes({ ...back, before: home("new"), after: home("old") }), ["home-path src/z.js"]);
+  assert.deepEqual(codes({ ...back, before: home("old"), after: timer + home("old") }), []);
   assert.deepEqual(codes({ ...back, before: key, after: key + key }), ["secret src/z.js"]);
   assert.deepEqual(codes({ ...back, after: key }, { ...back, path: "src/y.js", before: key, after: key }), ["secret src/z.js"]);
   const added = { path: "src/a.js", before: "", after: timer };

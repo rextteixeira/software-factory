@@ -2,7 +2,7 @@ import { git, Stop } from "../lib/shell.mjs";
 import { readConfig, readRules } from "../lib/config.mjs";
 import { mainRef, mergedIds, needId, openIds, refresh, refuseIfStopped, show } from "../lib/context.mjs";
 import { matchesAny } from "../lib/glob.mjs";
-import { mergeHistory, reversal, reversalCommand, undoTitle } from "../lib/reversal.mjs";
+import { bothSides, mergeHistory, reversal, reversalCommand, undoTitle } from "../lib/reversal.mjs";
 import { returningLeaks } from "../lib/rules.mjs";
 import { parseTicket, protectedFile } from "../lib/ticket.mjs";
 import { createTicket, rexSaid } from "./lead.mjs";
@@ -14,17 +14,6 @@ function refuseConflicts(cwd, base, commit, history, conflicts) {
     return `${path} changed by ${later.join(", ") || commits.join(", ")}`;
   });
   throw new Stop(`Undo conflicts with later changes:\n${details.join("\n")}`);
-}
-
-function textIn(cwd, tree, path) {
-  const data = git(["cat-file", "blob", `${tree}:${path}`], { cwd, binary: true, allowFail: true });
-  return !data || data.includes(0) ? "" : data.toString("utf8");
-}
-
-function requireNoLeaks(cwd, base, tree, id, paths) {
-  const files = paths.map((path) => ({ path, before: textIn(cwd, base, path), after: textIn(cwd, tree, path), restored: true }));
-  const problems = returningLeaks(files, readRules(cwd, base));
-  if (problems.length) throw new Stop(`Undoing ${id} would bring back something the factory never allows:\n${show(problems)}`);
 }
 
 export function undo({ cwd, args: [id], flags }) {
@@ -59,7 +48,9 @@ export function undo({ cwd, args: [id], flags }) {
   for (const path of paths) {
     if (/[,{}*?\r\n]/.test(path) || path.trim() !== path) throw new Stop(`Cannot list this path exactly in a ticket: ${path}`);
   }
-  requireNoLeaks(cwd, base, tree, id, changed);
+  const leaksUnder = (ref) => returningLeaks(bothSides(cwd, base, tree, changed), readRules(cwd, ref));
+  const leaks = [tree, base].map(leaksUnder).find((found) => found.length);
+  if (leaks) throw new Stop(`Undoing ${id} would bring back something the factory never allows:\n${show(leaks)}`);
   const files = changed.map((path) => `'${path.replaceAll("'", "'\\''")}'`).join(" ");
   return createTicket(cwd, base, `---
 title: ${undoTitle(id)}
