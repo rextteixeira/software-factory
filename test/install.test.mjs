@@ -90,6 +90,42 @@ test("an upgrade brings new versions and keeps the project's own changes", () =>
   assert.ok(read(".codex/rules/factory.rules").endsWith("\n\n"));
 });
 
+test("an update copies the project's live GitHub checks and lifts only the old size limit", () => {
+  box.write(project, { "README.md": "hi\n" });
+  commit();
+  accepted(install());
+  land();
+  const [checks, proof] = ["checks", "proof"].map((name) => `workflows/factory-${name}.yml`);
+  const own = { [checks]: "name: on my Mac\n", [proof]: "name: signs in with GH_TOKEN\n" };
+  const config = { ...JSON.parse(read("factory.config.json")), fullLane: { receipts: "receipt" } };
+  const save = (lines, files) => {
+    box.write(project, { "factory.config.json": JSON.stringify({ ...config, limits: { ...config.limits, lines } }), ...files });
+    commit();
+  };
+  save(400, { [`.github/${checks}`]: own[checks], [`factory/templates/${checks}`]: "name: edited here\n", [`factory/templates/${proof}`]: "name: no live file yet\n" });
+  const origin = join(box.root, "live-origin.git");
+  const git = (...args) => box.run("git", args, { cwd: project });
+  git("clone", "-q", "--bare", ".", origin);
+  git("remote", "add", "origin", origin);
+  accepted(install());
+  assert.equal(read(`factory/templates/${proof}`), "name: no live file yet\n");
+  assert.equal(read(`factory/templates/${checks}`), own[checks]);
+  const { limits, fullLane } = JSON.parse(read("factory.config.json"));
+  assert.deepEqual([limits, fullLane], [{ ...config.limits, lines: 1500 }, config.fullLane]);
+  land();
+  save(700, { [`.github/${proof}`]: own[proof] });
+  git("push", "-q", "--no-verify", "origin", "main");
+  git("reset", "-q", "--hard", "HEAD^");
+  accepted(install());
+  assert.equal(read(`factory/templates/${proof}`), own[proof], "Rex added this file on GitHub, so main here has not seen it");
+  assert.equal(git("status", "--porcelain", ".github").output, "");
+  land();
+  save(700, {});
+  accepted(install());
+  assert.equal(JSON.parse(read("factory.config.json")).limits.lines, 700);
+  assert.match(box.run(process.execPath, ["factory/cli.mjs", "doctor"], { cwd: project, mayFail: true }).output, /^ok {2}GitHub runs the checks$/m);
+});
+
 test("a rule the project changed or removed stays that way, an untouched one is updated", () => {
   const rule = (id, pattern) => ({ id, pattern });
   const installed = Object.fromEntries(["a", "b", "c"].map((id) => [id, null]));

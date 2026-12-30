@@ -5,7 +5,7 @@ description: Turn repeated agent mistakes into checks that make them impossible.
 
 # Gardener
 
-A mistake made twice is the repo's fault. Change the repo so the next agent can't make it. This work goes through a normal ticket with `gates: yes`, so another agent proves it and Rex merges it.
+A mistake made twice is the repo's fault. Change the repo so the next agent can't make it. This work goes through a normal ticket with `gates: yes`, so two other agents check it.
 
 1. Run `node factory/cli.mjs mistakes`. Also look at recent reverts and at what Rex had to correct.
 2. Take the most frequent mistake. One mistake per ticket.

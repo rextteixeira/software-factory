@@ -3,7 +3,7 @@ import { checked } from "./routing.mjs";
 const minutes = (ms) => Math.round(ms / 60000);
 const show = (value) => Number.isFinite(value) ? `${value} min` : "unknown";
 
-function timing(id, events, now, merged) {
+export function timing(events, merged = false, now = Date.now()) {
   let start = NaN;
   let end = merged ? NaN : now;
   let buildStart;
@@ -18,13 +18,14 @@ function timing(id, events, now, merged) {
   const pending = new Set();
 
   function closeChecks() {
-    if (checkStart !== undefined) checking += lastCheck - checkStart;
+    if (lastCheck > checkStart) checking += lastCheck - checkStart;
     pending.clear();
     checkStart = lastCheck = undefined;
   }
 
   for (const event of events) {
-    const { type, role, by } = event;
+    const { role, by } = event;
+    const type = event.type === "close" ? "park" : event.type;
     const at = Date.parse(event.at);
     if (type === "new") start = at;
     if (type === "take" && role === "builder") {
@@ -42,7 +43,7 @@ function timing(id, events, now, merged) {
     } else if (type === "take" || checked(event)) {
       if (!submitted) building = rounds = NaN;
       if (type === "take") {
-        finished = false;
+        if (!pending.size) closeChecks();
         checkStart ??= at;
         taken.set(by, role);
         pending.add(role);
@@ -76,13 +77,13 @@ function timing(id, events, now, merged) {
   const check = build + rounded > total ? total - build : rounded;
   const wait = total - build - check;
   const count = Number.isFinite(rounds) ? rounds : "unknown";
-  return `- ${id}: building ${show(build)}, checking ${show(check)}, waiting ${show(wait)}, total ${show(total)}, ${count} ${rounds === 1 ? "round" : "rounds"}`;
+  return [`building ${show(build)}, checking ${show(check)}`, `waiting ${show(wait)}, total ${show(total)}, ${count} ${rounds === 1 ? "round" : "rounds"}`];
 }
 
-export function timings(events, since, merged, open, now = Date.now()) {
+export function timings(events, since, merged, open) {
   const tickets = Map.groupBy(events.filter((event) => event.ticket), (event) => event.ticket);
   return [...tickets]
     .filter(([id, own]) => open.includes(id) || merged.includes(id) || own.some((event) => event.type === "merge"))
     .filter(([, own]) => own.some((event) => Date.parse(event.at) >= since))
-    .map(([id, own]) => timing(id, own, now, merged.includes(id)));
+    .map(([id, own]) => `- ${id}: ${timing(own, merged.includes(id)).join(", ")}`);
 }

@@ -51,7 +51,7 @@ test("the ticket template is valid and vague tickets are refused", () => {
   assert.match(ticketProblems(parseTicket(vague), limits).join(), /"better" can't be checked/);
   assert.match(ticketProblems(parseTicket(template.replace(/^verify:.*$/m, "")), limits).join(), /verify/);
   assert.match(ticketProblems(parseTicket(template.replace(/^touch:.*$/m, "touch: **")), limits).join(), /name real folders/);
-  assert.match(ticketProblems(parseTicket(template.replace("lines: 200", "lines: 9000")), limits).join(), /split the ticket/);
+  assert.match(ticketProblems(parseTicket(template.replace("\nverify:", "\nlines: 9000\nverify:")), limits).join(), /split the ticket/);
   assert.equal(ticketProblems(parseTicket("no header"), limits).length, 1);
 });
 

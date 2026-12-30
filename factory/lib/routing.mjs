@@ -33,6 +33,17 @@ export function checkBuilders(view) {
   return builders;
 }
 
+export function lastLook(role, { change, proof }) {
+  if (!["checker", "reviewer"].includes(role)) return null;
+  const { id, fingerprint, commits } = change;
+  const sentBack = proof.bounces.filter((record) => role === "checker" || record.role === role);
+  const look = [...proof.reviews, ...sentBack].filter((record) => record.fingerprint !== fingerprint).sort((a, b) => (a.at < b.at ? -1 : 1)).at(-1);
+  const seen = look && commits.find((item) => item.paths.includes(`proof/${id}/${look.name}`));
+  if (!seen) return null;
+  const findings = proof.bounces.filter((record) => record.fingerprint === look.fingerprint && !proof.overrules.some((item) => item.clears.includes(record.name)));
+  return { by: look.by, findings, diff: `git diff ${seen.commit.slice(0, 12)} HEAD -- . ":(exclude)proof"` };
+}
+
 export function pickAgent(role, view, events, requested) {
   if (role === "builder") return requested ?? view.change.ticket.builder;
   const busy = checkBuilders(view);
@@ -51,7 +62,8 @@ export function pickAgent(role, view, events, requested) {
     reviewer: ["claude", "codex", "antigravity"],
     checker: ["antigravity", ...leastRecent(["claude", "codex"], events, (event) => checked(event) && event.by)],
   };
-  const free = preferred[role].find((name) => !busy.has(name));
+  const last = role === "checker" ? lastLook(role, view)?.by : null;
+  const free = [last, ...preferred[role]].find((name) => AGENTS.includes(name) && !busy.has(name));
   if (!free) throw new Stop(`Every agent has already worked on this ticket, so nobody independent is left to be the ${role}. Park it for Rex.`);
   return free;
 }

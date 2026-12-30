@@ -52,7 +52,7 @@ function project(t) {
 
 test("nothing is merged or saved unless the ticket is proven, current and green", (t) => {
   const { box, origin, remote, github, run, lead, onGitHub, untouched } = project(t);
-  untouched(/needs proof.*No current evidence/);
+  untouched(/needs review.*No current review/);
   for (const step of [box.prove, box.review]) accepted(step(id));
   untouched(/Not finished/);
   accepted(lead("finish", id));
@@ -101,7 +101,7 @@ test("nothing is merged or saved unless the ticket is proven, current and green"
   accepted(box.factory("claude", "reviewer")(["bounce", id, "--class", "greeting", "--why", "wrong name", "--repro", "run it"], { cwd: folder }));
   untouched(/sent back.*wrong name/);
   accepted(box.build(id, { "src/greet.mjs": WORK["src/greet.mjs"].replace("!", "!!") }));
-  untouched(/needs proof.*Older evidence/);
+  untouched(/needs review.*older review/);
 });
 
 test("a merge saves both restore points first and reports what main really shows", (t) => {

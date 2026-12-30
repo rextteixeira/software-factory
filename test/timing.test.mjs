@@ -85,6 +85,29 @@ test("a replacement and late evidence preserve the first take and final record",
   assert.match(result.output, /T-008.*building 25 min.*checking 25 min.*waiting 10 min.*total 60 min.*2 rounds/);
 });
 
+test("status counts a second check only from its own take, and only until it is parked", (t) => {
+  const box = makeSandbox();
+  t.after(() => box.close());
+  const shown = [];
+  const put = (ticket, minutes, type, role, by = "claude") =>
+    record({ ticket, type, role, by }, box.main, new Date(Date.now() - minutes * 60000));
+  for (const [id, expected, ...later] of [
+    ["T-001", 5, [40, "finish"], [30, "take", "checker"], [20, "park"], [10, "unpark"]],
+    ["T-002", 5, [40, "finish"], [35, "evidence"], [30, "take", "checker"], [20, "close"], [10, "unpark"]],
+    ["T-003", 5, [40, "finish"], [30, "take", "checker"], [20, "finish"]],
+    ["T-004", 15, [10, "take", "checker"]],
+  ]) {
+    box.seedTicket(id);
+    for (const event of [[90, "new"], [80, "take", "builder"], [60, "submit"], [55, "take", "checker"], [50, "review"], ...later]) put(id, ...event);
+    shown.push([id, `building 20 min, checking ${expected} min`]);
+  }
+  const [status, report] = ["status", "report"].map((command) => box.factory("claude")([command]).output);
+  for (const [id, times] of shown) {
+    assert.match(status, new RegExp(`${id} .*\\n.*\\n +${times}\\n`));
+    assert.ok(report.includes(`- ${id}: ${times}, waiting`), report);
+  }
+});
+
 test("report separates finished checks, parked builds and repeated submissions", (t) => {
   const box = makeSandbox();
   t.after(() => box.close());

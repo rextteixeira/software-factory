@@ -4,7 +4,7 @@ import { buildersOf, leadOf } from "../lib/change.mjs";
 import { independent } from "../lib/gate.mjs";
 import { showLane, unfinishedChecker } from "../lib/lane.mjs";
 import { countMatches, leakRules } from "../lib/rules.mjs";
-import { buildingNow, historyOf, lockLedger, openNotes, readFlag, readLedger, record } from "../lib/ledger.mjs";
+import { buildingNow, historyOf, lockLedger, openNotes, PARKED, readFlag, readLedger, record } from "../lib/ledger.mjs";
 import { requireClean, saveProof } from "../lib/proof.mjs";
 import { failedSetup, runChecks } from "../lib/runner.mjs";
 import { findPull, gh, pullBody, repoSlug } from "../lib/github.mjs";
@@ -23,7 +23,7 @@ function requireWorktree(cwd) {
 
 function refuseIfParked(cwd, id) {
   const { parked } = historyOf(readLedger(cwd), id);
-  if (parked) throw new Stop(`${id} is parked: ${parked.why}. Only Rex can reopen it.`);
+  if (parked) throw new Stop(`${id} is ${PARKED[parked.type]}: ${parked.why}. Only Rex can reopen it.`);
 }
 
 function here(cwd, id) {
@@ -150,7 +150,7 @@ export function submit({ cwd, args: [id] }) {
   const pull = findPull(slug, branchOf(id));
   if (pull) gh(["pr", "edit", String(pull.number), "-R", slug, "--body-file", "-"], { input: body });
   const url = pull?.url ?? gh(["pr", "create", "-R", slug, "--draft", "--base", mainRef(cwd).replace("origin/", ""), "--head", branchOf(id), "--title", `${id}: ${view.change.ticket.title}`, "--body-file", "-"], { input: body });
-  return `${id} is submitted as a draft pull request. It still needs proof and review.\n${url}`;
+  return `${id} is submitted as a draft pull request. It still needs an independent check.\n${url}`;
 }
 
 function parseCovers(value, count) {
@@ -176,11 +176,6 @@ function confirmCurrent(cwd, view) {
   return now;
 }
 
-function pictureEvidence(flags) {
-  if (!flags.note) throw new Stop('Add --note "what the picture shows".');
-  return { kind: "picture", note: flags.note };
-}
-
 function commandEvidence(cwd, id, flags, view) {
   if (!flags.run || !flags.expect?.length) throw new Stop('Use --run "command" with --expect "text it must print", or --picture file --note "what it shows".');
   const echoed = flags.expect.find((item) => flags.run.includes(item));
@@ -203,13 +198,14 @@ function commandEvidence(cwd, id, flags, view) {
 
 export function evidence({ cwd, args: [id], flags }) {
   const { view, me } = openToJudge(cwd, id, "prove");
+  if (flags.picture && !flags.note) throw new Stop('Add --note "what the picture shows".');
   const covers = parseCovers(flags.covers, view.change.ticket.doneWhen.length);
   const signed = { ...signature(view, me), covers };
-  const shown = flags.picture ? pictureEvidence(flags) : commandEvidence(cwd, id, flags, view);
+  const shown = flags.picture ? { kind: "picture", note: flags.note } : commandEvidence(cwd, id, flags, view);
   store(cwd, id, "evidence", view, { ...signed, ...shown }, flags.picture);
   record({ type: "evidence", ticket: id, by: me.name, covers }, cwd);
   const left = confirmCurrent(cwd, view).missing.filter((item) => item.code === "evidence").map((item) => item.message);
-  return left.length ? `Saved. Still missing:\n${left.map((item) => `  - ${item}`).join("\n")}` : "Saved. Every result has evidence.";
+  return left.length ? `Saved. Still missing:\n${left.map((item) => `  - ${item}`).join("\n")}` : `Saved.${view.lane.name === "full" ? " Every result has evidence." : ""}`;
 }
 
 export function review({ cwd, args: [id], flags }) {
@@ -243,10 +239,14 @@ export function bounce({ cwd, args: [id], flags }) {
   return other ? `Saved. The ${other} finishes first, then ${id} goes back to the builder.` : `${id} goes back to the builder.`;
 }
 
-export function park({ cwd, args: [id], flags }) {
-  if (!flags.why) throw new Stop('Add --why "what you tried and the one decision you need".');
+function leave(type, needed, { cwd, args: [id], flags }) {
+  if (!flags.why) throw new Stop(`Add --why "${needed}".`);
   refresh(cwd);
   if (!openIds(cwd).includes(needId(id))) throw new Stop(`${id} is not an open ticket. Run: node factory/cli.mjs status`);
-  record({ type: "park", ticket: id, by: whoAmI().name, why: flags.why }, cwd);
-  return `${id} is parked for Rex. Stop working on it.`;
+  record({ type, ticket: id, by: whoAmI().name, why: flags.why }, cwd);
+  return id;
 }
+
+export const park = (input) => `${leave("park", "what you tried and the one decision you need", input)} is parked for Rex. Stop working on it.`;
+
+export const close = (input) => `${leave("close", "why nobody needs it", input)} is closed and its files are free. Its branch stays, and unpark brings it back.`;

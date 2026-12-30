@@ -8,7 +8,7 @@ function running(events, id) {
   const agents = new Map();
   for (const event of events) {
     if (event.ticket !== id) continue;
-    if (["submit", "finish"].includes(event.type)) agents.clear();
+    if (["submit", "close", "finish"].includes(event.type)) agents.clear();
     if (event.type === "park") agents.delete("builder");
     if (event.type === "take") agents.set(event.role, event);
     if (["review", "bounce"].includes(event.type)) {

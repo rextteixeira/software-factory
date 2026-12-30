@@ -20,7 +20,8 @@ const SINGLE_FILES = [
   ".agents/hooks.json",
   "tickets/TEMPLATE.md",
 ];
-const KEEP_IF_EDITED = /^(\.agents\/skills\/|tickets\/TEMPLATE\.md$)/;
+const KEEP_IF_EDITED = /^(\.agents\/skills\/|factory\/templates\/workflows\/|tickets\/TEMPLATE\.md$)/;
+const OLD_LINES = 400;
 
 const inKit = (path) => join(KIT, path);
 const hash = (data) => createHash("sha256").update(data).digest("hex").slice(0, 16);
@@ -53,6 +54,12 @@ export function mergeRules(theirs, ours, installed) {
   };
 }
 
+function liveWorkflow(target, path) {
+  if (!path.startsWith("factory/templates/workflows/")) return null;
+  const live = path.replace("factory/templates/", ".github/");
+  return ["origin/main", "HEAD"].map((ref) => git(["show", `${ref}:${live}`], { cwd: target, allowFail: true, binary: true })).find(Boolean);
+}
+
 function planFiles(target) {
   const recordFile = join(target, RECORD);
   const before = existsSync(recordFile) ? readJson(recordFile) : null;
@@ -62,7 +69,9 @@ function planFiles(target) {
     const file = join(target, path);
     const ours = readFileSync(inKit(path));
     const theirs = existsSync(file) ? readFileSync(file) : null;
-    if (!theirs || theirs.equals(ours) || before?.files[path] === hash(theirs)) plan.write.push([path, null]);
+    const live = liveWorkflow(target, path);
+    if (live) plan.write.push([path, live]);
+    else if (!theirs || theirs.equals(ours) || before?.files[path] === hash(theirs)) plan.write.push([path, null]);
     else if (before && path === RULES_FILE) {
       const merged = mergeRules(readJson(file), readJson(inKit(path)), before.rules);
       plan.write.push([path, `${JSON.stringify(merged, null, 2)}\n`]);
@@ -94,6 +103,14 @@ function guessChecks(target) {
   const scripts = readJson(manifest).scripts ?? {};
   const checks = ["typecheck", "lint", "test", "build"].filter((name) => scripts[name]).map((name) => `npm run ${name}`);
   return { setup: existsSync(join(target, "package-lock.json")) ? "npm ci" : "", checks };
+}
+
+function newConfig(target) {
+  const { lookInAfterMinutes, limits, fullLane, night, agents } = readJson(inKit(CONFIG_FILE));
+  const file = join(target, CONFIG_FILE);
+  if (!existsSync(file)) return { ...guessChecks(target), lookInAfterMinutes, limits, fullLane, night, agents };
+  const own = readJson(file);
+  return own.limits?.lines === OLD_LINES ? { ...own, limits: { ...own.limits, lines: limits.lines } } : null;
 }
 
 function guideFor(file) {
@@ -147,13 +164,13 @@ export function install({ args: [folder] }) {
   if (!folder) throw new Stop("Give the project folder: node factory/cli.mjs install <folder>");
   const target = resolve(folder);
   requireReady(target);
+  git(["fetch", "-q", "origin"], { cwd: target, allowFail: true });
   const plan = planFiles(target);
   if (plan.blocked.length) {
     const why = plan.before ? "This project changed these factory files. Move the changes into the software-factory project first" : "These files already exist and are different. Move them first";
     throw new Stop(`${why}. Nothing was changed.\n${showLines(plan.blocked)}`);
   }
-  const { lookInAfterMinutes, limits, fullLane, night, agents } = readJson(inKit(CONFIG_FILE));
-  const config = { ...guessChecks(target), lookInAfterMinutes, limits, fullLane, night, agents };
+  const config = newConfig(target);
   const settings = mergeSettings(join(target, ".claude/settings.json"));
   const guide = guideFor(join(target, "AGENTS.md"));
   git(["switch", "-q", "-c", BRANCH], { cwd: target });
@@ -164,7 +181,7 @@ export function install({ args: [folder] }) {
   for (const path of plan.remove) rmSync(join(target, path));
   put(target, RECORD, `${JSON.stringify(plan.record, null, 2)}\n`);
   addSkills(target);
-  if (!existsSync(join(target, CONFIG_FILE))) put(target, CONFIG_FILE, `${JSON.stringify(config, null, 2)}\n`);
+  if (config) put(target, CONFIG_FILE, `${JSON.stringify(config, null, 2)}\n`);
   put(target, ".claude/settings.json", `${JSON.stringify(settings, null, 2)}\n`);
   put(target, "AGENTS.md", guide);
   pointClaudeAtGuide(target);

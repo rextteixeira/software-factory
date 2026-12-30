@@ -20,11 +20,8 @@ export function nextStop(clock, now = new Date()) {
 }
 
 function provenRuns(cwd) {
-  const base = mainRef(cwd);
-  return mergedIds(cwd, base).filter((id) => {
-    const proof = readProof({ cwd, ref: base, id });
-    return proof.evidence.length > 0 && proof.reviews.length > 0 && proof.overrules.length === 0;
-  }).length;
+  const proofs = mergedIds(cwd).map((id) => readProof({ cwd, ref: mainRef(cwd), id }));
+  return proofs.filter(({ reviews, overrules }) => reviews.length > 0 && overrules.length === 0).length;
 }
 
 export function night({ cwd, flags }) {

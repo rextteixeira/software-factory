@@ -17,6 +17,7 @@ test("status explains how to start a ticket only when none are open", (t) => {
   accepted(box.newTicket());
   assert.equal(lead(["status"]).output, `T-001  to build       next: builder   ${TICKET.title} (fast lane)
        not started
+       building 0 min, checking 0 min
 0 tickets merged so far.
 `);
 });

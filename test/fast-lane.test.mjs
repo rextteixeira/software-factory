@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { CONFIG_FILE, DEFAULTS, readJson } from "../factory/lib/config.mjs";
 import { laneOf, listProblems } from "../factory/lib/lane.mjs";
@@ -9,7 +10,8 @@ import { accepted, refused } from "./helpers/expect.mjs";
 import { makeSandbox, TICKET, WORK } from "./helpers/sandbox.mjs";
 
 const id = "T-001";
-const risky = { touch: `${TICKET.touch}, src/payments.mjs` };
+const risky = { risk: "high" };
+const fullLane = { payments: "pay(?!load)" };
 
 function project(t, changes) {
   const box = makeSandbox();
@@ -38,26 +40,12 @@ const planned = (fields, config = DEFAULTS) => laneOf({ ticket: header(fields), 
 
 test("the ticket's own facts pick the lane, and nothing in it can ask for the fast one", () => {
   assert.equal(planned("").name, "fast");
-  assert.equal(planned("risk: normal\ngates: no\nchanges_tests: no").name, "fast");
-  for (const fact of ["risk: high", "gates: yes", "changes_tests: yes"]) {
+  assert.equal(planned("risk: normal\ngates: no\nchanges_tests: yes").name, "fast");
+  for (const fact of ["risk: high", "gates: yes"]) {
     assert.deepEqual(planned(`${fact}\nlane: fast\nfast: yes`), { name: "full", why: fact });
   }
-  for (const [path, topic] of [
-    ["src/saveNotes.mjs", "saves"], ["src/payments/**", "payments"], ["lib/deleteUser.py", "deleting data"],
-    ["app/login.tsx", "sign-in"], ["src/api-key.mjs", "secrets"], ["db/migrations/**", "database changes"],
-  ]) assert.deepEqual(planned(`touch: docs/a.md, ${path}`), { name: "full", why: `${path} matches ${topic}` });
-});
-
-test("ordinary words stay in the fast lane, and risky ones in any spelling don't", () => {
-  const topic = (line) => Object.keys(DEFAULTS.fullLane).find((name) => new RegExp(DEFAULTS.fullLane[name], "i").test(line));
-  for (const line of ["const payload = author.name;", "event.preventDefault();", "assigning a colour", "a plugin for logging", "font-size: 12px;", "button.removeEventListener(name, run)", "update the page and set a title", "Removes the border"]) {
-    assert.equal(topic(line), undefined, line);
-  }
-  for (const [line, expected] of [
-    ["localStorage.setItem(key, value)", "saves"], ["await fs.writeFile(path, text)", "saves"], ["const userPayment = 1;", "payments"], ["user_pay(5)", "payments"], ["createCharge(5)", "payments"], ["fs.renameSync(a, b)", "saves"],
-    ["rmSync(folder)", "deleting data"], ["DELETE FROM notes", "deleting data"], ["removeUser(id)", "deleting data"], ["jwt.sign(user)", "sign-in"], ["requireAuth(user)", "sign-in"], ["Sign in to continue", "sign-in"],
-    ["process.env.STRIPE_KEY", "payments"], ["const accessToken = read();", "secrets"], ["ALTER TABLE notes", "database changes"], ["op.drop_table(name)", "database changes"], ["UPDATE users SET x = 1", "database changes"],
-  ]) assert.equal(topic(line), expected, line);
+  assert.equal(planned("touch: src/payments.mjs, lib/deleteUser.py").name, "fast");
+  assert.deepEqual(planned("touch: docs/a.md, src/Payments/**", { fullLane }), { name: "full", why: "src/Payments/** matches payments" });
 });
 
 test("when the script can't tell, it picks the full lane", () => {
@@ -67,15 +55,21 @@ test("when the script can't tell, it picks the full lane", () => {
     assert.equal(planned(fields).name, "full", fields);
   }
   for (const pattern of ["(", null, 5]) {
-    const fullLane = { ...DEFAULTS.fullLane, payments: pattern };
-    assert.equal(planned("", { ...DEFAULTS, fullLane }).name, "full");
-    assert.match(listProblems(fullLane).join(), /^fullLane: payments /);
+    const broken = { payments: pattern };
+    assert.equal(planned("", { fullLane: broken }).name, "full");
+    assert.match(listProblems(broken).join(), /^fullLane: payments /);
   }
-  assert.deepEqual(readJson(CONFIG_FILE).fullLane, DEFAULTS.fullLane);
-  assert.deepEqual(listProblems(DEFAULTS.fullLane), []);
 });
 
-test("one agent that built nothing checks a fast ticket", (t) => {
+test("new projects and this one start with no full-lane list and room for 1500 lines", (t) => {
+  const { box } = project(t);
+  for (const config of [DEFAULTS, readJson(CONFIG_FILE), readJson(join(box.main, CONFIG_FILE))]) {
+    assert.deepEqual([config.fullLane, config.limits.lines], [{}, 1500]);
+  }
+  assert.equal(parseTicket(readFileSync("tickets/TEMPLATE.md", "utf8")).lines, null);
+});
+
+test("one review by an agent that built nothing proves a fast ticket", (t) => {
   const { box, lead, shows, brief } = project(t);
   shows(/T-001.*next: builder.*\(fast lane\)/, "status");
   refused(box.take(id, "checker", "claude"), /Nothing has been built/);
@@ -88,44 +82,35 @@ test("one agent that built nothing checks a fast ticket", (t) => {
   const { folder, ...taken } = box.take(id, "checker", handoff.agent);
   accepted(taken);
   const checker = (...args) => box.factory(handoff.agent, "checker")(args, { cwd: folder });
-  accepted(checker("evidence", id, "--covers", "1", "--run", "node src/main.mjs Ada", "--expect", "Hello Ada!"));
-  shows(/T-001.*next: checker/, "status");
-  refused(box.gate(id), /\[review\]/);
+  const before = box.gate(id);
+  refused(before, /\[review\]/);
+  assert.doesNotMatch(before.output, /\[evidence\]/);
   accepted(checker("review", id, "--summary", "Read the change and ran it with odd names.", "--tried", "an empty name"));
   accepted(box.gate(id));
   accepted(lead("finish", id));
   shows(/T-001 is proven\. Next step: rex\. ready to merge\nThis ticket is in the fast lane\./, "brief", id);
+  box.run("git", ["--git-dir", `${box.root}/origin.git`, "update-ref", "refs/heads/main", `refs/heads/factory/${id}`]);
+  shows(/Only 1 of 2 supervised tickets/, "night");
 });
 
-test("a fast ticket becomes full once its code matches main's list, and one checker is no longer enough", (t) => {
+test("a fast ticket becomes full once a changed file matches main's list, and one checker is no longer enough", (t) => {
   const { box, shows, brief } = project(t);
   accepted(box.build(id));
   for (const step of [box.prove, box.review]) accepted(step(id, "claude"));
   accepted(box.gate(id));
   const config = readJson(join(box.main, CONFIG_FILE));
-  box.seedProject({ [CONFIG_FILE]: JSON.stringify({ ...config, fullLane: { greetings: "hello" } }) });
+  box.seedProject({ [CONFIG_FILE]: JSON.stringify({ ...config, fullLane: { greetings: "greet\\.mjs" } }) });
   refused(box.gate(id), /\[second-agent\]/);
-  shows(/T-001.*next: verifier.*\(full lane, a changed line matches greetings\)/, "status");
-  refused(box.take(id, "checker", "antigravity"), /full lane, a changed line matches greetings/);
+  shows(/T-001.*next: verifier.*\(full lane, src\/greet\.mjs matches greetings\)/, "status");
+  refused(box.take(id, "checker", "antigravity"), /full lane, src\/greet\.mjs matches greetings/);
   assert.equal(brief().agent, "antigravity");
   accepted(box.prove(id, "antigravity"));
   accepted(box.gate(id));
 });
 
-test("a removed or repeated line counts as a changed line", (t) => {
-  const { box, shows } = project(t, { touch: "lib/**" });
-  const [plain, pay] = ["export const a = 1;\n", "-- pay(2)\n"];
-  box.seedProject({ "src/a.txt": plain + pay });
-  accepted(box.newTicket({ kind: "chore", verify: "", touch: "src/a.txt" }));
-  for (const [text, lane] of [[plain, /payments/], [plain + pay + plain + pay, /payments/], [plain + plain + pay, /\(fast lane\)/]]) {
-    accepted(box.build("T-002", { "src/a.txt": text }));
-    shows(new RegExp(`T-002.*${lane.source}`), "status");
-  }
-});
-
 test("in the full lane both checkers finish before the builder gets every problem", (t) => {
   const { box, lead, shows, brief, sendBack } = project(t, risky);
-  shows(/T-001.*\(full lane, src\/payments\.mjs matches payments\)/, "status");
+  shows(/T-001.*\(full lane, risk: high\)/, "status");
   accepted(box.build(id));
   shows(/T-001.*next: verifier/, "status");
   assert.match(sendBack("reviewer", "claude", "Empty name").output, /The verifier finishes first/);
@@ -158,7 +143,7 @@ test("a repeated touch line can't hide a listed file from the full lane", (t) =>
   refused(box.gate(id), /\[second-agent\]/);
 });
 
-test("a full ticket needs another agent for the proof even at normal risk", (t) => {
+test("a full ticket needs another agent for the proof", (t) => {
   const { box, brief } = project(t, risky);
   accepted(box.build(id, WORK, { agent: "antigravity" }));
   assert.deepEqual([brief().agent, brief("--as", "reviewer").agent], ["codex", "claude"]);
@@ -166,4 +151,53 @@ test("a full ticket needs another agent for the proof even at normal risk", (t) 
   refused(box.gate(id), /\[second-agent\] The full lane needs every result proven by a different agent/);
   accepted(box.review(id, "codex"));
   accepted(box.gate(id));
+});
+
+test("after a fix the same checker sees what was sent back and only what changed", (t) => {
+  const { box, lead, shows, brief, sendBack } = project(t);
+  const fix = (round, options) => accepted(box.build(id, { "src/greet.mjs": `${WORK["src/greet.mjs"]}export const round = ${round};\n` }, { session: `round-${round}`, ...options }));
+  accepted(box.build(id));
+  assert.doesNotMatch(brief().task, /git diff/);
+  accepted(sendBack("checker", "claude", "Empty name", "Wrong mark"));
+  fix(2);
+  const { agent, task } = brief();
+  assert.equal(agent, "claude");
+  assert.match(task, /claude[\s\S]*Empty name[\s\S]*Wrong mark/);
+  const commands = task.match(/^git diff .*$/gm);
+  assert.equal(commands.length, 1);
+  const { folder, ...taken } = box.take(id, "checker", "claude");
+  accepted(taken);
+  const diff = box.run("/bin/bash", ["-c", commands[0]], { cwd: folder }).output;
+  assert.match(diff, /^\+export const round = 2;$/m);
+  assert.deepEqual(diff.match(/^diff --git .*$/gm), ["diff --git a/src/greet.mjs b/src/greet.mjs"]);
+  refused(box.gate(id), /\[review\]/);
+  accepted(box.review(id, "claude"));
+  accepted(box.gate(id));
+  fix(3, { agent: "claude" });
+  refused(box.gate(id), /older review is for different code/);
+  assert.equal(brief().agent, "antigravity");
+  assert.match(brief().task, /^git diff /m);
+  assert.doesNotMatch(brief().task, /Empty name/);
+  accepted(sendBack("checker", "antigravity", "Too cheerful"));
+  accepted(lead("overrule", id, "--rex-said", "cheerful is fine"));
+  fix(4);
+  assert.doesNotMatch(brief().task, /Too cheerful/);
+  shows(/T-001.*needs review.*next: checker/, "status");
+});
+
+test("close hides a ticket and frees its files until unpark", (t) => {
+  const { box, lead, shows, brief } = project(t);
+  accepted(box.newTicket({ touch: TICKET.touch }));
+  shows(/T-002.*next: waiting/, "status");
+  accepted(box.take(id, "builder", "codex"));
+  refused(lead("close", id), /--why/);
+  accepted(lead("close", id, "--why", "not needed"));
+  for (const command of ["status", "next"]) assert.doesNotMatch(lead(command).output, /T-001/);
+  shows(/T-002.*next: builder/, "status");
+  refused(box.take(id, "builder", "codex"), /T-001 is closed: not needed/);
+  accepted(box.run("git", ["ls-remote", "--exit-code", "origin", "refs/heads/factory/T-001"]));
+  refused(lead("close", id, "--why", "again"), /not an open ticket/);
+  accepted(lead("unpark", id, "--rex-said", "bring it back"));
+  shows(/T-001.*to build.*next: builder/, "status");
+  assert.equal(brief().role, "builder");
 });

@@ -6,7 +6,7 @@ import { readProof } from "./proof.mjs";
 import { leakRules } from "./rules.mjs";
 import { proofProblems, staticProblems } from "./gate.mjs";
 import { laneOf } from "./lane.mjs";
-import { historyOf, readFlag } from "./ledger.mjs";
+import { historyOf, readFlag, readLedger } from "./ledger.mjs";
 import { overlap } from "./glob.mjs";
 
 export const branchOf = (id) => `factory/${id}`;
@@ -52,6 +52,7 @@ export function open({ cwd, base = mainRef(cwd), head = "HEAD" }) {
 
 export function openTicket(cwd, id) {
   const ref = `origin/${branchOf(needId(id))}`;
+  if (mergedIds(cwd).includes(id)) throw new Stop(`${id} is already merged.`);
   if (!git(["rev-parse", "-q", "--verify", ref], { cwd, allowFail: true })) {
     throw new Stop(`${id} has no open branch. Run: node factory/cli.mjs status`);
   }
@@ -71,10 +72,11 @@ export function blockerOf(claim, claims) {
 
 export function openIds(cwd) {
   const merged = new Set(mergedIds(cwd));
+  const events = readLedger(cwd);
   return git(["for-each-ref", "--format=%(refname:short)", "refs/remotes/origin/factory/"], { cwd })
     .split("\n")
     .map((name) => /^origin\/factory\/(T-\d+)$/.exec(name)?.[1])
-    .filter((id) => id && !merged.has(id))
+    .filter((id) => id && !merged.has(id) && historyOf(events, id).parked?.type !== "close")
     .sort();
 }
 

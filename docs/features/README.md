@@ -3,8 +3,8 @@
 What Rex and their agents can do with the factory, and what proves each part works. Agents read this to decide what to try. Keep one page per area, listed here.
 
 - [Tickets](tickets.md): write one, hand it over, see where it stands
-- [Proof](proof.md): evidence, review, sending work back
-- [Control](control.md): stop, park, night shift, report, install
+- [Proof](proof.md): the one check, the full lane, sending work back
+- [Control](control.md): stop, park, close, night shift, report, install
 
 ## Trying things safely
 

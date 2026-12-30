@@ -13,7 +13,7 @@ Why the factory is built this way, and what it can't do.
 | Checker, fast lane | Antigravity, or Claude or Codex if Antigravity built | One independent agent can run the app and inspect the code. Antigravity has browser access. |
 | Verifier, full lane | Antigravity, Gemini Helium, or Codex if Antigravity built | Use browser access for proof while keeping a separate reviewer. |
 | Reviewer, full lane | Claude for Codex or Antigravity builds, Codex for Claude builds | A different model can catch assumptions the builder missed. |
-| Gardener | Codex, reviewed by Claude | Saves Claude's limit for judgment |
+| Gardener | Codex, checked by the other two | Saves Claude's limit for judgment |
 | Pass or fail | `factory/cli.mjs` | A script can't be talked round |
 
 Difficulty guides assignment. Risk controls how much checking the change needs. When two builders fit equally well, the least recent submitter goes first. An agent with no submissions goes first, with Codex first if both are new. The fallback fast checker follows the same rule using evidence, reviews and send-backs. The script reads the local ledger and excludes everyone who built any part from checking.
@@ -25,9 +25,12 @@ Models and effort levels are in `factory.config.json`.
 ## Decisions
 
 - **Checks beat instructions.** Order of preference: make it impossible, let types refuse it, add a rule, add a test, write it down.
-- **Low risk needs one check, not two.** The script picks the lane from the ticket and the code, using the list on main, so no ticket can ask for less. When it can't tell, it picks full.
-- **Problems travel together.** Both checkers finish before the builder starts again, and one round counts as one send-back.
-- **Proof is tied to code.** The fingerprint covers every changed file. Changing one cancels the proof. Updating the branch from main keeps it, unless main changed the same file.
+- **Build once, check once, merge.** Checking used to take far longer than building. Now one independent review is all a normal ticket needs, and it says what was run and what happened. GitHub still runs the tests again.
+- **The full lane is the exception.** Only `risk: high`, `gates: yes`, a header that can't be read or a file path on the project's own `fullLane` list on main gets two checks. The lead judges the risk and says why in the ticket. Words inside the code don't count, because they caught ordinary changes. When the script can't read the ticket or the list, it picks full.
+- **A second look covers the fix.** After a send-back, the same checker reads only what changed since. The new code still needs a new review, so no old approval carries over.
+- **One big ticket beats several small ones.** Related changes go to one builder, up to 1500 changed lines.
+- **Problems travel together.** Whoever checks sends everything back at once. In the full lane both checks finish before the builder starts again. One round counts as one send-back.
+- **Proof is tied to code.** The fingerprint covers every changed file. Changing one cancels the review and any evidence. Updating the branch from main keeps it, unless main changed the same file.
 - **GitHub repeats the work.** It runs the checks, the new test against the old code, and every recorded command. It uses the gate from main, so a pull request can't loosen its own gate.
 - **The ticket is the first commit and never changes.** Otherwise a builder could move the finish line.
 - **Tests must fail first.** For features and fixes, the new test runs against the old code and has to fail there.
@@ -40,6 +43,8 @@ Models and effort levels are in `factory.config.json`.
 `factory-checks.yml` and `factory-proof.yml` in `.github/workflows/` decide what GitHub runs. They are two files with one job each because GitHub counts a skipped check as passed, so no job here may ever be skipped. The GitHub login on Rex's Mac can't change files in that folder, and that is on purpose: no agent can switch the checks off. Don't give it the `workflow` permission. Rex adds each file once through links that `setup` prints.
 
 To change it later, update the file in `factory/templates/workflows/` in a normal ticket with `gates: yes` and `.github/workflows/**` under `touch`. Before the ticket is proven, Rex opens the ticket's branch on GitHub, edits the real file there to match, and puts `Factory-Builder: rex none` in the commit description so the change is signed.
+
+A project may have its own versions of these files, for example to run on a Mac. `install` never touches `.github`. An update copies the project's live files into its `factory/templates/workflows/`, so `doctor` and `protect` compare them with themselves. The live files only have to keep calling `gate` and `ci-checks`, in jobs called `proof` and `checks`.
 
 ## What this can't do
 

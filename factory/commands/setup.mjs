@@ -8,12 +8,11 @@ import { listProblems } from "../lib/lane.mjs";
 import { bookProblems } from "../lib/rules.mjs";
 import { parseTicket, ticketProblems } from "../lib/ticket.mjs";
 import { AGENTS } from "../lib/agent.mjs";
-import { gh, repoSlug, WORKFLOWS, workflowLink } from "../lib/github.mjs";
+import { ACTIONS_APP, gh, repoSlug, WORKFLOWS, workflowLink } from "../lib/github.mjs";
 import { showLines } from "../lib/context.mjs";
 
 const HOOKS = ["pre-commit", "commit-msg", "pre-push"];
 const REQUIRED = ["checks", "proof"];
-const ACTIONS_APP = 15368;
 
 function hookFolder(cwd) {
   return resolve(cwd, git(["rev-parse", "--git-path", "hooks"], { cwd }));
@@ -45,14 +44,9 @@ function workflowProblem(cwd, slug) {
   return found.filter(Boolean).join("\n") || null;
 }
 
-function mergeRules(slug) {
-  const text = gh(["api", `repos/${slug}/rules/branches/main`], { allowFail: true });
-  return text ? JSON.parse(text) : [];
-}
-
 export function doctor({ cwd }) {
   const slug = repoSlug(cwd);
-  const rules = slug ? mergeRules(slug) : [];
+  const rules = JSON.parse((slug && gh(["api", `repos/${slug}/rules/branches/main`], { allowFail: true })) || "[]");
   const checks = rules.find((rule) => rule.type === "required_status_checks")?.parameters.required_status_checks ?? [];
   git(["fetch", "-q", "origin"], { cwd, allowFail: true });
   const workflow = workflowProblem(cwd, slug);

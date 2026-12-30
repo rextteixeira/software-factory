@@ -161,24 +161,23 @@ export function proofProblems(change, proof, lane) {
       found.push(problem("forged-proof", `${record.name} says ${record.by} made it, but its commit is not signed by that agent, or it was edited later.`, "Remove it and record the proof again with the factory command."));
     }
   }
-  const current = (record) => isKnown(record.by) && record.fingerprint === fingerprint;
-  const usable = (record) => current(record) && independent(record, builders);
-  const evidence = proof.evidence.filter(usable);
-  const stale = proof.evidence.some((record) => isKnown(record.by) && record.fingerprint !== fingerprint);
-  const own = proof.evidence.some((record) => current(record) && !independent(record, builders));
-  ticket.doneWhen.forEach((text, index) => {
-    if (evidence.some((record) => record.covers.includes(index + 1))) return;
-    const why = own ? " The builder can't prove its own work." : stale ? " Older evidence is for different code." : "";
-    found.push(problem("evidence", `No current evidence for "${text}".${why}`, `A verifier or checker runs: node factory/cli.mjs evidence ${change.id} --covers ${index + 1} ...`));
-  });
+  const usable = (record) => isKnown(record.by) && record.fingerprint === fingerprint && independent(record, builders);
+  const isOld = (record) => isKnown(record.by) && record.fingerprint !== fingerprint;
   const reviews = proof.reviews.filter((record) => usable(record) && (record.session === "none" || record.session !== lead.session));
-  if (reviews.length === 0) {
-    found.push(problem("review", "No current review by an agent that did not build or plan it.", `A reviewer or checker runs: node factory/cli.mjs review ${change.id} ...`));
+  if (lane.name === "full") {
+    const evidence = proof.evidence.filter(usable);
+    const why = proof.evidence.some(isOld) ? " Older evidence is for different code." : "";
+    const unproven = (records) => ticket.doneWhen.map((_, index) => index + 1).filter((number) => !records.some((record) => record.covers.includes(number)));
+    for (const number of unproven(evidence)) {
+      found.push(problem("evidence", `No current evidence for "${ticket.doneWhen[number - 1]}".${why}`, `A verifier runs: node factory/cli.mjs evidence ${change.id} --covers ${number} ...`));
+    }
+    if (reviews.length > 0 && reviews.every((review) => unproven(evidence.filter((record) => record.by !== review.by)).length > 0)) {
+      found.push(problem("second-agent", "The full lane needs every result proven by a different agent than the one that reviewed it."));
+    }
   }
-  const provenWithout = (reviewer) =>
-    ticket.doneWhen.every((_, index) => evidence.some((record) => record.by !== reviewer && record.covers.includes(index + 1)));
-  if (lane.name === "full" && reviews.length > 0 && !reviews.some((review) => provenWithout(review.by))) {
-    found.push(problem("second-agent", "The full lane needs every result proven by a different agent than the one that reviewed it."));
+  if (reviews.length === 0) {
+    const why = proof.reviews.some(isOld) ? " The older review is for different code." : "";
+    found.push(problem("review", `No current review by an agent that did not build or plan it.${why}`, `A reviewer or checker runs: node factory/cli.mjs review ${change.id} ...`));
   }
   const cleared = new Set(proof.overrules.filter((record) => record.fingerprint === fingerprint).flatMap((record) => record.clears));
   for (const bounce of proof.bounces.filter((record) => record.fingerprint === fingerprint)) {
