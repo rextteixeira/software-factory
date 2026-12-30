@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "570e4d362a",
+  "fingerprint": "54162744b6fad76c",
+  "at": "2026-12-30T09:59:43.080Z",
+  "covers": [
+    10
+  ],
+  "kind": "command",
+  "command": "node -e 'import(\"node:fs\").then(async f=>{const {execFileSync}=await import(\"node:child_process\");for(const p of [\".agents/skills/factory-lead/SKILL.md\",\".agents/skills/factory-night/SKILL.md\"])for(const l of f.readFileSync(p,\"utf8\").split(\"\\n\"))if(/four/.test(l))console.log(p+\": \"+l);const files=execFileSync(\"git\",[\"ls-files\"],{encoding:\"utf8\"}).split(\"\\n\").filter(x=>x&&!/^(proof|tickets|test)\\//.test(x)&&x!==\"factory/templates/verify-app.md\"&&f.statSync(x).isFile());const hits=files.filter(x=>/two (tickets )?at once|at most two|more than two/i.test(f.readFileSync(x,\"utf8\")));console.log(\"stale=\"+hits.length+(hits.length?\":\"+hits.join(\",\"):\"\"))})'",
+  "expect": [
+    "up to four tickets at once, as long as",
+    "Work on up to four tickets at once.",
+    "stale=0"
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": ".agents/skills/factory-lead/SKILL.md: Work on up to four tickets at once, as long as they don't change the same files. `status` shows `next: waiting` for a ticket that has to wait, and names the one it waits for.\n.agents/skills/factory-night/SKILL.md: 2. For builder, verifier or reviewer steps, use `brief` and `delegate_task` as in the lead skill. For `next: lead`, run the `finish`, `update` or `merge` command it shows, following the lead skill's finish steps, or handle failed checks as below. Work on up to four tickets at once. After starting agents, end your turn and wait for them to report.\nstale=0\n"
+}
