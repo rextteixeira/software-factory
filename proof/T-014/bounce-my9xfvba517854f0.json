@@ -1,0 +1,8 @@
+{
+  "by": "codex",
+  "session": "ebe94d00f1",
+  "fingerprint": "a19bccfe17ee7677",
+  "at": "2026-12-30T09:22:52.859Z",
+  "class": "ticket-order",
+  "why": "Rule 9 says the lower number goes first when two unstarted tickets overlap. Builder take filters out all unstarted claims, so it lets the higher number jump the queue and reverses the waiting order. The concurrent test accepts any winner. Shown by: Create two unstarted tickets T-001 touching src/** and T-002 touching src/greet.mjs. Run node factory/cli.mjs status, then in a fresh worktree run node factory/cli.mjs take T-002 --as builder and run status again. T-002 goes from waiting for T-001 to started, and T-001 now waits for T-002."
+}

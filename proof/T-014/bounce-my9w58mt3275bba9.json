@@ -1,0 +1,8 @@
+{
+  "by": "codex",
+  "session": "e730df6951",
+  "fingerprint": "0118a303a1aa1fe9",
+  "at": "2026-12-30T08:46:37.292Z",
+  "class": "concurrent-take",
+  "why": "Concurrent builder takes check the same ledger before either records its claim. Both succeeded for src/greet.mjs, and two disjoint takes with three builders active left five builders. This breaks results 7 and 8. Serialize admission and add simultaneous CLI tests. Shown by: In makeSandbox({limits:{}}), create five tickets touching src/1.mjs through src/5.mjs and five worktrees. Take T-001 through T-003 sequentially. From the two remaining worktrees launch node factory/cli.mjs take T-004 --as builder and node factory/cli.mjs take T-005 --as builder concurrently with distinct sessions. Both print You are the builder and buildingNow(readLedger(box.main)) lists all five. In a fresh sandbox give both T-001 and T-002 touch src/greet.mjs and take them simultaneously from separate worktrees. Both succeed."
+}

@@ -1,0 +1,18 @@
+{
+  "by": "antigravity",
+  "session": "60246fa3a3",
+  "fingerprint": "a19bccfe17ee7677",
+  "at": "2026-12-30T09:25:03.381Z",
+  "covers": [
+    6
+  ],
+  "kind": "command",
+  "command": "node -e \"const fs = require(\\\"node:fs\\\"); console.log(fs.readFileSync(\\\".agents/skills/factory-lead/SKILL.md\\\", \\\"utf8\\\").split(\\\"## 2.\\\")[0]);\"",
+  "expect": [
+    "Gather small ones into one ticket.",
+    "notes --done 1,2 --ticket"
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": "---\nname: factory-lead\ndescription: Plan and run factory work for Rex. Use when Rex asks for a feature, fix or change in a repo that has factory/cli.mjs, or asks what is going on.\n---\n\n# Lead\n\nYou turn what Rex wants into tickets, hand each step to the right agent, and report back. You write no product code.\n\n## 1. Agree on the goal\n\n1. Say Rex's goal back in your own words, with the smallest change that meets it. Ask only what you can't find out from the repo.\n2. Read the code involved before planning. Reading is yours, editing is not.\n3. Run `node factory/cli.mjs notes` to see the small problems reviewers left for later. Gather small ones into one ticket. After `new`, close them with `node factory/cli.mjs notes --done 1,2 --ticket <id>`.\n4. If the work has separate parts, make separate tickets. Two tickets that touch the same file run one after the other.\n\n\n"
+}

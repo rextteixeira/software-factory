@@ -16,6 +16,8 @@ After a builder takes a ticket, run `node factory/cli.mjs status`. Once the curr
 
 After proof and review, run `node factory/cli.mjs finish T-001`, then `node factory/cli.mjs status`. On GitHub, `finish` marks the pull request ready for review. If the branch is behind main, run the command shown by `status`, for example `node factory/cli.mjs update T-001`. Then run `status` again. When it shows `node factory/cli.mjs merge T-001`, run that in the main folder, then `git pull --ff-only`.
 
+Builders can work on four tickets at once (`limits.parallel`). Tickets whose `touch` lists could match the same file run one after the other. Run `node --test test/parallel.test.mjs` to check both.
+
 Use `node --test test/github-green.test.mjs test/update-branch.test.mjs` to exercise these outcomes offline.
 
 **What proves it works.**
@@ -23,6 +25,8 @@ Use `node --test test/github-green.test.mjs test/update-branch.test.mjs` to exer
 - With no open tickets and the factory running, `status` prints `To start one, open a Claude thread in this project and describe the change you want.` after `No open tickets.`. While stopped, it shows the stop reason and merged count without suggesting a new ticket.
 - `new` prints `Created T-001` and a branch called `factory/T-001`.
 - `status` shows the ticket as `to build` with `next: builder`.
+- A ticket that shares files with one already under way, or with a lower numbered one nobody has started, shows `next: waiting` in `status`, `brief` and `night`, and names it. Once that one is merged or parked, it shows `next: builder` again.
+- A builder's `take` is refused with `T-002 waits for T-001` whenever `status` shows it waiting for the files of T-001, and a fifth builder with the names of the four at work. When two builders run `take` at the same moment, the second is judged after the first has its claim, so both rules still hold. If its setup fails, `take` claims nothing, and a fresh builder can take the ticket.
 - When an agent is next, `brief` prints JSON with `role`, `agent`, `isolation`, `target` and `task`.
 - When Rex is next, `brief` exits successfully and prints the ticket state, `Next step: rex` and the same detail as `status`. A parked ticket shows why it was parked.
 - A finished branch behind main shows `next: lead` with the update command. If a current branch awaits GitHub or its merge, the others show `next: waiting` and name that ticket. Otherwise the lowest numbered branch needing an update goes first.

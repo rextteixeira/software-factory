@@ -3,11 +3,11 @@ import { whoAmI } from "../lib/agent.mjs";
 import { buildersOf, leadOf } from "../lib/change.mjs";
 import { independent } from "../lib/gate.mjs";
 import { countMatches, leakRules } from "../lib/rules.mjs";
-import { buildingNow, historyOf, readFlag, readLedger, record } from "../lib/ledger.mjs";
+import { buildingNow, historyOf, lockLedger, openNotes, readFlag, readLedger, record } from "../lib/ledger.mjs";
 import { requireClean, saveProof } from "../lib/proof.mjs";
 import { failedSetup, runChecks } from "../lib/runner.mjs";
 import { findPull, gh, pullBody, repoSlug } from "../lib/github.mjs";
-import { branchOf, mainRef, needId, open, openIds, openTicket, refresh, refuseIfStopped, show } from "../lib/context.mjs";
+import { blockerOf, branchOf, claimOf, mainRef, needId, open, openIds, openTicket, refresh, refuseIfStopped, show } from "../lib/context.mjs";
 
 const NIGHT_IS_OVER_MS = 2 * 60 * 60 * 1000;
 const ROLES = ["builder", "verifier", "reviewer"];
@@ -60,6 +60,15 @@ function checkProblems(view) {
   return view.code.length ? view.code : runChecks(view.change, view.config, console.error);
 }
 
+function readClaim(cwd, id, events) {
+  try {
+    return claimOf(id, openTicket(cwd, id), events);
+  } catch (error) {
+    if (error instanceof Stop) return { id, touch: [], began: Infinity };
+    throw error;
+  }
+}
+
 export function take({ cwd, args: [id], flags }) {
   needId(id);
   const role = flags.as;
@@ -71,20 +80,30 @@ export function take({ cwd, args: [id], flags }) {
   refresh(cwd);
   const before = openTicket(cwd, id);
   const me = whoAmI();
-  if (role === "builder") {
+  const refuseUnlessFree = () => {
+    refuseIfStopped(cwd);
+    refuseIfParked(cwd, id);
+    if (role !== "builder") return requireIndependent(before, me, role === "verifier" ? "prove" : "review");
     const night = readFlag("night", cwd);
     const late = night ? Date.now() - Date.parse(night.until) : -1;
     if (late > 0 && late < NIGHT_IS_OVER_MS) throw new Stop("The night shift is over, so nothing new starts. Run: node factory/cli.mjs report");
-    const { taken } = historyOf(readLedger(cwd), id);
+    const events = readLedger(cwd);
+    const { taken } = historyOf(events, id);
     if (taken && taken.session !== me.session && !flags.replace) {
       throw new Stop(`Another builder has had ${id} since ${new Date(taken.at).toLocaleTimeString()}. If it was cancelled, take it over with --replace.`);
     }
-    const busy = buildingNow(readLedger(cwd)).filter((other) => other !== id);
-    if (busy.length >= before.config.limits.parallel) throw new Stop(`${busy.join(" and ")} are already being built. The limit is ${before.config.limits.parallel} at once.`);
-  } else requireIndependent(before, me, role === "verifier" ? "prove" : "review");
+    const busy = buildingNow(events).filter((other) => other !== id);
+    if (busy.length >= before.config.limits.parallel) throw new Stop(`${busy.join(", ")} are already being built. The limit is ${before.config.limits.parallel} at once.`);
+    const others = openIds(cwd).filter((other) => other !== id && !historyOf(events, other).parked);
+    const blocker = blockerOf(claimOf(id, before, events), others.map((other) => readClaim(cwd, other, events)));
+    if (blocker) throw new Stop(`${id} waits for ${blocker.id}, which changes the same files. Start it once ${blocker.id} is merged or parked.`);
+  };
+  refuseUnlessFree();
   git(["checkout", "-q", "--detach", `origin/${branchOf(id)}`], { cwd });
   const setup = failedSetup(before.config, cwd);
   if (setup) throw new Stop(`${before.config.setup} failed:\n${shorten(setup.output, 2000)}`);
+  lockLedger(cwd);
+  refuseUnlessFree();
   record({ type: "take", ticket: id, role, by: me.name, session: me.session }, cwd);
   const text = git(["show", `HEAD:tickets/${id}.md`], { cwd });
   return `You are the ${role} for ${id}, working as ${me.name}.\n\n${text}`;
@@ -193,10 +212,13 @@ export function review({ cwd, args: [id], flags }) {
   const { view, me } = openToJudge(cwd, id, "review");
   if ((flags.summary ?? "").trim().length < 20) throw new Stop('Add --summary "what you checked and why it holds".');
   if (!flags.tried?.length) throw new Stop('Add --tried "input you used to try to break it, and what happened", once per attempt.');
-  store(cwd, id, "review", view, { ...signature(view, me), summary: flags.summary, tried: flags.tried });
-  record({ type: "review", ticket: id, by: me.name }, cwd);
+  const later = [...new Set((flags.later ?? []).map((text) => text.trim().replace(/\s+/g, " ")))];
+  if (later.includes("")) throw new Stop("Not saved. A --later note is empty.");
+  store(cwd, id, "review", view, { ...signature(view, me), summary: flags.summary, tried: flags.tried, ...(later.length && { later }) });
+  const known = openNotes(readLedger(cwd)).filter((note) => note.ticket === id).map((note) => note.text);
+  record({ type: "review", ticket: id, by: me.name, later: later.filter((text) => !known.includes(text)) }, cwd);
   confirmCurrent(cwd, view);
-  return `Review saved for ${id}.`;
+  return `Review saved for ${id}.${later.length ? ` Left for later: ${later.length}.` : ""}`;
 }
 
 export function bounce({ cwd, args: [id], flags }) {

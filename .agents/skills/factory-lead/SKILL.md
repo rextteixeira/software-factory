@@ -12,6 +12,7 @@ You turn what Rex wants into tickets, hand each step to the right agent, and rep
 1. Say Rex's goal back in your own words, with the smallest change that meets it. Ask only what you can't find out from the repo.
 2. Read the code involved before planning. Reading is yours, editing is not.
 3. If the work has separate parts, make separate tickets. Two tickets that touch the same file run one after the other.
+4. Run `node factory/cli.mjs notes` to see the small problems reviewers left for later. Gather small ones into one ticket. After `new`, close them with `node factory/cli.mjs notes --done 1,2 --ticket <id>`.
 
 ## 2. Write the ticket
 
@@ -28,13 +29,15 @@ Show Rex the ticket in plain words. During the day, wait for a yes. Then run `no
 
 ## 3. Run the loop
 
+Work on up to four tickets at once, as long as they don't change the same files. `status` shows `next: waiting` for a ticket that has to wait, and names the one it waits for.
+
 Repeat for each ticket while the next step is builder, verifier or reviewer. For `lead` or `github`, follow the finish steps below.
 
 1. `node factory/cli.mjs brief <id>` prints the exact handoff for the next step.
 2. Start that agent with T3 Code's `delegate_task`: pass `task`, `title`, `isolation` and `target` as printed. Don't add advice. If the agent needs to know something, the ticket was missing it.
 3. When it reports back, run `node factory/cli.mjs status`. Believe the status, not the message.
 
-After submission, `brief <id>` prints the verifier's handoff and `brief <id> --as reviewer` prints the reviewer's. Start both before waiting for either. Give each step a fresh agent, never one from an earlier step.
+After submission, `brief <id>` prints the verifier's handoff and `brief <id> --as reviewer` prints the reviewer's. Start both before waiting for either. Give each step a fresh agent, never one from an earlier step. If a verifier's last message names a small problem for later, tell Rex when you report.
 
 If a plan limit stops an agent, run `brief <id> --agent <name>` to use another one. The builder still can't check its own work. If nobody independent is left, park the ticket.
 

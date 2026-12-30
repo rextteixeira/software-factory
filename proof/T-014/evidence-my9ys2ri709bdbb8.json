@@ -1,0 +1,33 @@
+{
+  "by": "antigravity",
+  "session": "570e4d362a",
+  "fingerprint": "54162744b6fad76c",
+  "at": "2026-12-30T10:00:12.069Z",
+  "covers": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import assert from \"node:assert/strict\";import {readFileSync,readdirSync} from \"node:fs\";import {join} from \"node:path\";import {makeSandbox} from \"./test/helpers/sandbox.mjs\";import {open} from \"./factory/lib/context.mjs\";import {pullBody} from \"./factory/lib/github.mjs\";import {readLedger} from \"./factory/lib/ledger.mjs\";const box=makeSandbox({limits:{}});try{const lead=box.factory(\"claude\",\"lead\");console.log(\"empty:\"+lead([\"notes\"]).output.trim());box.newTicket({});box.seedTicket(\"T-002\",{title:\"Follow-up ticket\",touch:\"src/other.mjs\"});box.run(\"git\",[\"fetch\",\"-q\",\"origin\"]);assert.ok(box.build(\"T-001\").ok);assert.ok(box.prove(\"T-001\").ok);const rf=box.take(\"T-001\",\"reviewer\",\"claude\").folder;const rev=(args)=>box.factory(\"claude\",\"reviewer\")([\"review\",\"T-001\",\"--summary\",\"Checked the change and ran odd inputs.\",\"--tried\",\"empty name\",...args],{cwd:rf});const s=rev([\"--later\",\"tok \"+\"ghp_\"+\"1234567890abcdef1234567890abcdef1234\"]);const h=rev([\"--later\",\"see /\"+\"Users/alice/tmp.txt\"]);console.log(\"sec:\"+s.status+\" \"+s.output.trim().split(\"\\n\")[0]);console.log(\"hom:\"+h.status+\" \"+h.output.trim().split(\"\\n\")[0]);assert.equal(s.status,1);assert.equal(h.status,1);console.log(\"after-bad:\"+lead([\"notes\"]).output.trim());console.log(\"gate-bad:\"+box.gate(\"T-001\").output.trim().replace(/\\n/g,\" \"));const ok=rev([\"--later\",\"fix typo\",\"--later\",\"trim spaces\"]);console.log(\"rev:\"+ok.output.trim());console.log(\"gate:\"+box.gate(\"T-001\").output.trim());const pf=join(rf,\"proof\",\"T-001\");const rj=readFileSync(join(pf,readdirSync(pf).find(f=>f.startsWith(\"review-\"))),\"utf8\");console.log(\"saved-later:\"+JSON.parse(rj).later.join(\"|\"));console.log(\"status:\"+lead([\"status\"]).output.split(\"\\n\").find(l=>l.includes(\"note\")));console.log(\"list:\\n\"+lead([\"notes\"]).output.trim());console.log(\"finish:\\n\"+lead([\"finish\",\"T-001\"]).output.trim());console.log(\"report-sec:\"+lead([\"report\"]).output.split(\"\\n\").filter(l=>/Notes for later|fix typo|trim spaces/.test(l)).join(\" / \"));const v=open({cwd:box.main,head:\"origin/factory/T-001\"});const pb=pullBody({change:v.change,proof:v.proof,problems:v.missing,slug:\"o/r\",builders:[\"codex\"]});console.log(\"pr-sec:\"+pb.split(\"\\n\").filter(l=>/For later|fix typo|trim spaces/.test(l)).join(\" / \"));const bad=lead([\"notes\",\"--done\",\"1,99\",\"--ticket\",\"T-002\"]);console.log(\"bad:\"+bad.status+\" \"+bad.output.trim());const good=lead([\"notes\",\"--done\",\"1,2\",\"--ticket\",\"T-002\"]);console.log(\"good:\"+good.status+\" \"+good.output.trim());console.log(\"ledger:\"+JSON.stringify(readLedger(box.main).find(e=>e.type===\"notes-done\")))}finally{box.close()}'",
+  "expect": [
+    "No notes for later.",
+    "the secret rule blocks",
+    "the home-path rule blocks",
+    "No current review",
+    "Left for later: 2.",
+    "is proven for code",
+    "saved-later:fix typo|trim spaces",
+    "2 notes for later. Run: node factory/cli.mjs notes",
+    "Notes for later:",
+    "## Notes for later",
+    "## For later",
+    "Nothing was closed.",
+    "Closed 1, 2. T-002 takes over.",
+    "\"notes\":[1,2],\"into\":\"T-002\""
+  ],
+  "exit": 0,
+  "seconds": 9.9,
+  "output": "empty:No notes for later.\nsec:1 Not saved, because it contains something the secret rule blocks. Remove the secret and replace it at the provider. Anything committed here may already be public.\nhom:1 Not saved, because it contains something the home-path rule blocks. Use a path relative to the repo. A home folder path breaks elsewhere and shows a real person's name.\nafter-bad:No notes for later.\ngate-bad:Not proven, so this can't merge:   x [review] No current review by an agent that did not build or plan it.       The reviewer runs: node factory/cli.mjs review T-001 ...\nrev:Review saved for T-001. Left for later: 2.\ngate:T-001 is proven for code 2eccb8064dd4bc5e.\nsaved-later:fix typo|trim spaces\nstatus:2 notes for later. Run: node factory/cli.mjs notes\nlist:\n1. T-001: fix typo\n  2. T-001: trim spaces\nfinish:\nT-001 is proven and waiting for Rex to merge.\nNotes for later:\n  1. T-001: fix typo\n  2. T-001: trim spaces\nreport-sec:## Notes for later /   1. T-001: fix typo /   2. T-001: trim spaces\npr-sec:## For later / - fix typo / - trim spaces\nbad:1 Nothing was closed. 99 is not an open note. Run: node factory/cli.mjs notes\ngood:0 Closed 1, 2. T-002 takes over.\nledger:{\"at\":\"2026-12-30T10:00:21.916Z\",\"type\":\"notes-done\",\"notes\":[1,2],\"into\":\"T-002\",\"by\":\"claude\"}\n"
+}

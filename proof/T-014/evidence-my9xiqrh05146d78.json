@@ -1,0 +1,18 @@
+{
+  "by": "antigravity",
+  "session": "60246fa3a3",
+  "fingerprint": "a19bccfe17ee7677",
+  "at": "2026-12-30T09:25:06.900Z",
+  "covers": [
+    10
+  ],
+  "kind": "command",
+  "command": "node -e \"const fs = require(\\\"node:fs\\\"); const files = [\\\".agents/skills/factory-lead/SKILL.md\\\", \\\".agents/skills/factory-night/SKILL.md\\\", \\\"docs/features/tickets.md\\\", \\\"docs/design.md\\\", \\\"README.md\\\"]; const bad = /at most two|two (tickets|builders) at once/i; let hits = 0; for (const f of files) { const lines = fs.readFileSync(f, \\\"utf8\\\").split(\\\"\\\\n\\\"); lines.forEach((l, i) => { if (/four tickets at once/i.test(l)) console.log(f + \\\":\\\" + (i+1) + \\\" \\\" + l); if (bad.test(l)) { console.error(\\\"STALE: \\\" + f + \\\":\\\" + (i+1) + \\\" \\\" + l); hits++; } }); } process.exit(hits ? 1 : 0);\"",
+  "expect": [
+    "up to four tickets at once, as long as",
+    "Work on up to four tickets at once."
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": ".agents/skills/factory-lead/SKILL.md:32 Work on up to four tickets at once, as long as they don't change the same files. `status` shows `next: waiting` for a ticket that has to wait, and names the one it waits for.\n.agents/skills/factory-night/SKILL.md:20 2. For builder, verifier or reviewer steps, use `brief` and `delegate_task` as in the lead skill. For `next: lead`, run the `finish`, `update` or `merge` command it shows, following the lead skill's finish steps, or handle failed checks as below. Work on up to four tickets at once. After starting agents, end your turn and wait for them to report.\ndocs/features/tickets.md:19 Builders can work on four tickets at once (`limits.parallel`). Tickets whose `touch` lists could match the same file run one after the other. Run `node --test test/parallel.test.mjs` to check both.\ndocs/design.md:27 - **Four tickets at once, never on the same files.** The `touch` lists decide. If two patterns might match the same file, the second ticket waits.\n"
+}

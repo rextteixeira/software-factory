@@ -1,0 +1,20 @@
+{
+  "by": "antigravity",
+  "session": "60246fa3a3",
+  "fingerprint": "a19bccfe17ee7677",
+  "at": "2026-12-30T09:25:42.332Z",
+  "covers": [
+    3
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { makeSandbox } from \\\"./test/helpers/sandbox.mjs\\\"; import { open } from \\\"./factory/lib/context.mjs\\\"; import { pullBody } from \\\"./factory/lib/github.mjs\\\"; const b = makeSandbox({ limits: {} }); try { const lead = b.factory(\\\"claude\\\", \\\"lead\\\"); b.newTicket(); b.build(\\\"T-001\\\"); b.prove(\\\"T-001\\\"); b.review(\\\"T-001\\\", \\\"claude\\\", [\\\"--later\\\", \\\"Check trailing spaces\\\"]); console.log(lead([\\\"status\\\"]).output.trim()); console.log(lead([\\\"finish\\\", \\\"T-001\\\"]).output.trim()); console.log(lead([\\\"report\\\"]).output.trim()); const v = open({ cwd: b.main, base: \\\"origin/main\\\", head: \\\"origin/factory/T-001\\\" }); console.log(pullBody({ change: v.change, proof: v.proof, problems: v.missing, slug: \\\"o/r\\\", builders: [\\\"codex\\\"] })); } finally { b.close(); }\"",
+  "expect": [
+    "1 note for later. Run: node factory/cli.mjs notes",
+    "Notes for later:",
+    "## Notes for later",
+    "## For later"
+  ],
+  "exit": 0,
+  "seconds": 7.6,
+  "output": "T-001  proven         next: lead      Greet people politely\n       Not finished. Run: node factory/cli.mjs finish T-001\n1 note for later. Run: node factory/cli.mjs notes\n0 tickets merged so far.\nT-001 is proven and waiting for Rex to merge.\nNotes for later:\n  1. T-001: Check trailing spaces\n## Needs your decision\nNothing.\n\n## Proven, ready to merge\n- T-001 Greet people politely, next: rex. ready to merge\n\n## Not finished\nNothing.\n\n## Notes for later\n  1. T-001: Check trailing spaces\n\n## Mistakes made more than once\nNone.\n\nSince 12/29/2026, 3:25:49 AM: 1 submitted, 0 failed attempts, 0 sent back, 0 parked.\n## Local proof complete\n\n## What changes\n\nThe greeting ends with an exclamation mark for everyone.\n\n## Results to check\n\n1. Running the app with Ada prints Hello Ada!\n\n## Evidence\n\n**Result 1**, run by antigravity. GitHub runs this again.\n\n```text\n$ node src/main.mjs Ada\nHello Ada!\n```\n\n## Review\n\n**claude:** Read the change and ran it with odd names.\n\nTried to break it with:\n- empty name prints Hello !\n\n## For later\n\n- Check trailing spaces\n\nBuilt by codex. Full ticket: `tickets/T-001.md`. Proof is for code `2eccb8064dd4bc5e`.\n\nThe factory merges this pull request with `node factory/cli.mjs merge T-001` once it is proven and GitHub is green. It saves restore points first, so Rex can always go back.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n"
+}

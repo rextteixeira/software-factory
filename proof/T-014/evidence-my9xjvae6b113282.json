@@ -1,0 +1,20 @@
+{
+  "by": "antigravity",
+  "session": "60246fa3a3",
+  "fingerprint": "a19bccfe17ee7677",
+  "at": "2026-12-30T09:25:53.570Z",
+  "covers": [
+    4
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import assert from \\\"node:assert/strict\\\"; import { makeSandbox } from \\\"./test/helpers/sandbox.mjs\\\"; const b = makeSandbox({ limits: {} }); try { b.newTicket(); b.build(\\\"T-001\\\"); b.prove(\\\"T-001\\\"); const rev = b.take(\\\"T-001\\\", \\\"reviewer\\\", \\\"claude\\\"); const lead = b.factory(\\\"claude\\\", \\\"lead\\\"); const home = [\\\"\\\", \\\"Users\\\", \\\"alice\\\", \\\"app\\\"].join(\\\"/\\\"); const tok = [\\\"ghp\\\", \\\"a\\\".repeat(36)].join(\\\"_\\\"); const r1 = b.factory(\\\"claude\\\", \\\"reviewer\\\")([\\\"review\\\", \\\"T-001\\\", \\\"--summary\\\", \\\"Checked the code carefully.\\\", \\\"--tried\\\", \\\"empty\\\", \\\"--later\\\", \\\"Fix \\\" + home], { cwd: rev.folder }); const r2 = b.factory(\\\"claude\\\", \\\"reviewer\\\")([\\\"review\\\", \\\"T-001\\\", \\\"--summary\\\", \\\"Checked the code carefully.\\\", \\\"--tried\\\", \\\"empty\\\", \\\"--later\\\", \\\"Drop \\\" + tok], { cwd: rev.folder }); assert.equal(r1.status, 1); assert.equal(r2.status, 1); console.log(r1.output.trim()); console.log(r2.output.trim()); console.log(lead([\\\"notes\\\"]).output.trim()); console.log(b.gate(\\\"T-001\\\").output.trim()); } finally { b.close(); }\"",
+  "expect": [
+    "the home-path rule blocks",
+    "the secret rule blocks",
+    "No notes for later.",
+    "No current review"
+  ],
+  "exit": 0,
+  "seconds": 5.9,
+  "output": "Not saved, because it contains something the home-path rule blocks. Use a path relative to the repo. A home folder path breaks elsewhere and shows a real person's name.\nNot saved, because it contains something the secret rule blocks. Remove the secret and replace it at the provider. Anything committed here may already be public.\nNo notes for later.\nNot proven, so this can't merge:\n  x [review] No current review by an agent that did not build or plan it.\n      The reviewer runs: node factory/cli.mjs review T-001 ...\n"
+}

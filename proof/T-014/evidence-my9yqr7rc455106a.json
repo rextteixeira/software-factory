@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "570e4d362a",
+  "fingerprint": "54162744b6fad76c",
+  "at": "2026-12-30T09:59:20.337Z",
+  "covers": [
+    5
+  ],
+  "kind": "command",
+  "command": "node -e 'import(\"node:fs\").then(f=>{for(const [k,p] of [[\"R\",\".agents/skills/factory-review/SKILL.md\"],[\"P\",\".agents/skills/factory-prove/SKILL.md\"]]){for(const l of f.readFileSync(p,\"utf8\").split(\"\\n\"))if(/untrue|harmful/.test(l))console.log(k+\": \"+l)}})'",
+  "expect": [
+    "could realistically lose someone's work, let unproven code merge, break normal use, or leave a result of the ticket untrue",
+    "goes in `--later` when you approve",
+    "Put anything less likely or less harmful in your last message"
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": "R: Only for a problem you can show with a command or an exact input, and that could realistically lose someone's work, let unproven code merge, break normal use, or leave a result of the ticket untrue:\nR: Reuse a class name from `node factory/cli.mjs mistakes` when it fits, so repeats get noticed. Everything less likely or less harmful goes in `--later` when you approve. It must not restart the ticket.\nP: Reproduce it twice. Send it back only if it could realistically lose someone's work, let unproven code merge, break normal use, or leave a result of the ticket untrue:\nP: Put anything less likely or less harmful in your last message, so the lead can plan it for later.\n"
+}

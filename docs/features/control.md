@@ -14,6 +14,8 @@ Run `node factory/cli.mjs doctor` in the project folder. On the Codex command gu
 
 Trust the folder in Codex first. Open Terminal in the project folder, run `codex`, type `/hooks`, and trust the hook that runs `factory/hooks/guard.mjs`. Enable it if disabled. Run `doctor` again and look for `Codex trusts the command guard`.
 
+Run `node factory/cli.mjs notes` to list what reviewers left for later. After putting some in a ticket, run `node factory/cli.mjs notes --done 1,2 --ticket T-020`. Numbers never change, so closing one note doesn't renumber the others.
+
 After a merge, run `git pull --ff-only` in the main folder, then `node factory/cli.mjs worktrees`. It removes nothing. Show Rex the list and wait for approval for each path before using its printed command.
 
 **What proves it works.**
@@ -24,6 +26,7 @@ After a merge, run `git pull --ff-only` in the main folder, then `node factory/c
 - `resume` without `--rex-said` is refused with `Only Rex can decide this`.
 - `night` says `locked` until two proven tickets are merged. After that it merges proven tickets one at a time, including those that were waiting for another.
 - `report` lists decisions first, then what is ready to merge.
+- `notes` prints `No notes for later.` when none are open. `status` counts them when there are any. `notes --done` with a number that isn't open closes nothing and exits 1.
 - `install <folder>` leaves the target project on a new branch with nothing committed.
 - Installing again updates the factory and keeps rules, exceptions, skills and settings the project changed. If the project changed the factory's own code, it refuses and names the files.
 - `setup` refuses when the project already runs its own git hooks, and prints the lines to add to them.

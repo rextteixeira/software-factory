@@ -1,0 +1,15 @@
+{
+  "by": "codex",
+  "session": "354811fd14",
+  "fingerprint": "263f12d19b7e0c57",
+  "at": "2026-12-30T10:38:26.204Z",
+  "summary": "Checked note storage, gate acceptance, secret rejection, lead and PR displays, default and custom limits, claim ordering, night scheduling and skill instructions. The five ticket tests passed and I found no blocking issue.",
+  "tried": [
+    "Ran the parallel suite with concurrent duplicate and overlapping takes and five further contenders. Only one conflicting claim succeeded and the total stopped at four.",
+    "Ran the notes suite with valid and invalid numbers together and competing closures. Invalid batches left notes open and only one competing closure succeeded.",
+    "Compared overlap against matchesAny across 266 shared-file cases including nested folders, alternatives and wildcards. All shared paths were detected."
+  ],
+  "later": [
+    "In test/helpers/sandbox.mjs, make whileOthersAreParked opt-in for fixtures that need it. Ordinary build and take helpers currently reset unrelated tickets' attempt history and can hide conflicts."
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "by": "antigravity",
+  "session": "1cd78768a9",
+  "fingerprint": "263f12d19b7e0c57",
+  "at": "2026-12-30T10:42:47.374Z",
+  "covers": [
+    1,
+    3,
+    4
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { readdirSync, readFileSync } from \"node:fs\"; import { join } from \"node:path\"; import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; import { open } from \"./factory/lib/context.mjs\"; import { pullBody } from \"./factory/lib/github.mjs\"; const b = makeSandbox({ limits: {} }); try { const lead = (...a) => b.factory(\"claude\", \"lead\")(a); b.newTicket(); b.build(\"T-001\"); b.prove(\"T-001\"); const bad = b.review(\"T-001\", \"claude\", [\"--later\", \"key \" + \"AKIA\" + \"IOSFODNN7EXAMPLE\"]); console.log(\"BAD_SECRET:\", bad.ok, bad.output.trim()); const bad2 = b.review(\"T-001\", \"claude\", [\"--later\", [\"\", \"Users\", \"alice\", \"f.txt\"].join(\"/\")]); console.log(\"BAD_HOME:\", bad2.ok, bad2.output.trim()); const rev = b.review(\"T-001\", \"claude\", [\"--later\", \"Trim the name\", \"--later\", \"Greet two people\"]); console.log(\"REV:\", rev.ok, rev.output.trim()); const rf = readdirSync(join(rev.folder, \"proof/T-001\")).find(f => f.startsWith(\"review-\")); const rec = JSON.parse(readFileSync(join(rev.folder, \"proof/T-001\", rf), \"utf8\")); console.log(\"SAVED_LATER:\", JSON.stringify(rec.later)); console.log(\"GATE:\", b.gate(\"T-001\").output.trim()); console.log(\"FINISH:\", lead(\"finish\", \"T-001\").output.trim()); console.log(\"STATUS:\", lead(\"status\").output.trim()); console.log(\"REPORT:\", lead(\"report\").output.trim()); const v = open({ cwd: rev.folder }); console.log(\"PR_BODY:\", pullBody({ change: v.change, proof: v.proof, problems: [], slug: \"a/b\", builders: [\"codex\"] })); } finally { b.close(); }'",
+  "expect": [
+    "SAVED_LATER: [\"Trim the name\",\"Greet two people\"]",
+    "is proven for code",
+    "## For later",
+    "2 notes for later. Run: node factory/cli.mjs notes",
+    "BAD_SECRET: false Not saved",
+    "BAD_HOME: false Not saved"
+  ],
+  "exit": 0,
+  "seconds": 30.4,
+  "output": "BAD_SECRET: false Not saved, because it contains something the secret rule blocks. Remove the secret and replace it at the provider. Anything committed here may already be public.\nBAD_HOME: false Not saved, because it contains something the home-path rule blocks. Use a path relative to the repo. A home folder path breaks elsewhere and shows a real person's name.\nREV: true Review saved for T-001. Left for later: 2.\nSAVED_LATER: [\"Trim the name\",\"Greet two people\"]\nGATE: T-001 is proven for code 2eccb8064dd4bc5e.\nFINISH: T-001 is proven and waiting for Rex to merge.\nNotes for later:\n  1. T-001: Trim the name\n  2. T-001: Greet two people\nSTATUS: T-001  proven         next: rex       Greet people politely\n       ready to merge\n2 notes for later. Run: node factory/cli.mjs notes\n0 tickets merged so far.\nREPORT: ## Needs your decision\nNothing.\n\n## Proven, ready to merge\n- T-001 Greet people politely, next: rex. ready to merge\n\n## Not finished\nNothing.\n\n## Notes for later\n  1. T-001: Trim the name\n  2. T-001: Greet two people\n\n## Mistakes made more than once\nNone.\n\nSince 12/29/2026, 4:43:15 AM: 1 submitted, 0 failed attempts, 0 sent back, 0 parked.\nPR_BODY: ## Local proof complete\n\n## What changes\n\nThe greeting ends with an exclamation mark for everyone.\n\n## Results to check\n\n1. Running the app with Ada prints Hello Ada!\n\n## Evidence\n\n**Result 1**, run by antigravity. GitHub runs this again.\n\n```text\n$ node src/main.mjs Ada\nHello Ada!\n```\n\n## Review\n\n**claude:** Read the change and ran it with odd names.\n\nTried to break it with:\n- empty name prints Hello !\n\n## For later\n\n- Trim the name\n- Greet two people\n\nBuilt by codex. Full ticket: `tickets/T-001.md`. Proof is for code `2eccb8064dd4bc5e`.\n\nThe factory merges this pull request with `node factory/cli.mjs merge T-001` once it is proven and GitHub is green. It saves restore points first, so Rex can always go back.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n"
+}
