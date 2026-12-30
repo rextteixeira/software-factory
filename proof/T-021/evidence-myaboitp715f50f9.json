@@ -1,0 +1,27 @@
+{
+  "by": "antigravity",
+  "session": "7520b10b8a",
+  "fingerprint": "239a8e8622403995",
+  "at": "2026-12-30T16:01:02.802Z",
+  "covers": [
+    7
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { existsSync } from \\\"node:fs\\\"; import { join } from \\\"node:path\\\"; import { makeSandbox } from \\\"./test/helpers/sandbox.mjs\\\"; const box = makeSandbox(); try { const g = (...a) => box.run(\\\"git\\\", [\\\"--git-dir\\\", join(box.root, \\\"origin.git\\\"), ...a]).output.trim(); const lead = (...a) => box.factory(\\\"claude\\\", \\\"lead\\\")(a); box.newTicket(); const b1 = box.build(\\\"T-001\\\"); g(\\\"update-ref\\\", \\\"refs/heads/main\\\", g(\\\"commit-tree\\\", \\\"factory/T-001^{tree}\\\", \\\"-p\\\", \\\"main\\\", \\\"-m\\\", \\\"T-001\\\")); g(\\\"update-ref\\\", \\\"-d\\\", \\\"refs/heads/factory/T-001\\\"); box.write(box.main, { \\\".git/info/exclude\\\": \\\"*.env\\nnode_modules/\\n\\\", \\\".env\\\": \\\"shared\\\" }); const cp = (name) => box.worktree(name, \\\"main\\\"); const mk = (name) => { const f = box.worktree(name); box.run(\\\"git\\\", [\\\"checkout\\\", \\\"-q\\\", \\\"--detach\\\", b1.folder ? box.run(\\\"git\\\", [\\\"rev-parse\\\", \\\"HEAD\\\"], { cwd: b1.folder }).output.trim() : \\\"HEAD\\\"], { cwd: f }); return f; }; const aLocked = mk(\\\"a-locked\\\"); box.run(\\\"git\\\", [\\\"worktree\\\", \\\"lock\\\", aLocked]); const zShared = mk(\\\"z-shared\\\"); box.write(zShared, { \\\".env\\\": \\\"shared\\\", \\\"node_modules/pkg/index.js\\\": \\\"x\\\" }); const dirty = mk(\\\"dirty\\\"); box.write(dirty, { \\\"src/greet.mjs\\\": \\\"edited\\\", \\\"extra.txt\\\": \\\"untracked\\\" }); const unsub = mk(\\\"unsub\\\"); box.write(unsub, { \\\"src/greet.mjs\\\": \\\"local\\\" }); box.as(\\\"codex\\\")(\\\"git\\\", [\\\"commit\\\", \\\"-qam\\\", \\\"local\\\"], { cwd: unsub }); const envDiff = mk(\\\"env-diff\\\"); box.write(envDiff, { \\\".env\\\": \\\"private\\\" }); const envSub = mk(\\\"env-sub\\\"); box.write(envSub, { \\\"src/secret.env\\\": \\\"only-here\\\" }); box.newTicket({ touch: \\\"src/open.mjs\\\" }); const openWt = box.take(\\\"T-002\\\", \\\"builder\\\", \\\"codex\\\").folder; box.newTicket({ touch: \\\"src/parked.mjs\\\" }); const parkedWt = box.take(\\\"T-003\\\", \\\"builder\\\", \\\"codex\\\").folder; lead(\\\"park\\\", \\\"T-003\\\", \\\"--why\\\", \\\"wait\\\"); const before = box.run(\\\"git\\\", [\\\"worktree\\\", \\\"list\\\"]).output; const prev = lead(\\\"worktrees\\\").output; const afterPrev = box.run(\\\"git\\\", [\\\"worktree\\\", \\\"list\\\"]).output; console.log(\\\"PREVIEW_UNCHANGED=\\\" + (before === afterPrev)); console.log(\\\"NO_FORCE=\\\" + !prev.includes(\\\"--force\\\")); const rem = lead(\\\"worktrees\\\", \\\"--remove\\\").output; console.log(rem); console.log(\\\"KEPT_OK=\\\" + [aLocked, dirty, unsub, envDiff, envSub, openWt, parkedWt].every((p) => existsSync(p))); console.log(\\\"GONE_OK=\\\" + (!existsSync(b1.folder) && !existsSync(zShared))); } finally { box.close(); }\"",
+  "expect": [
+    "PREVIEW_UNCHANGED=true",
+    "NO_FORCE=true",
+    "Removed T-001 merged",
+    "committed work was never submitted",
+    "T-002 open",
+    "T-003 parked",
+    "ignored file differs from main: .env",
+    "ignored file differs from main: src/secret.env",
+    "Could not remove",
+    "KEPT_OK=true",
+    "GONE_OK=true"
+  ],
+  "exit": 0,
+  "seconds": 28.3,
+  "output": "PREVIEW_UNCHANGED=true\nNO_FORCE=true\nRemoved T-001 merged  /private/var/folders/gd/hyp91bl52td2jz57jyvk25xh0000gn/T/factory-sandbox-A5HmpL/T-001-build-1\nRemoved T-001 merged  /private/var/folders/gd/hyp91bl52td2jz57jyvk25xh0000gn/T/factory-sandbox-A5HmpL/z-shared-3\nKeep these worktrees:\nCould not remove T-001 merged  /private/var/folders/gd/hyp91bl52td2jz57jyvk25xh0000gn/T/factory-sandbox-A5HmpL/a-locked-2: git worktree remove /private/var/folders/gd/hyp91bl52td2jz57jyvk25xh0000gn/T/factory-sandbox-A5HmpL/a-locked-2 failed: fatal: cannot remove a locked working tree;\nuse 'remove -f -f' to override or unlock first\nT-001 merged  /private/var/folders/gd/hyp91bl52td2jz57jyvk25xh0000gn/T/factory-sandbox-A5HmpL/dirty-4  (2 files uncommitted or untracked)\nT-001 merged  /private/var/folders/gd/hyp91bl52td2jz57jyvk25xh0000gn/T/factory-sandbox-A5HmpL/env-diff-6  (ignored file differs from main: .env)\nT-001 merged  /private/var/folders/gd/hyp91bl52td2jz57jyvk25xh0000gn/T/factory-sandbox-A5HmpL/env-sub-7  (ignored file differs from main: src/secret.env)\nT-002 open  /private/var/folders/gd/hyp91bl52td2jz57jyvk25xh0000gn/T/factory-sandbox-A5HmpL/T-002-builder-codex-8\nT-003 parked  /private/var/folders/gd/hyp91bl52td2jz57jyvk25xh0000gn/T/factory-sandbox-A5HmpL/T-003-builder-codex-9\nT-001 merged  /private/var/folders/gd/hyp91bl52td2jz57jyvk25xh0000gn/T/factory-sandbox-A5HmpL/unsub-5  (committed work was never submitted)\n\nKEPT_OK=true\nGONE_OK=true\n"
+}
