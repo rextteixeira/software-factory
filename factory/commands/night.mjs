@@ -1,4 +1,5 @@
 import { AGENTS } from "../lib/agent.mjs";
+import { timings } from "../lib/timing.mjs";
 import { checked } from "../lib/routing.mjs";
 import { Stop } from "../lib/shell.mjs";
 import { readConfig } from "../lib/config.mjs";
@@ -111,6 +112,8 @@ export function report({ cwd, flags }) {
     list(repeatedMistakes(events), (item) => `- ${item.class}, ${item.count} times: ${item.examples[0]}`, "None."),
     `\nSince ${new Date(since).toLocaleString()}: ${count("submit")} submitted, ${count("submit-failed")} failed attempts, ${split.bounces} sent back, ${count("park")} parked.`,
     ...split.lines,
+    "\n## Time by ticket",
+    ...timings(events, since, mergedIds(cwd)),
   ].join("\n");
 }
 

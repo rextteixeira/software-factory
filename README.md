@@ -7,7 +7,7 @@ You describe it → Claude writes a ticket → an agent builds it → another ag
                                                            → Claude looks at the proof and merges
 ```
 
-Claude builds hard changes. Codex handles well-defined work and shares quick fast-lane jobs with Antigravity. The least recent builder wins a tie. Run `node factory/cli.mjs report` to see the split and send-backs.
+Claude builds hard changes. Codex handles well-defined work and shares quick fast-lane jobs with Antigravity. The least recent builder wins a tie. Run `node factory/cli.mjs report` to see the split, send-backs and minutes spent building, checking and waiting per ticket. The lead runs `node factory/cli.mjs next` for all current handoffs and commands.
 
 Risky work takes the full lane: one agent uses the app and records proof, and a different one reviews the code. That means sign-in, payments, saved or deleted data, secrets, database changes, existing tests and the factory's own rules. The script decides, never the ticket. `status` shows the lane and why.
 

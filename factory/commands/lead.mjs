@@ -64,7 +64,7 @@ export function newTicket({ cwd, args: [draft] }) {
   return `Created ${id} "${ticket.title}" on branch ${branchOf(id)}.\nBuilder: ${builder} (${why}).\nNext: node factory/cli.mjs brief ${id}`;
 }
 
-function progress(started, lookInAfterMinutes) {
+export function progress(started, lookInAfterMinutes) {
   if (!started) return "not started";
   const minutes = Math.round((Date.now() - Date.parse(started)) / 60_000);
   return `started ${minutes} min ago${minutes > lookInAfterMinutes ? ", worth a look" : ""}`;
@@ -125,12 +125,12 @@ export function describe(cwd, id, view, events, fetchError) {
   return row("proven", "lead", `Not finished. Run: node factory/cli.mjs finish ${id}`);
 }
 
-export function allTickets(cwd, fetchError, known) {
-  const events = readLedger(cwd);
+export function allTickets(cwd, { fetchError, known, events = readLedger(cwd) } = {}) {
   const rows = openIds(cwd).map((id) => {
     if (known?.id === id) return known;
     try {
-      return describe(cwd, id, openTicket(cwd, id), events, fetchError);
+      const view = openTicket(cwd, id);
+      return { ...describe(cwd, id, view, events, fetchError), view };
     } catch (error) {
       return { id, title: "this ticket can't be read", lane: { name: "full" }, state: "failing checks", next: "builder", detail: error.message };
     }
@@ -152,7 +152,7 @@ export function allTickets(cwd, fetchError, known) {
 
 function queued(cwd, row) {
   if (!row.updatePull && row.next !== "builder") return row;
-  const current = allTickets(cwd, undefined, row).find((item) => item.id === row.id);
+  const current = allTickets(cwd, { known: row }).find((item) => item.id === row.id);
   if (!current) throw new Stop(`${row.id} is no longer open. Run status again.`);
   return current;
 }
@@ -166,7 +166,7 @@ export function status({ cwd }) {
     fetchError = `Showing cached branches. ${error.message}`;
   }
   const stop = readFlag("STOP", cwd);
-  const rows = allTickets(cwd, fetchError);
+  const rows = allTickets(cwd, { fetchError });
   const lines = rows.map((row) => `${row.id}  ${row.state.padEnd(14)} next: ${row.next.padEnd(9)} ${row.title} (${showLane(row.lane)})${row.detail ? `\n       ${row.detail}` : ""}`);
   const night = readFlag("night", cwd);
   const head = [
@@ -193,6 +193,11 @@ export function brief({ cwd, args: [id], flags }) {
   const view = openTicket(cwd, id);
   const events = readLedger(cwd);
   const row = queued(cwd, describe(cwd, id, view, events));
+  return handoff(row, view, events, flags);
+}
+
+export function handoff(row, view, events, flags) {
+  const { id } = row;
   const lane = `This ticket is in the ${showLane(view.lane)}.`;
   if (row.waitsFor) return `${id} is ${row.state}, next: waiting. ${row.detail}\n${lane}`;
   const role = flags.as ?? row.next;

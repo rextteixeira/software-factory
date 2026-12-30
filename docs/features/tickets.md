@@ -2,13 +2,15 @@
 
 **What it does.** Turns a goal into a small piece of work with a clear finish, on its own branch.
 
-**How to get to it.** Rex describes a change to Claude. Claude runs `new`, `brief`, `status`, `finish` and `merge`. Builders run `take`, `check` and `submit`.
+**How to get to it.** Rex describes a change to Claude. Claude runs `new`, `next`, `brief`, `status`, `finish` and `merge`. Builders run `take`, `check` and `submit`.
 
 **How to drive it.**
 
 ```sh
 node test/helpers/sandbox.mjs "node factory/cli.mjs status" "node factory/cli.mjs new tickets/TEMPLATE.md" "node factory/cli.mjs status" "node factory/cli.mjs brief T-001"
 ```
+
+Run `node factory/cli.mjs next` after creating tickets and after each agent reports. Expect the same JSON as `brief` for every available role, both full-lane checks together, and exact lead commands. Waiting lines explain file conflicts, builder limits and decisions. Active roles show the agent and elapsed minutes. Use `next --all` to include replacement handoffs after a worker stops. Run `node --test test/next.test.mjs` to exercise this loop.
 
 Set `difficulty` in the draft to `small`, `normal` (the default) or `hard`. Run `new` without a builder. It prints its choice and why, then `brief` uses the saved choice. Expect Claude for hard work and Codex for normal work even at high risk. Small jobs go to Codex in the full lane. In the fast lane Codex and Antigravity share them by least recent submission.
 
