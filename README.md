@@ -28,6 +28,13 @@ Good to know:
 - *"Stop the factory"* blocks new work.
 - When you correct an agent, say *"record that as a mistake"*. If it happens twice, ask for *"gardening"* and it becomes a check.
 
+Rules that bend when a real app needs it:
+
+- A big change gets a warning, not a refusal. You see it in `status` and on the pull request.
+- If a ticket forgot a file, the builder adds it with a reason. The checker and the pull request show both.
+- Comments and timers are fine.
+- Your own notes in `AGENTS.md` and `CLAUDE.md` are ordinary files. Only the factory's part of them is protected.
+
 Small typo or a question? Just ask Claude. The factory is for changes you want to keep.
 
 ## A night run
@@ -47,7 +54,7 @@ Proven tickets merge while you sleep, each with its own restore point. New work 
 
 Ask Claude in this project: *"Install the factory in ~/Projects/my-app."* It creates a branch there and changes nothing else until you've looked at it. Once that's merged, Claude gives you two links to add the GitHub checks. You press **Commit changes** on each, because no agent is allowed to touch those files.
 
-Ask the same way to update a project. The update keeps its settings and its own GitHub check files, and raises the old limit of 400 changed lines to 1500.
+Ask the same way to update a project. The update keeps its settings and its own GitHub check files, raises the old line limit of 400 to 1500, and removes the old rules against comments and timers unless the project edited them.
 
 GitHub only blocks unproven merges on public repos, or private ones with GitHub Pro. Without that, `merge` still refuses unproven work, but nothing on GitHub stops an agent that goes around it on purpose.
 

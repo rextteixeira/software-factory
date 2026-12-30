@@ -68,6 +68,10 @@ export function factoryOnly(path) {
   return path !== TEMPLATE && (path.startsWith("tickets/") || path.startsWith("proof/"));
 }
 
+export function listed(path, touch) {
+  return path === TEMPLATE ? touch.includes(path) : matchesAny(path, touch);
+}
+
 export function protectedFile(path, config) {
   return path === TEMPLATE || matchesAny(path, config.protected);
 }

@@ -5,6 +5,8 @@ import { join } from "node:path";
 import { accepted, refused } from "./helpers/expect.mjs";
 import { makeSandbox, TICKET, WORK } from "./helpers/sandbox.mjs";
 
+const HUSH = `// ${["eslint", "disable"].join("-")}`;
+
 let box;
 let count = 0;
 let settled = 0;
@@ -153,9 +155,9 @@ test("the factory's own files and the check scripts are protected", () => {
   refused(box.build(ticket({ touch: `${TICKET.touch}, package.json` }), { ...WORK, "package.json": manifest }), /\[scripts\]/);
 });
 
-test("timers, silenced checks and missing feature pages are refused", () => {
-  const slow = "export function greet(name) {\n  setTimeout(() => {}, 50);\n  return `Hello ${name}!`;\n}\n";
-  refused(box.build(ticket(), { ...WORK, "src/greet.mjs": slow }), /\[timers\]/);
+test("silenced checks and missing feature pages are refused", () => {
+  const hushed = `${HUSH}\n${WORK["src/greet.mjs"]}`;
+  refused(box.build(ticket(), { ...WORK, "src/greet.mjs": hushed }), /\[silenced-check\]/);
   const { "docs/features/greeting.md": page, ...rest } = WORK;
   assert.ok(page);
   refused(box.build(ticket(), rest), /\[feature-map\]/);
@@ -259,7 +261,7 @@ test("code can't hide in the proof folder", () => {
 });
 
 test("a hidden zero character can't switch the rules off", () => {
-  const code = 'const pad = "\0";\nexport function greet(name) {\n  setTimeout(() => pad, 50);\n  return `Hello ${name}!`;\n}\n';
+  const code = `const pad = "\0";\n${HUSH}\n${WORK["src/greet.mjs"]}`;
   refused(box.build(ticket(), { ...WORK, "src/greet.mjs": code }), /\[hidden-text\] src\/greet.mjs/);
 });
 

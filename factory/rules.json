@@ -2,15 +2,6 @@
   "ignore": ["factory/rules.json", "proof/**", "**/*.lock", "**/package-lock.json"],
   "rules": [
     {
-      "id": "timers",
-      "files": ["**/*.{js,mjs,cjs,ts,tsx,jsx,vue,svelte}"],
-      "skip": ["test/**", "tests/**", "**/*.test.*", "**/*.spec.*"],
-      "pattern": "\\b(setTimeout|setInterval|setImmediate|requestAnimationFrame|requestIdleCallback)\\s*\\(",
-      "fix": "A timer hides an ordering problem. Wait for the event, promise or state change you actually need.",
-      "bad": ["setTimeout(() => render(), 50);", "requestAnimationFrame(tick)"],
-      "good": ["await saved;", "button.addEventListener('click', save);"]
-    },
-    {
       "id": "silenced-check",
       "files": ["**/*.{js,mjs,cjs,ts,tsx,jsx,vue,svelte,py,go}"],
       "pattern": "eslint-disable|biome-ignore|@ts-(ignore|nocheck|expect-error)|#\\s*noqa|#\\s*type:\\s*ignore|pylint:\\s*disable|//\\s*nolint",
@@ -65,22 +56,6 @@
       "fix": "The next agent copies this. Fix the cause now, or park the ticket and say what is in the way.",
       "bad": ["// TODO: remove later", "# quick fix until the API changes"],
       "good": ["const todoList = read();"]
-    },
-    {
-      "id": "comment",
-      "files": ["**/*.{js,mjs,cjs,ts,tsx,jsx,go,rs,java,swift,kt}"],
-      "pattern": "^[ \\t]*(//|/\\*)",
-      "fix": "Comments go stale and agents believe them. Use a clearer name, a type or a test, and put reasons in the ticket.",
-      "bad": ["  // wait for the socket", "/* legacy */"],
-      "good": ["const url = 'https://example.com';"]
-    },
-    {
-      "id": "hash-comment",
-      "files": ["**/*.{py,rb,sh}"],
-      "pattern": "^[ \\t]*#(?!!)",
-      "fix": "Comments go stale and agents believe them. Use a clearer name, a type or a test, and put reasons in the ticket.",
-      "bad": ["# legacy path", "    # wait here"],
-      "good": ["#!/bin/sh", "name = 'a # b'"]
     },
     {
       "id": "secret",

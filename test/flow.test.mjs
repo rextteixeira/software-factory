@@ -136,9 +136,10 @@ test("one broken branch does not hide the other tickets", () => {
   accepted(lead(["park", id, "--why", "test over"]));
 });
 
-test("moving a file with an old comment is fine, adding a new one is not", () => {
+test("moving a file with an old silenced check is fine, adding a new one is not", () => {
+  const hush = `// ${["eslint", "disable"].join("-")}`;
   const folder = box.worktree("seed");
-  box.write(folder, { "src/old.mjs": "// Adds two numbers.\nexport const add = (a, b) => a + b;\n" });
+  box.write(folder, { "src/old.mjs": `${hush} no-eval\nexport const add = (a, b) => a + b;\n` });
   const git = (...args) => box.run("git", ["-c", "core.hooksPath=/dev/null", ...args], { cwd: folder });
   git("fetch", "-q", "origin");
   git("stash", "-q", "-u");
@@ -160,7 +161,7 @@ test("moving a file with an old comment is fine, adding a new one is not", () =>
     return result;
   };
   accepted(build());
-  refused(build("// Another note.\n"), /\[comment\] src\/math\/add.mjs:3/);
+  refused(build(`${hush} no-undef\n`), /\[silenced-check\] src\/math\/add.mjs:3/);
 });
 
 test("pictures work even when the project ignores them, and big ones are refused cleanly", () => {

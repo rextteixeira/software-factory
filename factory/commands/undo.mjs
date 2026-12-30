@@ -1,7 +1,9 @@
 import { git, Stop } from "../lib/shell.mjs";
 import { readConfig, readRules } from "../lib/config.mjs";
 import { mainRef, mergedIds, needId, openIds, refresh, refuseIfStopped, show } from "../lib/context.mjs";
+import { rawDiff, readTexts } from "../lib/change.mjs";
 import { matchesAny } from "../lib/glob.mjs";
+import { changesFactoryPart } from "../lib/guide.mjs";
 import { restoredLeaks, reversal, undoBody } from "../lib/reversal.mjs";
 import { parseTicket, protectedFile } from "../lib/ticket.mjs";
 import { createTicket, rexSaid } from "./lead.mjs";
@@ -62,14 +64,15 @@ export function undo({ cwd, args: [id], flags }) {
   }
   const leaks = restoredLeaks(cwd, base, tree, changed, readRules(cwd, base));
   if (leaks.length) throw new Stop(`Undoing ${id} would bring back something the factory never allows:\n${show(leaks)}`);
+  const factoryPart = readTexts(cwd, rawDiff(cwd, base, tree).filter(({ path }) => changed.includes(path))).some(changesFactoryPart);
   return createTicket(cwd, base, `---
 title: Undo ${id}
 kind: chore
 risk: high
-gates: ${paths.some((path) => protectedFile(path, config) || path === "package.json") ? "yes" : "no"}
+gates: ${factoryPart || paths.some((path) => protectedFile(path, config) || path === "package.json") ? "yes" : "no"}
 changes_tests: ${paths.some((path) => matchesAny(path, config.tests)) ? "yes" : "no"}
 touch: ${paths.join(", ")}
-lines: ${Math.max(lines, config.limits.lines)}
+lines: ${Math.min(Math.max(lines, config.limits.lines), config.limits.lines * 2)}
 ---
 
 ${undoBody(cwd, base, id, commit)}${words.split("\n").map((line) => "> " + line).join("\n")}

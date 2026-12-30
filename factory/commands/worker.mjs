@@ -8,7 +8,7 @@ import { buildingNow, historyOf, lockLedger, openNotes, PARKED, readFlag, readLe
 import { requireClean, saveProof } from "../lib/proof.mjs";
 import { failedSetup, runChecks } from "../lib/runner.mjs";
 import { findPull, gh, pullBody, repoSlug } from "../lib/github.mjs";
-import { blockerOf, branchOf, claimOf, mainRef, needId, open, openIds, openTicket, refresh, refuseIfStopped, show } from "../lib/context.mjs";
+import { blockerOf, branchOf, claimOf, mainRef, needId, open, openIds, openTicket, refresh, refuseIfStopped, shareFiles, show } from "../lib/context.mjs";
 
 const NIGHT_IS_OVER_MS = 2 * 60 * 60 * 1000;
 const VERBS = { verifier: "prove", reviewer: "review", checker: "check" };
@@ -59,17 +59,37 @@ export function signature(view, me) {
   return { by: me.name, session: me.session, fingerprint: view.change.fingerprint, at: new Date().toISOString() };
 }
 
-function checkProblems(view) {
-  return view.code.length ? view.code : runChecks(view.change, view.config, console.error);
+function checkProblems(cwd, id, view) {
+  if (view.warning) console.error(view.warning);
+  const problems = [...view.code, ...takenFiles(cwd, id, view)];
+  return problems.length ? problems : runChecks(view.change, view.config, console.error);
 }
 
 function readClaim(cwd, id, events) {
   try {
     return claimOf(id, openTicket(cwd, id), events);
   } catch (error) {
-    if (error instanceof Stop) return { id, touch: [], began: Infinity };
+    if (error instanceof Stop) return { id, touch: [], added: [], began: Infinity };
     throw error;
   }
+}
+
+function otherClaims(cwd, id, events) {
+  const others = openIds(cwd).filter((other) => other !== id && !historyOf(events, other).parked);
+  return others.map((other) => readClaim(cwd, other, events));
+}
+
+function takenFiles(cwd, id, view) {
+  const { added } = view.change;
+  if (!added.length) return [];
+  const events = readLedger(cwd);
+  const held = events.findLast((event) => event.type === "submit" && event.ticket === id)?.added ?? [];
+  const claims = otherClaims(cwd, id, events);
+  return added.flatMap(({ path }) => {
+    const claim = { ...claimOf(id, view, events), touch: [], added: [path] };
+    const other = held.includes(path) ? blockerOf(claim, claims) : claims.find((item) => shareFiles(claim, item));
+    return other ? [{ code: "scope", message: `${path} can't be added, because ${other.id} changes it too.`, fix: `Leave it out, or park this ticket until ${other.id} is merged.` }] : [];
+  });
 }
 
 export function take({ cwd, args: [id], flags }) {
@@ -98,8 +118,7 @@ export function take({ cwd, args: [id], flags }) {
     }
     const busy = buildingNow(events).filter((other) => other !== id);
     if (busy.length >= before.config.limits.parallel) throw new Stop(`${busy.join(", ")} are already being built. The limit is ${before.config.limits.parallel} at once.`);
-    const others = openIds(cwd).filter((other) => other !== id && !historyOf(events, other).parked);
-    const blocker = blockerOf(claimOf(id, before, events), others.map((other) => readClaim(cwd, other, events)));
+    const blocker = blockerOf(claimOf(id, before, events), otherClaims(cwd, id, events));
     if (blocker) throw new Stop(`${id} waits for ${blocker.id}, which changes the same files. Start it once ${blocker.id} is merged or parked.`);
   };
   refuseUnlessFree();
@@ -117,7 +136,7 @@ export function check({ cwd, args: [id] }) {
   refresh(cwd);
   const view = here(cwd, id);
   requireClean(cwd);
-  const problems = checkProblems(view);
+  const problems = checkProblems(cwd, id, view);
   if (problems.length) throw new Stop(`Not ready:\n${show(problems)}`);
   return `${id} passes every check. Next: node factory/cli.mjs submit ${id}`;
 }
@@ -130,7 +149,13 @@ export function submit({ cwd, args: [id] }) {
   refresh(cwd);
   const view = here(cwd, id);
   const me = whoAmI();
-  const problems = checkProblems(view);
+  const added = view.change.added.map((item) => item.path);
+  let problems = checkProblems(cwd, id, view);
+  if (!problems.length && added.length) {
+    lockLedger(cwd);
+    refresh(cwd);
+    problems = takenFiles(cwd, id, view);
+  }
   if (problems.length) {
     const mistakes = problems.map((item) => ({ class: item.code, text: item.message.slice(0, 160) }));
     record({ type: "submit-failed", ticket: id, by: me.name, mistakes }, cwd);
@@ -143,10 +168,10 @@ export function submit({ cwd, args: [id] }) {
     throw new Stop(`Attempt ${failedSubmits} of ${tries} failed:\n${show(problems)}`);
   }
   git(["push", "-q", "origin", `HEAD:refs/heads/${branchOf(id)}`], { cwd });
-  record({ type: "submit", ticket: id, by: me.name, fingerprint: view.change.fingerprint }, cwd);
+  record({ type: "submit", ticket: id, by: me.name, fingerprint: view.change.fingerprint, ...(added.length && { added }) }, cwd);
   const slug = repoSlug(cwd);
   if (!slug) return `${id} is submitted.`;
-  const body = pullBody({ change: view.change, proof: view.proof, lane: view.lane, problems: view.missing, slug, builders: [me.name] });
+  const body = pullBody({ change: view.change, proof: view.proof, lane: view.lane, warning: view.warning, problems: view.missing, slug, builders: [me.name] });
   const pull = findPull(slug, branchOf(id));
   if (pull) gh(["pr", "edit", String(pull.number), "-R", slug, "--body-file", "-"], { input: body });
   const url = pull?.url ?? gh(["pr", "create", "-R", slug, "--draft", "--base", mainRef(cwd).replace("origin/", ""), "--head", branchOf(id), "--title", `${id}: ${view.change.ticket.title}`, "--body-file", "-"], { input: body });

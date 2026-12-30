@@ -1,7 +1,8 @@
 import { matchesAny } from "./glob.mjs";
+import { changesFactoryPart } from "./guide.mjs";
 import { restoredWork } from "./reversal.mjs";
-import { ruleProblems } from "./rules.mjs";
-import { existingTicketProblems, factoryOnly, needsFailingTest, protectedFile, TEMPLATE } from "./ticket.mjs";
+import { countMatches, leakRules, ruleProblems } from "./rules.mjs";
+import { existingTicketProblems, factoryOnly, listed, needsFailingTest, protectedFile, TEMPLATE } from "./ticket.mjs";
 import { buildersOf, changedTests, leadOf } from "./change.mjs";
 import { AGENTS } from "./agent.mjs";
 
@@ -34,21 +35,24 @@ function ticketRules(change, config) {
 }
 
 function scopeRules(change, config) {
-  const { ticket, work, id } = change;
+  const { ticket, work, id, added } = change;
   const found = [];
-  for (const { path, mode, after, status } of work) {
+  for (const file of work) {
+    const { path, mode, after, status } = file;
     if (!ORDINARY.includes(mode)) {
       found.push(problem("link", `${path} is a link or a nested repo, so its contents can't be checked.`, "Add a normal file."));
     } else if (after === null && !ASSET.test(path)) {
       found.push(problem("hidden-text", `${path} contains a hidden zero character, which switches the text checks off.`, "Remove it. Only pictures, fonts and similar files may be binary."));
     }
     const template = path === TEMPLATE;
-    const listed = template ? ticket.touch.includes(path) : matchesAny(path, ticket.touch);
-    if (!listed) {
-      found.push(problem("scope", `${path} is not listed under touch.`, "Undo that change, or ask the lead for a ticket that covers it."));
+    if (!listed(path, ticket.touch) && !added.some((item) => item.path === path)) {
+      const fix = template || factoryOnly(path) ? "Undo that change." : `Undo that change. If this ticket needs it, commit the reason: git commit --allow-empty -m "Add a file" --trailer 'Factory-Adds: ${path.replaceAll("'", "'\\''")} because ...'`;
+      found.push(problem("scope", `${path} is not listed under touch.`, fix));
     }
     if (protectedFile(path, config) && !ticket.gates) {
       found.push(problem("protected", `${path} is part of the factory's own rules.`, "Only a ticket with gates: yes may change it."));
+    } else if (changesFactoryPart(file) && !ticket.gates) {
+      found.push(problem("protected", `${path} has a part that belongs to the factory, and this changes, moves, hides or removes it.`, "Put that part back exactly where it was. The rest of the file is free to edit. Only a ticket with gates: yes may do more."));
     }
     if (template) {
       if (status !== "M") found.push(problem("scope", `${path} may only be edited.`, "Keep the existing template in place."));
@@ -56,14 +60,15 @@ function scopeRules(change, config) {
       found.push(problem("scope", `${path} is not part of ${id}'s ticket or proof.`, "Only the factory writes to these folders."));
     }
   }
+  return found;
+}
+
+export function sizeWarning({ ticket, work }, config) {
   const total = work
     .filter((file) => !matchesAny(file.path, config.uncounted))
     .reduce((sum, file) => sum + file.changed, 0);
-  const limit = ticket.lines ?? config.limits.lines;
-  if (total > limit) {
-    found.push(problem("size", `${total} changed lines, the limit is ${limit}.`, "Do less in this ticket and ask the lead to split the rest."));
-  }
-  return found;
+  const limit = ticket?.lines ?? config.limits.lines;
+  return total > limit ? `Warning: ${total} changed lines, the limit is ${limit}. This does not block the ticket.` : null;
 }
 
 function weakenedTests(textFiles, work, config) {
@@ -121,7 +126,13 @@ export function staticProblems(change, config, book) {
   const found = ticketRules(change, config);
   if (!change.ticket) return found;
   if (change.work.length === 0) return [...found, problem("empty", "Nothing has been built yet.")];
-  return [...found, ...scopeRules(change, config), ...codeRules(change, config, book), ...builderRules(change)];
+  return [...found, ...scopeRules(change, config), ...codeRules(change, config, book), ...reasonLeaks(change, book), ...builderRules(change)];
+}
+
+function reasonLeaks({ added }, book) {
+  return added.flatMap(({ path, reason }) => leakRules(book)
+    .filter((rule) => countMatches(rule, reason) > 0)
+    .map((rule) => problem(rule.id, `The reason for ${path} contains something this rule blocks.`, `Commit a new reason without it. ${rule.fix}`)));
 }
 
 function builderRules(change) {

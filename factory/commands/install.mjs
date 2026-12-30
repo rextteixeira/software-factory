@@ -5,12 +5,11 @@ import { fileURLToPath } from "node:url";
 import { git, Stop } from "../lib/shell.mjs";
 import { CONFIG_FILE, readJson, RULES_FILE } from "../lib/config.mjs";
 import { showLines } from "../lib/context.mjs";
+import { END, START } from "../lib/guide.mjs";
 
 const KIT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const RECORD = "factory/installed.json";
 const BRANCH = "factory-setup";
-const START = "<!-- factory:start -->";
-const END = "<!-- factory:end -->";
 const SINGLE_FILES = [
   ".githooks/pre-commit",
   ".githooks/commit-msg",

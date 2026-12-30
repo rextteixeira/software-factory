@@ -12,6 +12,8 @@
 
 **Checking ticket scope.** Run `node factory/cli.mjs new draft.md`. Before creating a branch, it names and refuses entries under `touch` reserved for the factory (`tickets/` and `proof/`, except for the template below). Protected files and folders need `gates: yes`. A wildcard such as `**/*.md` can still include ordinary files. The gate checks each actual edit independently. Run `node --test test/touch.test.mjs` to check draft refusals.
 
+**Editing a project's notes.** A ticket without `gates: yes` may list and change `AGENTS.md` and `CLAUDE.md`. Only the factory's part is protected: everything from `factory:start` to `factory:end`, and in `CLAUDE.md` also each line with `@AGENTS.md`. The gate prints `[protected]` when that part is changed, moved, repeated, removed, added or hidden inside a code block or HTML comment, and when either file is deleted or is a link before or after the change. Moving a line of your notes from one side of the part to the other counts as moving it. An unclosed backtick or `<!--` above the part counts as hiding it. A project that names these files in its own `protected` list keeps them fully protected. `undo` asks for `gates: yes` only when it would touch the factory's part. Run `node --test test/loosened-rules.test.mjs`.
+
 **Editing the ticket template.** Set `gates: yes` and list `tickets/TEMPLATE.md` exactly under `touch`. A wildcard such as `tickets/**` does not count. You may edit the existing template, but you cannot delete it. Run `node --test test/template.test.mjs` to check these rules.
 
 **What proves it works.**
