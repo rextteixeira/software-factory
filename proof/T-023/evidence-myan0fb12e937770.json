@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "1eb7d0c180",
+  "fingerprint": "34a1f8ab4b07a3f1",
+  "at": "2026-12-30T21:18:19.166Z",
+  "covers": [
+    3
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { makeSandbox } from \\\"./test/helpers/sandbox.mjs\\\"; const box = makeSandbox(); try { box.newTicket(); box.build(\\\"T-001\\\"); const c1 = box.take(\\\"T-001\\\", \\\"checker\\\", \\\"antigravity\\\"); box.factory(\\\"antigravity\\\", \\\"checker\\\")([\\\"bounce\\\", \\\"T-001\\\", \\\"--class\\\", \\\"missing-bang\\\", \\\"--why\\\", \\\"Needs two bangs\\\", \\\"--repro\\\", \\\"node src/main.mjs Ada\\\"], { cwd: c1.folder }); const fix = box.worktree(\\\"fix\\\", \\\"origin/factory/T-001\\\"); box.factory(\\\"codex\\\", \\\"builder\\\")([\\\"take\\\", \\\"T-001\\\", \\\"--as\\\", \\\"builder\\\"], { cwd: fix }); box.write(fix, { \\\"src/greet.mjs\\\": \\\"export function greet(name) {\\\\n  return \\\\\\\"Hello \\\\\\\" + name + \\\\\\\"!!\\\\\\\";\\\\n}\\\\n\\\" }); box.as(\\\"codex\\\", \\\"builder\\\")(\\\"git\\\", [\\\"add\\\", \\\"-A\\\"], { cwd: fix }); box.as(\\\"codex\\\", \\\"builder\\\")(\\\"git\\\", [\\\"commit\\\", \\\"-qm\\\", \\\"fix\\\"], { cwd: fix }); box.factory(\\\"codex\\\", \\\"builder\\\")([\\\"submit\\\", \\\"T-001\\\"], { cwd: fix }); const brief = JSON.parse(box.factory(\\\"claude\\\", \\\"lead\\\")([\\\"brief\\\", \\\"T-001\\\"]).output); const diffLine = brief.task.split(\\\"\\\\n\\\").find(l => l.startsWith(\\\"git diff \\\")); const c2 = box.take(\\\"T-001\\\", \\\"checker\\\", brief.agent); const diffOut = box.run(\\\"/bin/bash\\\", [\\\"-c\\\", diffLine], { cwd: c2.folder }); const g = box.gate(\\\"T-001\\\"); console.log(\\\"AGENT:\\\", brief.agent, \\\"ROLE:\\\", brief.role, \\\"FINDING:\\\", brief.task.includes(\\\"Needs two bangs\\\")); console.log(\\\"DIFF_OK:\\\", diffOut.status === 0, \\\"HAS_FIX:\\\", diffOut.output.includes(\\\"!!\\\"), \\\"NO_PROOF:\\\", !diffOut.output.includes(\\\"proof/T-001\\\")); console.log(\\\"GATE_NEEDS_REVIEW:\\\", !g.ok && g.output.includes(\\\"[review]\\\")); } finally { box.close(); }\"",
+  "expect": [
+    "AGENT: antigravity ROLE: checker FINDING: true",
+    "DIFF_OK: true HAS_FIX: true NO_PROOF: true",
+    "GATE_NEEDS_REVIEW: true"
+  ],
+  "exit": 0,
+  "seconds": 23,
+  "output": "AGENT: antigravity ROLE: checker FINDING: true\nDIFF_OK: true HAS_FIX: true NO_PROOF: true\nGATE_NEEDS_REVIEW: true\n"
+}
