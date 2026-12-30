@@ -20,15 +20,11 @@ export function readLedger(cwd = process.cwd()) {
   return readFileSync(file, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line));
 }
 
-export function oneAtATime(cwd, work) {
+export function lockClaims(cwd) {
   const file = openSync(join(stateFolder(cwd), "claims.lock"), "a+");
-  try {
-    const lock = spawnSync("perl", ["-e", "flock(STDIN, 2) or die $!"], { stdio: [file, "ignore", "pipe"], encoding: "utf8" });
-    if (lock.status !== 0) throw new Stop(`Cannot lock the list of claimed tickets, so nothing was claimed: ${lock.error?.message ?? lock.stderr}`);
-    return work();
-  } finally {
-    closeSync(file);
-  }
+  const lock = spawnSync("perl", ["-e", "flock(STDIN, 2) or die $!"], { stdio: [file, "ignore", "pipe"], encoding: "utf8" });
+  if (lock.status !== 0) throw new Stop(`Cannot lock the list of claimed tickets, so nothing was changed: ${lock.error?.message ?? lock.stderr}`);
+  return () => closeSync(file);
 }
 
 export function readFlag(name, cwd = process.cwd()) {

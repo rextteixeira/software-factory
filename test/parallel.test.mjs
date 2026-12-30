@@ -33,24 +33,13 @@ test("two touch lists overlap when one file could match both", () => {
     ["src/?.js", "src/ab.js", false],
     ["{src,lib}/**", "lib/a.mjs", true],
     ["{src,lib}/*.{js,ts}", "test/a.js", false],
-    ["{a,b}".repeat(9), "z", true],
+    ["{a,{b,c}}/x", "c/*", true],
   ];
   for (const [one, other, expected] of cases) {
     for (const [left, right] of [[one, other], [other, one]]) {
       assert.equal(glob.overlap(["x", left], [right, "y"]), expected, `${left} ${right}`);
     }
   }
-});
-
-test("four builders work at once by default, and the fifth hears who they are", (t) => {
-  const { box, take } = sandbox(t);
-  for (const config of [DEFAULTS, readJson(CONFIG_FILE), readJson(join(box.main, CONFIG_FILE))]) assert.equal(config.limits.parallel, 4);
-  const start = (number) => {
-    accepted(box.newTicket({ touch: `src/part-${number}.mjs` }));
-    return take(`T-00${number}`);
-  };
-  for (const number of [1, 2, 3, 4]) accepted(start(number));
-  refused(start(5), /T-001, T-002, T-003, T-004 are already being built\. The limit is 4 at once/);
 });
 
 test("a ticket waits for the one that changes the same files, until that is merged or parked", (t) => {
@@ -90,26 +79,19 @@ test("a ticket waits for the one that changes the same files, until that is merg
   accepted(take("T-001", "claude"));
 });
 
-const MEET = 'if [ -d ../meet ]; then touch "../meet/$$"; until [ "$(ls ../meet | wc -l)" -ge 2 ]; do sleep 0.05; done; fi';
-
-test("builders who take tickets at the same moment are let in one at a time", async (t) => {
-  const cases = [
-    { name: "one place left", touch: [1, 2, 3, 4, 5].map((number) => `src/${number}.mjs`), first: ["T-001", "T-002", "T-003"], atOnce: ["T-004", "T-005"], building: 4, why: /T-001, T-002, T-003, T-00[45] are already being built\. The limit is 4 at once/ },
-    { name: "the same file", touch: ["src/greet.mjs", "src/greet.mjs"], first: [], atOnce: ["T-001", "T-002"], building: 1, why: /T-00[12] waits for T-00[12], which changes the same files/ },
-    { name: "the same ticket", touch: ["src/greet.mjs"], first: [], atOnce: ["T-001", "T-001"], building: 1, why: /Another builder has had T-001 since/ },
-  ];
-  for (const { name, touch, first, atOnce, building, why } of cases) {
-    await t.test(name, async (t) => {
-      const { box, take } = sandbox(t);
-      box.seedProject({ [CONFIG_FILE]: JSON.stringify({ ...readJson(join(box.main, CONFIG_FILE)), setup: MEET }) });
-      touch.forEach((files, index) => box.seedTicket(`T-00${index + 1}`, { touch: files }));
-      for (const id of first) accepted(take(id));
-      box.write(box.root, { "meet/.keep": "" });
-      const results = await box.takeAtOnce(atOnce);
-      const output = results.map((result) => result.output).join("\n");
-      assert.equal(results.filter((result) => result.ok).length, 1, output);
-      refused(results.find((result) => !result.ok), why);
-      assert.equal(buildingNow(readLedger(box.main)).length, building);
-    });
-  }
+test("four builders work at once by default, even when more take tickets at the same moment", (t) => {
+  const { box } = sandbox(t);
+  for (const config of [DEFAULTS, readJson(CONFIG_FILE), readJson(join(box.main, CONFIG_FILE))]) assert.equal(config.limits.parallel, 4);
+  const together = (ids) => {
+    const takes = ids.map((id, index) => `(cd "${box.worktree(id)}"; CLAUDECODE=1 T3CODE_THREAD_ID=${id}-${index} "${process.execPath}" factory/cli.mjs take ${id} --as builder) &`);
+    const { output } = box.run("/bin/bash", ["-c", `${takes.join(" ")} wait`]);
+    return { output, started: output.match(/You are the builder/g)?.length, building: buildingNow(readLedger(box.main)).length };
+  };
+  for (const number of [1, 2, 3, 4, 5, 6, 7, 8]) box.seedTicket(`T-00${number}`, { touch: number < 4 ? "src/greet.mjs" : `src/${number}.mjs` });
+  const same = together(["T-001", "T-001", "T-002", "T-003"]);
+  assert.deepEqual([same.started, same.building], [1, 1], same.output);
+  assert.match(same.output, /waits for T-00[123], which changes the same files/);
+  const apart = together(["T-004", "T-005", "T-006", "T-007", "T-008"]);
+  assert.deepEqual([apart.started, apart.building], [3, 4], apart.output);
+  assert.equal(apart.output.match(/(T-00\d, ){3}T-00\d are already being built\. The limit is 4 at once/g)?.length, 2);
 });

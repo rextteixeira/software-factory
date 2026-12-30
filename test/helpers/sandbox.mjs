@@ -1,4 +1,4 @@
-import { spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -57,27 +57,14 @@ export function makeSandbox({ limits = { parallel: 2 } } = {}) {
     return { status: result.status, ok: result.status === 0, output };
   };
 
-  const runAlongside = (program, args, { cwd, extra }) => new Promise((resolve, reject) => {
-    const child = spawn(program, args, { cwd, env: { ...env, ...extra } });
-    let output = "";
-    for (const stream of [child.stdout, child.stderr]) stream.setEncoding("utf8").on("data", (text) => { output += text; });
-    child.on("error", reject).on("close", (status) => resolve({ status, ok: status === 0, output }));
-  });
-
-  const as = (agent, session = agent, start = run) => (program, args, options = {}) =>
-    start(join(bin, PROGRAM[agent]), [join(HERE, "exec.mjs"), program, ...args], {
+  const as = (agent, session = agent) => (program, args, options = {}) =>
+    run(join(bin, PROGRAM[agent]), [join(HERE, "exec.mjs"), program, ...args], {
       ...options,
       extra: { [SIGN[agent]]: "1", T3CODE_THREAD_ID: `${agent}-${session}`, ...options.extra },
     });
 
   const factory = (agent, session) => (args, options = {}) =>
     as(agent, session)(process.execPath, ["factory/cli.mjs", ...args], { mayFail: true, ...options });
-
-  const takeAtOnce = (ids) => {
-    const calls = ids.map((id, index) => ({ id, session: `at-once-${index}`, cwd: worktree(`${id}-at-once`) }));
-    return Promise.all(calls.map(({ id, session, cwd }) =>
-      as("codex", session, runAlongside)(process.execPath, ["factory/cli.mjs", "take", id, "--as", "builder"], { cwd })));
-  };
 
   const write = (folder, files) => {
     for (const [path, text] of Object.entries(files)) {
@@ -184,7 +171,7 @@ export function makeSandbox({ limits = { parallel: 2 } } = {}) {
   run("git", ["remote", "set-head", "origin", "main"]);
   run(process.execPath, ["factory/cli.mjs", "setup"]);
 
-  return { root, main, run, as, factory, write, worktree, seedProject, seedTicket, newTicket, build, take, takeAtOnce, prove, review, gate, close: () => rmSync(root, { recursive: true, force: true }) };
+  return { root, main, run, as, factory, write, worktree, seedProject, seedTicket, newTicket, build, take, prove, review, gate, close: () => rmSync(root, { recursive: true, force: true }) };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

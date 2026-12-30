@@ -3,7 +3,7 @@ import { whoAmI } from "../lib/agent.mjs";
 import { buildersOf, leadOf } from "../lib/change.mjs";
 import { independent } from "../lib/gate.mjs";
 import { countMatches, leakRules } from "../lib/rules.mjs";
-import { buildingNow, historyOf, oneAtATime, openNotes, readFlag, readLedger, record } from "../lib/ledger.mjs";
+import { buildingNow, historyOf, lockClaims, openNotes, readFlag, readLedger, record } from "../lib/ledger.mjs";
 import { requireClean, saveProof } from "../lib/proof.mjs";
 import { failedSetup, runChecks } from "../lib/runner.mjs";
 import { findPull, gh, pullBody, repoSlug } from "../lib/github.mjs";
@@ -69,21 +69,6 @@ function readClaim(cwd, id, events) {
   }
 }
 
-function refuseIfTaken({ cwd, id, view, me, replace }) {
-  const events = readLedger(cwd);
-  const { taken } = historyOf(events, id);
-  if (taken && taken.session !== me.session && !replace) {
-    throw new Stop(`Another builder has had ${id} since ${new Date(taken.at).toLocaleTimeString()}. If it was cancelled, take it over with --replace.`);
-  }
-  const { parallel } = view.config.limits;
-  const busy = buildingNow(events).filter((other) => other !== id);
-  if (busy.length >= parallel) throw new Stop(`${busy.join(", ")} are already being built. The limit is ${parallel} at once.`);
-  const others = openIds(cwd).filter((other) => other !== id && !historyOf(events, other).parked);
-  const begun = others.map((other) => readClaim(cwd, other, events)).filter((claim) => claim.began < Infinity);
-  const blocker = blockerOf(claimOf(id, view, events), begun);
-  if (blocker) throw new Stop(`${id} waits for ${blocker.id}, which changes the same files. Start it once ${blocker.id} is merged or parked.`);
-}
-
 export function take({ cwd, args: [id], flags }) {
   needId(id);
   const role = flags.as;
@@ -95,20 +80,28 @@ export function take({ cwd, args: [id], flags }) {
   refresh(cwd);
   const before = openTicket(cwd, id);
   const me = whoAmI();
-  const claim = { cwd, id, view: before, me, replace: flags.replace };
+  const unlock = lockClaims(cwd);
   if (role === "builder") {
     const night = readFlag("night", cwd);
     const late = night ? Date.now() - Date.parse(night.until) : -1;
     if (late > 0 && late < NIGHT_IS_OVER_MS) throw new Stop("The night shift is over, so nothing new starts. Run: node factory/cli.mjs report");
-    refuseIfTaken(claim);
+    const events = readLedger(cwd);
+    const { taken } = historyOf(events, id);
+    if (taken && taken.session !== me.session && !flags.replace) {
+      throw new Stop(`Another builder has had ${id} since ${new Date(taken.at).toLocaleTimeString()}. If it was cancelled, take it over with --replace.`);
+    }
+    const busy = buildingNow(events).filter((other) => other !== id);
+    if (busy.length >= before.config.limits.parallel) throw new Stop(`${busy.join(", ")} are already being built. The limit is ${before.config.limits.parallel} at once.`);
+    const others = openIds(cwd).filter((other) => other !== id && !historyOf(events, other).parked);
+    const begun = others.map((other) => readClaim(cwd, other, events)).filter((claim) => claim.began < Infinity);
+    const blocker = blockerOf(claimOf(id, before, events), begun);
+    if (blocker) throw new Stop(`${id} waits for ${blocker.id}, which changes the same files. Start it once ${blocker.id} is merged or parked.`);
   } else requireIndependent(before, me, role === "verifier" ? "prove" : "review");
+  record({ type: "take", ticket: id, role, by: me.name, session: me.session }, cwd);
+  unlock();
   git(["checkout", "-q", "--detach", `origin/${branchOf(id)}`], { cwd });
   const setup = failedSetup(before.config, cwd);
   if (setup) throw new Stop(`${before.config.setup} failed:\n${shorten(setup.output, 2000)}`);
-  oneAtATime(cwd, () => {
-    if (role === "builder") refuseIfTaken(claim);
-    record({ type: "take", ticket: id, role, by: me.name, session: me.session }, cwd);
-  });
   const text = git(["show", `HEAD:tickets/${id}.md`], { cwd });
   return `You are the ${role} for ${id}, working as ${me.name}.\n\n${text}`;
 }
