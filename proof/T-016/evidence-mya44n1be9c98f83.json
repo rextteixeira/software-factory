@@ -1,0 +1,18 @@
+{
+  "by": "antigravity",
+  "session": "403a79fc37",
+  "fingerprint": "54ef4696399e478b",
+  "at": "2026-12-30T12:29:56.369Z",
+  "covers": [
+    4
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox, WORK } from \"./test/helpers/sandbox.mjs\"; const box = makeSandbox(); try { box.newTicket({ title: \"Normal risk pays\", risk: \"normal\", body: \"## Outcome\\n\\nGreeting prints payment note.\\n\\n## Done when\\n\\n1. Prints Hello Ada!\\n2. Prints Hello Bo!\\n\" }); box.build(\"T-001\", { ...WORK, \"src/greet.mjs\": \"export function greet(name) {\\n  const invoice = 1;\\n  return `Hello ${name}!`;\\n}\\n\" }); const vA = box.take(\"T-001\", \"verifier\", \"antigravity\"); box.factory(\"antigravity\", \"verifier\")([\"evidence\", \"T-001\", \"--covers\", \"1\", \"--run\", \"node src/main.mjs Ada\", \"--expect\", \"Hello Ada!\"], { cwd: vA.folder }); const vC = box.take(\"T-001\", \"verifier\", \"claude\"); box.factory(\"claude\", \"verifier\")([\"evidence\", \"T-001\", \"--covers\", \"2\", \"--run\", \"node src/main.mjs Bo\", \"--expect\", \"Hello Bo!\"], { cwd: vC.folder }); const rC = box.take(\"T-001\", \"reviewer\", \"claude\"); box.factory(\"claude\", \"reviewer\")([\"review\", \"T-001\", \"--summary\", \"Reviewed full lane change carefully.\", \"--tried\", \"empty name\"], { cwd: rC.folder }); console.log(\"PARTIAL:\", box.gate(\"T-001\").output); box.factory(\"antigravity\", \"verifier\")([\"evidence\", \"T-001\", \"--covers\", \"2\", \"--run\", \"node src/main.mjs Bo\", \"--expect\", \"Hello Bo!\"], { cwd: vA.folder }); console.log(\"FULL:\", box.gate(\"T-001\").output); } finally { box.close(); }'",
+  "expect": [
+    "[second-agent]",
+    "FULL: T-001 is proven for code"
+  ],
+  "exit": 0,
+  "seconds": 9.9,
+  "output": "PARTIAL: Not proven, so this can't merge:\n  x [second-agent] The full lane needs every result proven by a different agent than the one that reviewed it.\n\nFULL: T-001 is proven for code 27e10e2a3d97a141.\n\n"
+}

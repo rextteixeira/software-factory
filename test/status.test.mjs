@@ -15,7 +15,7 @@ test("status explains how to start a ticket only when none are open", (t) => {
   const lead = box.factory("claude", "lead");
   assert.equal(lead(["status"]).output, `${empty}\n`);
   accepted(box.newTicket());
-  assert.equal(lead(["status"]).output, `T-001  to build       next: builder   ${TICKET.title}
+  assert.equal(lead(["status"]).output, `T-001  to build       next: builder   ${TICKET.title} (fast lane)
        not started
 0 tickets merged so far.
 `);

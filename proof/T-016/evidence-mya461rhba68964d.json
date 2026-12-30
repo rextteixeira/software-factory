@@ -1,0 +1,22 @@
+{
+  "by": "antigravity",
+  "session": "403a79fc37",
+  "fingerprint": "54ef4696399e478b",
+  "at": "2026-12-30T12:30:56.711Z",
+  "covers": [
+    6
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const box = makeSandbox(); try { const mk = (n) => ({ [\"src/\" + n + \".mjs\"]: \"export const v = 1;\\n\", [\"test/\" + n + \".test.mjs\"]: \"import t from \\\"node:test\\\"; import a from \\\"node:assert/strict\\\"; import { v } from \\\"../src/\" + n + \".mjs\\\"; t(\\\"v\\\", () => a.equal(v, 1));\\n\", \"docs/features/g.md\": \"# G\\n\" }); const body = \"## Outcome\\n\\nBoth checkers finish before going back to the builder.\\n\\n## Done when\\n\\n1. Prints Hello Ada\\n2. Prints Hello Bo\\n\"; box.newTicket({ title: \"Case A bounce\", risk: \"high\", touch: \"src/ca.mjs, test/ca.test.mjs, docs/features/**\", verify: \"node --test test/ca.test.mjs\", body }); box.build(\"T-001\", mk(\"ca\")); const v1 = box.take(\"T-001\", \"verifier\", \"antigravity\"); const r1 = box.take(\"T-001\", \"reviewer\", \"claude\"); box.factory(\"antigravity\", \"verifier\")([\"evidence\", \"T-001\", \"--covers\", \"1\", \"--run\", \"node src/main.mjs Ada\", \"--expect\", \"Hello Ada\"], { cwd: v1.folder }); console.log(\"A1:\", box.factory(\"claude\", \"reviewer\")([\"bounce\", \"T-001\", \"--class\", \"b-one\", \"--why\", \"Issue one\", \"--repro\", \"r1\"], { cwd: r1.folder }).output.trim()); console.log(\"A2:\", box.factory(\"claude\", \"lead\")([\"status\"]).output.split(\"\\n\").find((l) => l.startsWith(\"T-001\"))); box.factory(\"antigravity\", \"verifier\")([\"evidence\", \"T-001\", \"--covers\", \"2\", \"--run\", \"node src/main.mjs Bo\", \"--expect\", \"Hello Bo\"], { cwd: v1.folder }); console.log(\"A3:\", box.factory(\"claude\", \"lead\")([\"status\"]).output.split(\"\\n\").find((l) => l.startsWith(\"T-001\"))); box.newTicket({ title: \"Case B bounce\", risk: \"high\", touch: \"src/cb.mjs, test/cb.test.mjs, docs/features/**\", verify: \"node --test test/cb.test.mjs\", body }); box.build(\"T-002\", mk(\"cb\")); const v2 = box.take(\"T-002\", \"verifier\", \"antigravity\"); const r2 = box.take(\"T-002\", \"reviewer\", \"claude\"); console.log(\"B1:\", box.factory(\"antigravity\", \"verifier\")([\"bounce\", \"T-002\", \"--class\", \"b-two\", \"--why\", \"Issue two\", \"--repro\", \"r2\"], { cwd: v2.folder }).output.trim()); console.log(\"B2:\", box.factory(\"claude\", \"lead\")([\"status\"]).output.split(\"\\n\").find((l) => l.startsWith(\"T-002\"))); box.factory(\"claude\", \"reviewer\")([\"bounce\", \"T-002\", \"--class\", \"b-three\", \"--why\", \"Issue three\", \"--repro\", \"r3\"], { cwd: r2.folder }); console.log(\"B3:\", box.factory(\"claude\", \"lead\")([\"status\"]).output.split(\"\\n\").find((l) => l.startsWith(\"T-002\"))); const task = JSON.parse(box.factory(\"claude\", \"lead\")([\"brief\", \"T-002\"]).output).task; console.log(\"both_listed=\" + (task.includes(\"Issue two\") && task.includes(\"Issue three\"))); } finally { box.close(); }'",
+  "expect": [
+    "The verifier finishes first",
+    "The reviewer finishes first",
+    "sent back      next: verifier",
+    "sent back      next: reviewer",
+    "sent back      next: builder",
+    "both_listed=true"
+  ],
+  "exit": 0,
+  "seconds": 15.2,
+  "output": "A1: Saved. The verifier finishes first, then T-001 goes back to the builder.\nA2: T-001  sent back      next: verifier  Case A bounce (full lane, risk: high)\nA3: T-001  sent back      next: builder   Case A bounce (full lane, risk: high)\nB1: Saved. The reviewer finishes first, then T-002 goes back to the builder.\nB2: T-002  sent back      next: reviewer  Case B bounce (full lane, risk: high)\nB3: T-002  sent back      next: builder   Case B bounce (full lane, risk: high)\nboth_listed=true\n"
+}

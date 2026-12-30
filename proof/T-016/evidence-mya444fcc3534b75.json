@@ -1,0 +1,22 @@
+{
+  "by": "antigravity",
+  "session": "403a79fc37",
+  "fingerprint": "54ef4696399e478b",
+  "at": "2026-12-30T12:29:28.364Z",
+  "covers": [
+    2
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { readFileSync } from \"node:fs\"; import { join } from \"node:path\"; import { makeSandbox, WORK } from \"./test/helpers/sandbox.mjs\"; const rootCfg = JSON.parse(readFileSync(\"factory.config.json\", \"utf8\")); console.log(\"topics=\" + Object.keys(rootCfg.fullLane).join(\",\")); const box = makeSandbox(); try { box.newTicket({ title: \"Default pay\", touch: \"src/payments.mjs\" }); box.newTicket({ title: \"Starts fast\", touch: \"src/plain.mjs, test/plain.test.mjs, docs/features/**\", verify: \"node --test test/plain.test.mjs\" }); console.log(\"BEFORE:\", box.factory(\"claude\", \"lead\")([\"status\"]).output); box.build(\"T-002\", { \"src/plain.mjs\": \"export const b = \\\"billing\\\";\\n\", \"test/plain.test.mjs\": \"import test from \\\"node:test\\\"; import assert from \\\"node:assert/strict\\\"; import { b } from \\\"../src/plain.mjs\\\"; test(\\\"b\\\", () => assert.ok(b));\\n\", \"docs/features/g.md\": \"# G\\n\" }); const v = box.take(\"T-002\", \"verifier\", \"claude\"); box.factory(\"claude\", \"verifier\")([\"evidence\", \"T-002\", \"--covers\", \"1\", \"--run\", \"node src/main.mjs Ada\", \"--expect\", \"Hello Ada\"], { cwd: v.folder }); const r = box.take(\"T-002\", \"reviewer\", \"claude\"); box.factory(\"claude\", \"reviewer\")([\"review\", \"T-002\", \"--summary\", \"Same agent trying to pass full lane.\", \"--tried\", \"empty\"], { cwd: r.folder }); console.log(\"AFTER_CODE:\", box.factory(\"claude\", \"lead\")([\"status\"]).output); console.log(\"GATE_CODE:\", box.gate(\"T-002\").output); box.newTicket({ title: \"Main flips\", touch: \"src/greet.mjs, test/polite.test.mjs, docs/features/**\" }); box.build(\"T-003\", WORK); const c = box.take(\"T-003\", \"checker\", \"claude\"); box.factory(\"claude\", \"checker\")([\"evidence\", \"T-003\", \"--covers\", \"1\", \"--run\", \"node src/main.mjs Ada\", \"--expect\", \"Hello Ada!\"], { cwd: c.folder }); box.factory(\"claude\", \"checker\")([\"review\", \"T-003\", \"--summary\", \"Checked greeting output and edge cases.\", \"--tried\", \"empty\"], { cwd: c.folder }); console.log(\"GATE_FAST:\", box.gate(\"T-003\").output); const cfg = JSON.parse(readFileSync(join(box.main, \"factory.config.json\"), \"utf8\")); box.seedProject({ \"factory.config.json\": JSON.stringify({ ...cfg, fullLane: { payments: \"polite\" } }, null, 2) }); box.run(\"git\", [\"fetch\", \"-q\", \"origin\"]); console.log(\"GATE_FLIPPED:\", box.gate(\"T-003\").output); } finally { box.close(); }'",
+  "expect": [
+    "topics=saves,payments,deleting data,sign-in,secrets,database changes",
+    "Default pay (full lane, src/payments.mjs matches payments)",
+    "Starts fast (fast lane)",
+    "a changed line matches payments",
+    "T-003 is proven for code",
+    "[second-agent]"
+  ],
+  "exit": 0,
+  "seconds": 13.7,
+  "output": "topics=saves,payments,deleting data,sign-in,secrets,database changes\nBEFORE: T-001  to build       next: builder   Default pay (full lane, src/payments.mjs matches payments)\n       not started\nT-002  to build       next: builder   Starts fast (fast lane)\n       not started\n0 tickets merged so far.\n\nAFTER_CODE: T-001  to build       next: builder   Default pay (full lane, src/payments.mjs matches payments)\n       not started\nT-002  needs proof    next: verifier  Starts fast (full lane, a changed line matches payments)\n       The full lane needs every result proven by a different agent than the one that reviewed it.\n0 tickets merged so far.\n\nGATE_CODE: Not proven, so this can't merge:\n  x [second-agent] The full lane needs every result proven by a different agent than the one that reviewed it.\n\nGATE_FAST: T-003 is proven for code e2b2ee186dd8bad4.\n\nGATE_FLIPPED: Not proven, so this can't merge:\n  x [second-agent] The full lane needs every result proven by a different agent than the one that reviewed it.\n\n"
+}

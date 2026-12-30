@@ -9,6 +9,7 @@ import { buildersOf } from "../lib/change.mjs";
 import { historyOf, lockLedger, openNotes, readFlag, readLedger, record, showNotes, stateFolder, writeFlag } from "../lib/ledger.mjs";
 import { behindMain, blockerOf, branchOf, claimOf, conflictsWithMain, mainRef, mergedIds, needId, openIds, openTicket, refresh, refuseIfStopped, show, showLines } from "../lib/context.mjs";
 import { findPull, gh, pullBody, pullChecks, repoSlug } from "../lib/github.mjs";
+import { showLane, unfinishedChecker } from "../lib/lane.mjs";
 import { withTree } from "../lib/runner.mjs";
 import { signature, store } from "./worker.mjs";
 
@@ -72,7 +73,7 @@ function finishedStep(slug, pull, change) {
 export function describe(cwd, id, view, events, fetchError) {
   const { ticket, work, fingerprint } = view.change;
   const { parked, taken, finished } = historyOf(events, id);
-  const info = { ...claimOf(id, view, events), title: ticket?.title ?? "unreadable ticket" };
+  const info = { ...claimOf(id, view, events), title: ticket?.title ?? "unreadable ticket", lane: view.lane };
   const row = (state, next, detail) => ({ ...info, state, next, detail });
   if (parked) return row("parked", "rex", parked.why);
   const elapsed = progress(taken?.at, view.config.lookInAfterMinutes);
@@ -80,14 +81,16 @@ export function describe(cwd, id, view, events, fetchError) {
   if (work.length === 0) return row("to build", "builder", elapsed);
   if (view.code.length) return row("failing checks", "builder", withProgress(view.code[0].message));
   const codes = view.missing.map((item) => item.code);
+  const checker = (role) => (view.lane.name === "fast" ? "checker" : role);
   if (codes.includes("bounced")) {
     const reason = view.missing[codes.indexOf("bounced")].message;
-    return row("sent back", "builder", withProgress(reason));
+    const other = unfinishedChecker(view);
+    return other ? row("sent back", other, `${reason} The ${other} finishes first.`) : row("sent back", "builder", withProgress(reason));
   }
-  if (codes.includes("evidence") || codes.includes("broken-proof")) return row("needs proof", "verifier", view.missing[0].message);
+  if (codes.includes("evidence") || codes.includes("broken-proof")) return row("needs proof", checker("verifier"), view.missing[0].message);
   if (codes.includes("forged-proof")) return row("bad proof", "rex", view.missing[codes.indexOf("forged-proof")].message);
   if (codes.includes("second-agent")) return row("needs proof", "verifier", view.missing[codes.indexOf("second-agent")].message);
-  if (codes.includes("review")) return row("needs review", "reviewer", "");
+  if (codes.includes("review")) return row("needs review", checker("reviewer"), "");
   if (finished?.fingerprint === fingerprint) {
     if (fetchError) return row("proven", "lead", fetchError);
     const slug = repoSlug(cwd);
@@ -115,7 +118,7 @@ export function allTickets(cwd, fetchError, known) {
     try {
       return describe(cwd, id, openTicket(cwd, id), events, fetchError);
     } catch (error) {
-      return { id, title: "this ticket can't be read", state: "failing checks", next: "builder", detail: error.message };
+      return { id, title: "this ticket can't be read", lane: { name: "full" }, state: "failing checks", next: "builder", detail: error.message };
     }
   });
   const active = rows.find((row) => row.mergePull || row.next === "github");
@@ -150,7 +153,7 @@ export function status({ cwd }) {
   }
   const stop = readFlag("STOP", cwd);
   const rows = allTickets(cwd, fetchError);
-  const lines = rows.map((row) => `${row.id}  ${row.state.padEnd(14)} next: ${row.next.padEnd(9)} ${row.title}${row.detail ? `\n       ${row.detail}` : ""}`);
+  const lines = rows.map((row) => `${row.id}  ${row.state.padEnd(14)} next: ${row.next.padEnd(9)} ${row.title} (${showLane(row.lane)})${row.detail ? `\n       ${row.detail}` : ""}`);
   const night = readFlag("night", cwd);
   const head = [
     ...(fetchError ? [fetchError] : []),
@@ -167,18 +170,23 @@ export function status({ cwd }) {
   return [...head, ...lines, `${merged} ${merged === 1 ? "ticket" : "tickets"} merged so far.`].join("\n");
 }
 
-const SKILLS = { builder: "factory-build", verifier: "factory-prove", reviewer: "factory-review" };
+const SKILLS = { builder: "factory-build", verifier: "factory-prove", reviewer: "factory-review", checker: "factory-check" };
 
-const PREFERRED = { verifier: ["antigravity", "claude", "codex"], reviewer: ["claude", "codex", "antigravity"] };
+const PREFERRED = {
+  verifier: ["antigravity", "codex", "claude"],
+  reviewer: ["claude", "codex", "antigravity"],
+  checker: ["claude", "codex", "antigravity"],
+};
 
 function pickAgent(role, view) {
   const planned = view.change.ticket.builder;
   if (role === "builder") return planned;
   const current = (records) => records.filter((item) => item.fingerprint === view.change.fingerprint).map((item) => item.by);
-  const otherRole = role === "verifier" ? view.proof.reviews : view.proof.evidence;
+  const work = role === "verifier" ? view.proof.reviews : view.proof.evidence;
+  const otherRole = [...work, ...view.proof.bounces.filter((item) => item.role !== role)];
   const busy = [
     ...buildersOf(view.change).map((item) => item.name),
-    ...(view.change.ticket.risk === "high" ? current(otherRole) : []),
+    ...(view.lane.name === "full" ? current(otherRole) : []),
   ];
   const free = PREFERRED[role].find((name) => !busy.includes(name));
   if (!free) throw new Stop(`Every agent has already worked on this ticket, so nobody independent is left to be the ${role}. Park it for Rex.`);
@@ -191,11 +199,13 @@ export function brief({ cwd, args: [id], flags }) {
   if (mergedIds(cwd).includes(id)) throw new Stop(`${id} is already merged.`);
   const view = openTicket(cwd, id);
   const row = queued(cwd, describe(cwd, id, view, readLedger(cwd)));
-  if (row.waitsFor) return `${id} is ${row.state}, next: waiting. ${row.detail}`;
+  const lane = `This ticket is in the ${showLane(view.lane)}.`;
+  if (row.waitsFor) return `${id} is ${row.state}, next: waiting. ${row.detail}\n${lane}`;
   const role = flags.as ?? row.next;
+  if (role === "checker" && view.lane.name === "full") throw new Stop(`${lane} It needs a verifier and a reviewer, not one checker.`);
   if (!SKILLS[role]) {
-    const message = `${id} is ${row.state}. Next step: ${row.next}. ${row.detail}`;
-    if (role === row.next && row.mergePull) return `${id} is proven, next: lead. ${row.detail}`;
+    const message = `${id} is ${row.state}. Next step: ${row.next}. ${row.detail}\n${lane}`;
+    if (role === row.next && row.mergePull) return `${id} is proven, next: lead. ${row.detail}\n${lane}`;
     if (role === row.next && (row.updatePull || ["rex", "github"].includes(role))) return message;
     throw new Stop(message);
   }
@@ -210,13 +220,14 @@ export function brief({ cwd, args: [id], flags }) {
     `First read AGENTS.md, then .agents/skills/${SKILLS[role]}/SKILL.md, and follow it exactly.`,
     `Start with: node factory/cli.mjs take ${id} --as ${role}${flags.replace ? " --replace" : ""}`,
     ...(row.state === "proven" && row.next === "builder" ? [row.detail] : []),
-    ...back.map((message) => `It came back once already. ${message}`),
+    ...(back.length ? [role === "builder" ? "This code was sent back. Fix every problem:" : "This code was already sent back. Finish your whole check anyway:"] : []),
+    ...back.map((message) => `- ${message}`),
     role === "builder"
       ? "Never merge the pull request or anything into main. Never push to main. You may run git merge origin/main to bring main into your own branch."
       : "Never merge. Never push to main.",
     "Never ask Rex anything. If you are blocked, park the ticket and say why.",
   ].join("\n");
-  return JSON.stringify({ role, agent, title: `${id} ${role}`, isolation: "worktree", target: settings, task }, null, 2);
+  return JSON.stringify({ role, agent, lane: showLane(view.lane), title: `${id} ${role}`, isolation: "worktree", target: settings, task }, null, 2);
 }
 
 export function finish({ cwd, args: [id] }) {
@@ -229,7 +240,7 @@ export function finish({ cwd, args: [id] }) {
   const pull = slug && currentPull(slug, id, view.change.headSha);
   if (pull) {
     gh(["pr", "edit", String(pull.number), "-R", slug, "--body-file", "-"], {
-      input: pullBody({ change: view.change, proof: view.proof, problems, slug, builders }),
+      input: pullBody({ change: view.change, proof: view.proof, lane: view.lane, problems, slug, builders }),
     });
   }
   if (problems.length) throw new Stop(`${id} is not proven:\n${show(problems)}`);

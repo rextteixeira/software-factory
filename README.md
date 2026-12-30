@@ -3,12 +3,11 @@
 Claude, Codex and Antigravity build and check each other's work. You decide what gets built. The factory merges only what's proven, and saves a restore point on GitHub first, so you can always go back.
 
 ```text
-You describe it → Claude writes a ticket → Codex builds it → Antigravity uses the app and records proof
-                                                           → Claude reviews the code
+You describe it → Claude writes a ticket → Codex builds it → another agent uses the app and reviews the code
                                                            → Claude looks at the proof and merges
 ```
 
-For risky work, Claude builds and Codex reviews.
+Risky work takes the full lane: one agent uses the app and records proof, and a different one reviews the code. That means sign-in, payments, saved or deleted data, secrets, database changes, existing tests and the factory's own rules. The script decides, never the ticket. `status` shows the lane and why.
 
 ## A normal day
 
@@ -51,7 +50,7 @@ GitHub only blocks unproven merges on public repos, or private ones with GitHub 
 | You see | It means | Do this |
 | --- | --- | --- |
 | `parked` | An agent stopped and needs a decision | Answer the question, and Claude reopens it |
-| `sent back` | The verifier or reviewer found a real problem | Nothing, the builder gets another go |
+| `sent back` | Whoever checked it found a real problem | Nothing, the builder gets another go |
 | `needs proof` after the branch was updated | Main changed the same file | Nothing, it gets checked again |
 | `STOPPED` | You or an agent hit the stop switch | Tell Claude to start again |
 

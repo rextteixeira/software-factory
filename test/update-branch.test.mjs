@@ -117,7 +117,7 @@ test("a clean merge changing a proven file needs proof again", (t) => {
   expect(/checking/, "finish", first);
   advance({ "src/greet.mjs": '\nexport function greet(name) {\n  return `Hello ${name}`;\n}\n' });
   expect(/needs proof again/, "update", first);
-  expect(/next: verifier/, "status");
+  expect(/next: checker/, "status");
 });
 
 test("conflicts go to the builder before requesting an update", (t) => {

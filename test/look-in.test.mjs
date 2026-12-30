@@ -17,7 +17,7 @@ function sandbox(t) {
 test("brief gives no role a deadline", (t) => {
   const box = sandbox(t);
   accepted(box.newTicket());
-  for (const role of ["builder", "verifier", "reviewer"]) {
+  for (const role of ["builder", "checker", "verifier", "reviewer"]) {
     const result = box.factory("claude")(["brief", "T-001", "--as", role]);
     accepted(result);
     assert.doesNotMatch(JSON.parse(result.output).task, /time|minutes|deadline/i);

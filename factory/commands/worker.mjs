@@ -2,6 +2,7 @@ import { git, redact, run, shorten, Stop } from "../lib/shell.mjs";
 import { whoAmI } from "../lib/agent.mjs";
 import { buildersOf, leadOf } from "../lib/change.mjs";
 import { independent } from "../lib/gate.mjs";
+import { showLane, unfinishedChecker } from "../lib/lane.mjs";
 import { countMatches, leakRules } from "../lib/rules.mjs";
 import { buildingNow, historyOf, lockLedger, openNotes, readFlag, readLedger, record } from "../lib/ledger.mjs";
 import { requireClean, saveProof } from "../lib/proof.mjs";
@@ -10,7 +11,8 @@ import { findPull, gh, pullBody, repoSlug } from "../lib/github.mjs";
 import { blockerOf, branchOf, claimOf, mainRef, needId, open, openIds, openTicket, refresh, refuseIfStopped, show } from "../lib/context.mjs";
 
 const NIGHT_IS_OVER_MS = 2 * 60 * 60 * 1000;
-const ROLES = ["builder", "verifier", "reviewer"];
+const VERBS = { verifier: "prove", reviewer: "review", checker: "check" };
+const ROLES = ["builder", ...Object.keys(VERBS)];
 
 function requireWorktree(cwd) {
   const [own, shared] = git(["rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir"], { cwd }).split("\n");
@@ -39,7 +41,8 @@ function requireIndependent(view, me, what) {
 }
 
 function openToJudge(cwd, id, what) {
-  refuseIfParked(cwd, needId(id));
+  const parkedByLimit = historyOf(readLedger(cwd), needId(id)).parked?.by === "factory";
+  if (what !== "judge" || !parkedByLimit) refuseIfParked(cwd, id);
   requireWorktree(cwd);
   requireClean(cwd);
   const view = here(cwd, id);
@@ -83,7 +86,8 @@ export function take({ cwd, args: [id], flags }) {
   const refuseUnlessFree = () => {
     refuseIfStopped(cwd);
     refuseIfParked(cwd, id);
-    if (role !== "builder") return requireIndependent(before, me, role === "verifier" ? "prove" : "review");
+    if (role === "checker" && before.lane.name === "full") throw new Stop(`${id} is in the ${showLane(before.lane)}. It needs a verifier and a reviewer, not one checker.`);
+    if (role !== "builder") return requireIndependent(before, me, VERBS[role]);
     const night = readFlag("night", cwd);
     const late = night ? Date.now() - Date.parse(night.until) : -1;
     if (late > 0 && late < NIGHT_IS_OVER_MS) throw new Stop("The night shift is over, so nothing new starts. Run: node factory/cli.mjs report");
@@ -142,7 +146,7 @@ export function submit({ cwd, args: [id] }) {
   record({ type: "submit", ticket: id, by: me.name, fingerprint: view.change.fingerprint }, cwd);
   const slug = repoSlug(cwd);
   if (!slug) return `${id} is submitted.`;
-  const body = pullBody({ change: view.change, proof: view.proof, problems: view.missing, slug, builders: [me.name] });
+  const body = pullBody({ change: view.change, proof: view.proof, lane: view.lane, problems: view.missing, slug, builders: [me.name] });
   const pull = findPull(slug, branchOf(id));
   if (pull) gh(["pr", "edit", String(pull.number), "-R", slug, "--body-file", "-"], { input: body });
   const url = pull?.url ?? gh(["pr", "create", "-R", slug, "--draft", "--base", mainRef(cwd).replace("origin/", ""), "--head", branchOf(id), "--title", `${id}: ${view.change.ticket.title}`, "--body-file", "-"], { input: body });
@@ -227,14 +231,16 @@ export function bounce({ cwd, args: [id], flags }) {
     throw new Stop('Use --class short-name --why "what goes wrong" --repro "command or input that shows it". A problem you can\'t reproduce does not block.');
   }
   const why = `${flags.why} Shown by: ${flags.repro}`;
-  store(cwd, id, "bounce", view, { ...signature(view, me), class: flags.class, why });
-  record({ type: "bounce", ticket: id, by: me.name, mistakes: [{ class: flags.class, text: flags.why.slice(0, 160) }] }, cwd);
-  const { bounces } = historyOf(readLedger(cwd), id);
+  const taken = readLedger(cwd).findLast((event) => event.type === "take" && event.ticket === id && event.by === me.name && event.session === me.session);
+  store(cwd, id, "bounce", view, { ...signature(view, me), role: taken?.role, class: flags.class, why });
+  record({ type: "bounce", ticket: id, by: me.name, fingerprint: view.change.fingerprint, mistakes: [{ class: flags.class, text: flags.why.slice(0, 160) }] }, cwd);
+  const { bounces, parked } = historyOf(readLedger(cwd), id);
   if (bounces > view.config.limits.bounces) {
-    record({ type: "park", ticket: id, by: "factory", why: `sent back ${bounces} times, last: ${flags.why}` }, cwd);
+    if (!parked) record({ type: "park", ticket: id, by: "factory", why: `sent back ${bounces} times, last: ${flags.why}` }, cwd);
     return `${id} was sent back ${bounces} times, so it is parked for Rex.`;
   }
-  return `${id} goes back to the builder.`;
+  const other = unfinishedChecker(open({ cwd }));
+  return other ? `Saved. The ${other} finishes first, then ${id} goes back to the builder.` : `${id} goes back to the builder.`;
 }
 
 export function park({ cwd, args: [id], flags }) {

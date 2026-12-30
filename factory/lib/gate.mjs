@@ -148,7 +148,7 @@ function signedByItsAuthor(change, record) {
   return touching.length === 1 && touching[0].name === record.by && touching[0].session === record.session;
 }
 
-export function proofProblems(change, proof) {
+export function proofProblems(change, proof, lane) {
   const { ticket, fingerprint } = change;
   if (!ticket) return [];
   const builders = buildersOf(change);
@@ -167,20 +167,20 @@ export function proofProblems(change, proof) {
   ticket.doneWhen.forEach((text, index) => {
     if (evidence.some((record) => record.covers.includes(index + 1))) return;
     const why = own ? " The builder can't prove its own work." : stale ? " Older evidence is for different code." : "";
-    found.push(problem("evidence", `No current evidence for "${text}".${why}`, `The verifier runs: node factory/cli.mjs evidence ${change.id} --covers ${index + 1} ...`));
+    found.push(problem("evidence", `No current evidence for "${text}".${why}`, `A verifier or checker runs: node factory/cli.mjs evidence ${change.id} --covers ${index + 1} ...`));
   });
   const reviews = proof.reviews.filter((record) => usable(record) && (record.session === "none" || record.session !== lead.session));
   if (reviews.length === 0) {
-    found.push(problem("review", "No current review by an agent that did not build or plan it.", `The reviewer runs: node factory/cli.mjs review ${change.id} ...`));
+    found.push(problem("review", "No current review by an agent that did not build or plan it.", `A reviewer or checker runs: node factory/cli.mjs review ${change.id} ...`));
   }
   const provenWithout = (reviewer) =>
     ticket.doneWhen.every((_, index) => evidence.some((record) => record.by !== reviewer && record.covers.includes(index + 1)));
-  if (ticket.risk === "high" && reviews.length > 0 && !reviews.some((review) => provenWithout(review.by))) {
-    found.push(problem("second-agent", "High risk needs every result proven by a different agent than the one that reviewed it."));
+  if (lane.name === "full" && reviews.length > 0 && !reviews.some((review) => provenWithout(review.by))) {
+    found.push(problem("second-agent", "The full lane needs every result proven by a different agent than the one that reviewed it."));
   }
   const cleared = new Set(proof.overrules.filter((record) => record.fingerprint === fingerprint).flatMap((record) => record.clears));
   for (const bounce of proof.bounces.filter((record) => record.fingerprint === fingerprint)) {
-    if (!cleared.has(bounce.name)) found.push(problem("bounced", `${bounce.by} sent it back: ${bounce.why}`, "Fix the code. Only new code or Rex can clear this."));
+    if (!cleared.has(bounce.name)) found.push({ ...problem("bounced", `${bounce.by} sent it back: ${bounce.why}`, "Fix the code. Only new code or Rex can clear this."), role: bounce.role });
   }
   return found;
 }

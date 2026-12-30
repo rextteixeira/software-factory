@@ -1,0 +1,21 @@
+{
+  "by": "antigravity",
+  "session": "afa1b20196",
+  "fingerprint": "6e763b36090cb3e1",
+  "at": "2026-12-30T11:52:03.674Z",
+  "covers": [
+    2
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { readFileSync, writeFileSync } from \"node:fs\"; import { join } from \"node:path\"; import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const repoCfg = JSON.parse(readFileSync(\"factory.config.json\", \"utf8\")); console.log(\"topics:\", Object.keys(repoCfg.fullLane).join(\",\")); const box = makeSandbox({ limits: { parallel: 4 } }); try { const cfg = JSON.parse(box.run(\"git\", [\"show\", \"origin/main:factory.config.json\"]).output); console.log(\"hasKey:\", \"fullLane\" in cfg); box.seedTicket(\"T-001\", { title: \"Auth check\", touch: \"src/auth.mjs\" }); console.log(\"default:\", box.factory(\"claude\", \"lead\")([\"status\"]).output.split(\"\\n\").find((l) => l.startsWith(\"T-001\"))); box.newTicket(); box.build(\"T-002\"); for (const fn of [box.prove, box.review]) fn(\"T-002\", \"claude\"); console.log(\"before:\", box.gate(\"T-002\").output.trim()); box.seedProject({ \"factory.config.json\": JSON.stringify({ ...cfg, fullLane: { saves: \"greet\" } }) }); console.log(\"afterGate:\", box.gate(\"T-002\").output.trim()); console.log(\"afterStatus:\", box.factory(\"claude\", \"lead\")([\"status\"]).output.split(\"\\n\").find((l) => l.startsWith(\"T-002\"))); writeFileSync(join(box.main, \"factory.config.json\"), JSON.stringify({ ...cfg, fullLane: { saves: \"[\" } })); console.log(\"selfcheck:\", box.run(process.execPath, [\"factory/cli.mjs\", \"selfcheck\"], { mayFail: true }).output.trim()); } finally { box.close(); }'",
+  "expect": [
+    "saves,payments,deleting data,sign-in,secrets,database changes",
+    "src/auth.mjs matches sign-in",
+    "[second-agent]",
+    "src/greet.mjs matches saves",
+    "fullLane: saves can't be used"
+  ],
+  "exit": 0,
+  "seconds": 9.8,
+  "output": "topics: saves,payments,deleting data,sign-in,secrets,database changes\nhasKey: false\ndefault: T-001  to build       next: builder   Auth check (full lane, src/auth.mjs matches sign-in)\nbefore: T-002 is proven for code 688ad0855561a264.\nafterGate: Not proven, so this can't merge:\n  x [second-agent] The full lane needs every result proven by a different agent than the one that reviewed it.\nafterStatus: T-002  needs proof    next: verifier  Greet people politely (full lane, src/greet.mjs matches saves)\nselfcheck: x factory.config.json fullLane: saves can't be used: Invalid regular expression: /[/: Unterminated character class\n"
+}

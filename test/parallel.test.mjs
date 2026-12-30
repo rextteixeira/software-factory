@@ -55,7 +55,7 @@ test("a ticket waits for the one that changes the same files, until that is merg
     box.write(box.main, { ".git/factory/night.json": JSON.stringify({ queue, started: new Date().toISOString(), until: new Date(Date.now() + 600_000).toISOString() }) });
     return lead(["night"]);
   };
-  assert.match(night(["T-001", "T-002"]).output, /T-001 next: verifier[\s\S]*T-002 next: waiting.*T-001/);
+  assert.match(night(["T-001", "T-002"]).output, /T-001 next: checker[\s\S]*T-002 next: waiting.*T-001/);
   refused(night(["T-002"]), /T-002 next: waiting.*T-001[\s\S]*queue is done/);
   for (const extra of [[], ["--as", "builder"]]) {
     const brief = lead(["brief", "T-002", ...extra]);

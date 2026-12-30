@@ -9,8 +9,9 @@ Why the factory is built this way, and what it can't do.
 | Lead | Claude Opus 5.6 | Judgment matters most here and it uses few tokens |
 | Builder, normal risk | Codex, GPT-6.3 Astra | Strong coder that uses fewer tokens |
 | Builder, high risk | Claude Opus 5.6 | Strongest on hard coding work in Anthropic's own tests |
-| Verifier | Antigravity, Gemini Helium | A separate usage limit, and it can reach T3 Code's browser tools |
-| Reviewer | Claude or Codex, whichever didn't build it | A different model misses different things |
+| Checker, fast lane | Claude or Codex, whichever didn't build it | One different model runs the app and reviews the code |
+| Verifier, full lane | Antigravity, Gemini Helium | A separate usage limit, and it can reach T3 Code's browser tools |
+| Reviewer, full lane | Claude or Codex, whichever didn't build it | A different model misses different things |
 | Gardener | Codex, reviewed by Claude | Saves Claude's limit for judgment |
 | Pass or fail | `factory/cli.mjs` | A script can't be talked round |
 
@@ -19,6 +20,8 @@ Models and effort levels are in `factory.config.json`.
 ## Decisions
 
 - **Checks beat instructions.** Order of preference: make it impossible, let types refuse it, add a rule, add a test, write it down.
+- **Low risk needs one check, not two.** The script picks the lane from the ticket and the code, using the list on main, so no ticket can ask for less. When it can't tell, it picks full.
+- **Problems travel together.** Both checkers finish before the builder starts again, and one round counts as one send-back.
 - **Proof is tied to code.** The fingerprint covers every changed file. Changing one cancels the proof. Updating the branch from main keeps it, unless main changed the same file.
 - **GitHub repeats the work.** It runs the checks, the new test against the old code, and every recorded command. It uses the gate from main, so a pull request can't loosen its own gate.
 - **The ticket is the first commit and never changes.** Otherwise a builder could move the finish line.

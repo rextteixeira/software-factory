@@ -22,8 +22,10 @@ Copy `tickets/TEMPLATE.md` to a temporary file outside the repo and fill it in.
 - **Done when** lists results someone can check. For an app, write what the user sees. For a script, write what it prints. Include the failure case, not only the happy one.
 - **touch** lists the exact files or folders. Keep it tight.
 - **verify** is one command that runs a test, fails today, and passes when the work is done. Required for `feature` and `fix`.
-- **risk: high** is for sign-in, payments, deleting data, secrets, database changes, or anything hard to undo. Claude builds those and both other agents check them.
+- **risk: high** is for sign-in, payments, deleting data, secrets, database changes, or anything hard to undo. Claude builds those by default.
 - **gates: yes** is only for changing the factory's own rules. Tell Rex when you use it.
+
+The script picks the lane, and `status` shows it with the reason. In the fast lane one checker proves and reviews the ticket. In the full lane a verifier and a reviewer do, each a different agent. A ticket is full with `risk: high`, `gates: yes` or `changes_tests: yes`, or when a file or changed line matches `fullLane` in `factory.config.json`. It can become full while it is being built. You can't choose the lane.
 
 Show Rex the ticket in plain words. During the day, wait for a yes. Then run `node factory/cli.mjs new <draft.md>`.
 
@@ -31,13 +33,13 @@ Show Rex the ticket in plain words. During the day, wait for a yes. Then run `no
 
 Work on up to four tickets at once, as long as they don't change the same files. `status` shows `next: waiting` for a ticket that has to wait, and names the one it waits for.
 
-Repeat for each ticket while the next step is builder, verifier or reviewer. For `lead` or `github`, follow the finish steps below.
+Repeat for each ticket while the next step is builder, checker, verifier or reviewer. For `lead` or `github`, follow the finish steps below.
 
 1. `node factory/cli.mjs brief <id>` prints the exact handoff for the next step.
 2. Start that agent with T3 Code's `delegate_task`: pass `task`, `title`, `isolation` and `target` as printed. Don't add advice. If the agent needs to know something, the ticket was missing it.
 3. When it reports back, run `node factory/cli.mjs status`. Believe the status, not the message.
 
-After submission, `brief <id>` prints the verifier's handoff and `brief <id> --as reviewer` prints the reviewer's. Start both before waiting for either. Give each step a fresh agent, never one from an earlier step. If a verifier's last message names a small problem for later, tell Rex when you report.
+After submission in the fast lane, `brief <id>` prints the one checker's handoff. In the full lane it prints the verifier's, and `brief <id> --as reviewer` prints the reviewer's. Start both before waiting for either. If one sends the code back, let the other finish. The builder then gets every problem together. If that other one has stopped for good, `brief <id> --as builder` goes ahead without it. Give each step a fresh agent, never one from an earlier step. If a verifier's last message names a small problem for later, tell Rex when you report.
 
 If a plan limit stops an agent, run `brief <id> --agent <name>` to use another one. The builder still can't check its own work. If nobody independent is left, park the ticket.
 
@@ -55,7 +57,7 @@ If a plan limit stops an agent, run `brief <id> --agent <name>` to use another o
 4. If a check fails, read its log with `ci_logs`. Only for a GitHub or network failure, rerun it once with `ci_rerun` and watch again. For any other cause or a second failure, run `node factory/cli.mjs park <id> --why "..."` with the check name and what failed.
 5. When `status` shows `node factory/cli.mjs merge <id>`, run it in the main folder. It saves restore points on GitHub, then merges. Merge one ticket, run `git pull --ff-only` there, then tell Rex what changed, the proof, anything odd, and that Rex can always go back.
 
-When status asks for `node factory/cli.mjs update <id>`, run it, then check `status` and watch the pull request again at `next: github`. Hand conflicts to the builder and expired proof to the verifier with `brief`. At `next: waiting`, leave that branch alone. Never ask Rex to press Update branch.
+When status asks for `node factory/cli.mjs update <id>`, run it, then check `status` and watch the pull request again at `next: github`. Hand conflicts to the builder and expired proof to the agent `brief` names. At `next: waiting`, leave that branch alone. Never ask Rex to press Update branch.
 
 If `status` can't reach GitHub, run `status` once more. If it still can't, leave the ticket as it is and mention it in the report. Don't park it.
 

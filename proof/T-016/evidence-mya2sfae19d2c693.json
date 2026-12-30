@@ -1,0 +1,18 @@
+{
+  "by": "antigravity",
+  "session": "afa1b20196",
+  "fingerprint": "6e763b36090cb3e1",
+  "at": "2026-12-30T11:52:26.861Z",
+  "covers": [
+    4
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox, WORK } from \"./test/helpers/sandbox.mjs\"; const box = makeSandbox({ limits: { parallel: 4 } }); try { box.seedTicket(\"T-001\", { title: \"Two results\", risk: \"normal\", changes_tests: \"yes\", touch: \"src/greet.mjs, test/polite.test.mjs, docs/features/**\", body: \"## Outcome\\n\\nThe app greets Ada and Bo with an exclamation mark every time.\\n\\n## Done when\\n\\n1. Running with Ada prints Hello Ada!\\n2. Running with Bo prints Hello Bo!\\n\" }); box.build(\"T-001\", WORK, { agent: \"codex\", session: \"b\" }); const v1 = box.take(\"T-001\", \"verifier\", \"claude\"); box.factory(\"claude\", \"verifier\")([\"evidence\", \"T-001\", \"--covers\", \"1\", \"--run\", \"node src/main.mjs Ada\", \"--expect\", \"Hello Ada!\"], { cwd: v1.folder }); const v2 = box.take(\"T-001\", \"verifier\", \"antigravity\"); box.factory(\"antigravity\", \"verifier\")([\"evidence\", \"T-001\", \"--covers\", \"2\", \"--run\", \"node src/main.mjs Bo\", \"--expect\", \"Hello Bo!\"], { cwd: v2.folder }); const r = box.take(\"T-001\", \"reviewer\", \"claude\"); box.factory(\"claude\", \"reviewer\")([\"review\", \"T-001\", \"--summary\", \"Reviewed everything carefully with odd inputs.\", \"--tried\", \"empty name\"], { cwd: r.folder }); console.log(\"gate1:\", box.gate(\"T-001\").output.trim()); box.factory(\"antigravity\", \"verifier\")([\"evidence\", \"T-001\", \"--covers\", \"1\", \"--run\", \"node src/main.mjs Ada\", \"--expect\", \"Hello Ada!\"], { cwd: v2.folder }); console.log(\"gate2:\", box.gate(\"T-001\").output.trim()); } finally { box.close(); }'",
+  "expect": [
+    "The full lane needs every result proven by a different agent",
+    "T-001 is proven for code"
+  ],
+  "exit": 0,
+  "seconds": 9.8,
+  "output": "gate1: Not proven, so this can't merge:\n  x [second-agent] The full lane needs every result proven by a different agent than the one that reviewed it.\ngate2: T-001 is proven for code 9f95333d692b909a.\n"
+}

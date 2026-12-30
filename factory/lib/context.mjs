@@ -5,6 +5,7 @@ import { readChange } from "./change.mjs";
 import { readProof } from "./proof.mjs";
 import { leakRules } from "./rules.mjs";
 import { proofProblems, staticProblems } from "./gate.mjs";
+import { laneOf } from "./lane.mjs";
 import { historyOf, readFlag } from "./ledger.mjs";
 import { overlap } from "./glob.mjs";
 
@@ -44,8 +45,9 @@ export function open({ cwd, base = mainRef(cwd), head = "HEAD" }) {
   const change = readChange({ cwd, base, head });
   const proof = readProof({ cwd, ref: change.headSha, id: change.id, maxMegabytes: config.limits.proofMegabytes, leakRules: leakRules(book) });
   const code = staticProblems(change, config, book);
-  const missing = change.work.length ? proofProblems(change, proof) : [];
-  return { config, book, change, proof, code, missing };
+  const lane = laneOf(change, config);
+  const missing = change.work.length ? proofProblems(change, proof, lane) : [];
+  return { config, book, change, proof, code, missing, lane };
 }
 
 export function openTicket(cwd, id) {
