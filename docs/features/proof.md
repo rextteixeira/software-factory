@@ -2,7 +2,7 @@
 
 **What it does.** Records what the real app did and who checked the code, tied to that exact code.
 
-**How to get to it.** The verifier runs `evidence`. The reviewer runs `review` or `bounce`. GitHub runs `gate` and `ci-checks` on every pull request.
+**How to get to it.** In the fast lane one checker runs `evidence` and `review`. In the full lane a verifier runs `evidence` and a different agent runs `review`. Any of them can run `bounce`. GitHub runs `gate` and `ci-checks` on every pull request.
 
 **How to drive it.** `node --test test/cheating.test.mjs` walks the whole path with stand-in agents.
 
@@ -20,7 +20,8 @@
 - A builder who runs `review` is refused with `can't review it`.
 - A `--later` note with a secret or a home folder path is refused with `Not saved`, and so is the review.
 - After `bounce`, only new code or Rex clears the block. Rex's overrule covers the rejections made so far, not later ones.
-- On a high risk ticket, every result needs evidence from a different agent than the reviewer.
+- In the full lane, every result needs evidence from a different agent than the reviewer. Otherwise `gate` refuses with `[second-agent]`, also when a ticket became full after a checker approved it.
+- In the full lane, after one of them sends the code back, `status` keeps `sent back` and names the other until it finishes. Then it shows `next: builder`, and `brief` lists every problem. Send-backs of the same code count once towards `limits.bounces`. When that limit parks the ticket, `bounce` still saves the rest of what the check found. Run `node --test test/fast-lane.test.mjs` to check this and the lanes.
 
 **When bringing main in cancels proof.** If main changed a file the ticket's commits also changed, bringing main into the branch cancels the older evidence and review. This holds however the versions were combined, even when a builder keeps only the ticket's version or git merges without a conflict. It happens again each time main changes the file, even when main only puts an earlier version back. If main changed none of the ticket's files, the proof stays valid. Run `node --test test/main-changed.test.mjs` to check both.
 

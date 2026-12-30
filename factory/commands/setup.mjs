@@ -4,6 +4,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { git, Stop } from "../lib/shell.mjs";
 import { CONFIG_FILE, DEFAULTS, readJson } from "../lib/config.mjs";
+import { listProblems } from "../lib/lane.mjs";
 import { bookProblems } from "../lib/rules.mjs";
 import { parseTicket, ticketProblems } from "../lib/ticket.mjs";
 import { AGENTS } from "../lib/agent.mjs";
@@ -100,6 +101,7 @@ function selfProblems(cwd) {
   const config = { ...DEFAULTS, ...readJson(join(cwd, CONFIG_FILE)) };
   const template = parseTicket(readFileSync(join(cwd, "tickets/TEMPLATE.md"), "utf8"));
   const found = [...bookProblems(readJson(join(cwd, "factory/rules.json"))), ...ticketProblems(template, DEFAULTS).map((text) => `tickets/TEMPLATE.md ${text}`)];
+  found.push(...listProblems(config.fullLane ?? {}).map((text) => `${CONFIG_FILE} ${text}`));
   if (!config.checks.length) found.push(`${CONFIG_FILE} lists no checks`);
   for (const agent of AGENTS) if (!config.agents[agent]) found.push(`${CONFIG_FILE} has no settings for ${agent}`);
   for (const file of [".claude/settings.json", ".codex/hooks.json", ".agents/hooks.json"]) readJson(join(cwd, file));

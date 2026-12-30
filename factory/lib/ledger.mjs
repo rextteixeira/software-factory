@@ -41,7 +41,6 @@ export function historyOf(events, id) {
   const own = events.filter((event) => event.ticket === id);
   const restart = own.findLastIndex((event) => event.type === "unpark");
   const current = own.slice(restart + 1);
-  const count = (type) => current.filter((event) => event.type === type).length;
   const sinceSubmit = current.slice(current.findLastIndex((event) => event.type === "submit") + 1);
   const taken = sinceSubmit.findLast((event) => event.type === "take" && event.role === "builder") ?? null;
   return {
@@ -49,7 +48,7 @@ export function historyOf(events, id) {
     taken,
     began: current.find((event) => event.type === "take" && event.role === "builder")?.at,
     reopened: own[restart]?.at,
-    bounces: count("bounce"),
+    bounces: new Set(current.filter((event) => event.type === "bounce").map((event) => event.fingerprint ?? event.at)).size,
     parked: current.findLast((event) => event.type === "park") ?? null,
     finished: current.findLast((event) => event.type === "finish") ?? null,
   };

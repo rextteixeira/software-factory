@@ -33,7 +33,7 @@ test("an approval with notes counts, and the lead sees them until a ticket takes
   accepted(approved);
   accepted(box.gate(id));
   const view = open({ cwd: folder });
-  const body = pullBody({ change: view.change, proof: view.proof, problems: [], slug: "a/b", builders: ["codex"] });
+  const body = pullBody({ change: view.change, proof: view.proof, lane: view.lane, problems: [], slug: "a/b", builders: ["codex"] });
   assert.match(body, /## For later\n\n- Trim the name\n- Greet two people/);
   accepted(box.review(id, "claude", later));
 

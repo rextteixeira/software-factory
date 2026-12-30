@@ -18,6 +18,10 @@ After proof and review, run `node factory/cli.mjs finish T-001`, then `node fact
 
 Builders can work on four tickets at once (`limits.parallel`). Tickets whose `touch` lists could match the same file run one after the other. Run `node --test test/parallel.test.mjs` to check both.
 
+**Lanes.** `status` ends each ticket's first line with `(fast lane)` or, for example, `(full lane, risk: high)`. `brief` shows the lane too. A fast ticket needs one checker, a full one needs a verifier and a reviewer. A ticket is full with `risk: high`, `gates: yes` or `changes_tests: yes`, or when a listed file, changed file or changed line matches `fullLane` in `factory.config.json` on main. No field in the ticket asks for the fast lane, and a mistyped or repeated `risk`, `gates` or `changes_tests` line makes it full.
+
+`fullLane` holds one search pattern per topic, and capital letters don't matter. A project that leaves a topic out gets the default from `factory/lib/config.mjs`. `selfcheck` names a pattern that can't be used, and until it is fixed every ticket is full.
+
 Use `node --test test/github-green.test.mjs test/update-branch.test.mjs` to exercise these outcomes offline.
 
 **What proves it works.**
@@ -27,10 +31,11 @@ Use `node --test test/github-green.test.mjs test/update-branch.test.mjs` to exer
 - `status` shows the ticket as `to build` with `next: builder`.
 - A ticket that shares files with one already under way, or with a lower numbered one nobody has started, shows `next: waiting` in `status`, `brief` and `night`, and names it. Once that one is merged or parked, it shows `next: builder` again.
 - A builder's `take` is refused with `T-002 waits for T-001` whenever `status` shows it waiting for the files of T-001, and a fifth builder with the names of the four at work. When two builders run `take` at the same moment, the second is judged after the first has its claim, so both rules still hold. If its setup fails, `take` claims nothing, and a fresh builder can take the ticket.
-- When an agent is next, `brief` prints JSON with `role`, `agent`, `isolation`, `target` and `task`.
+- After `submit`, a fast ticket shows `next: checker` and a full one `next: verifier`. `take --as checker` is refused for a full ticket.
+- When an agent is next, `brief` prints JSON with `role`, `agent`, `lane`, `isolation`, `target` and `task`.
 - When Rex is next, `brief` exits successfully and prints the ticket state, `Next step: rex` and the same detail as `status`. A parked ticket shows why it was parked.
 - A finished branch behind main shows `next: lead` with the update command. If a current branch awaits GitHub or its merge, the others show `next: waiting` and name that ticket. Otherwise the lowest numbered branch needing an update goes first.
-- A conflict leaves the branch unchanged. Both `status` and the builder handoff from `brief` name the conflicting files when Git lists them. Once a builder takes the ticket, `status` and `night` show elapsed time alongside the conflict and add `worth a look` past `lookInAfterMinutes`. After a clean update, GitHub checks run again. If the code fingerprint changed, `status` shows `next: verifier` for new proof.
+- A conflict leaves the branch unchanged. Both `status` and the builder handoff from `brief` name the conflicting files when Git lists them. Once a builder takes the ticket, `status` and `night` show elapsed time alongside the conflict and add `worth a look` past `lookInAfterMinutes`. After a clean update, GitHub checks run again. If the code fingerprint changed, `status` shows `next: checker` or `next: verifier` for new proof.
 - While a required check is missing or running, `status` shows `next: github`. Both `finish` and `brief` exit successfully and name the pending checks with the pull request link.
 - A failed check gives `next: lead` and a message like `GitHub checks failed: proof (failure).` The command `finish` exits 1. Cancelled and skipped checks also block merging.
 - Only the latest runs of `checks` and `proof` by GitHub Actions on the current commit count. When the branch contains main and both succeed after `finish`, the proven ticket shows `next: lead`, the exact `merge` command and the link. Until then, `report` lists it under “Not finished”. Projects outside GitHub still show `ready to merge` after `finish`.

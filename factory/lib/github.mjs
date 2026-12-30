@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { git, Stop } from "./shell.mjs";
+import { showLane } from "./lane.mjs";
 
 export function repoSlug(cwd = process.cwd()) {
   const url = git(["remote", "get-url", "origin"], { cwd, allowFail: true }) ?? "";
@@ -69,7 +70,7 @@ function reviewRow(entry) {
   return `**${entry.by}:** ${entry.summary}\n\nTried to break it with:\n${tried}`;
 }
 
-export function pullBody({ change, proof, problems, slug, builders }) {
+export function pullBody({ change, proof, lane, problems, slug, builders }) {
   const { ticket, id, headSha, fingerprint } = change;
   const current = (entry) => entry.fingerprint === fingerprint;
   const evidence = proof.evidence.filter(current);
@@ -79,7 +80,7 @@ export function pullBody({ change, proof, problems, slug, builders }) {
   const flags = [
     ticket.gates && "**This changes the factory's own rules. The lead reads the whole diff before merging.**",
     ticket.changesTests && "**This changes existing tests. Check that they still test the right thing.**",
-    ticket.risk === "high" && "**High risk ticket.**",
+    lane.name === "full" && `**This is in the ${showLane(lane)}.** It needs proof from one agent and a review from another.`,
     ...overrules.map((entry) => `**Rex overruled a reviewer:** ${entry.why}`),
   ].filter(Boolean);
   return [

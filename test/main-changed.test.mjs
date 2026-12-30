@@ -49,7 +49,7 @@ function project(t) {
     refused(gate, /Older evidence is for different code/);
     refused(gate, /No current review/);
     const status = box.factory("claude", "lead")(["status"]).output;
-    assert.match(status.split("\n").find((line) => line.startsWith(ticket)), /next: verifier/);
+    assert.match(status.split("\n").find((line) => line.startsWith(ticket)), /next: checker/);
   };
   accepted(box.newTicket());
   accepted(box.build(id));

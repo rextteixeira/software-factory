@@ -5,6 +5,14 @@ const KINDS = ["feature", "fix", "refactor", "chore"];
 const VAGUE =
   /\b(better|improved?|nicer|cleaner|faster|properly|correctly|as expected|robust|user[- ]friendly|etc)\b/i;
 const YES = /^(yes|true)$/i;
+const LANE_FIELD = /^\s*(risk|gates|changes.?tests)\b/i;
+const CLEAR = /^(risk:\s*(normal|high)?|(gates|changes_tests):\s*([Yy]es|[Tt]rue|[Nn]o|[Ff]alse)?)\s*$/;
+
+function unclearField(lines) {
+  const facts = lines.filter((line) => LANE_FIELD.test(line));
+  const names = facts.map((line) => line.split(":")[0]);
+  return facts.find((line, index) => !CLEAR.test(line) || names.indexOf(names[index]) !== index) ?? null;
+}
 
 function section(body, heading) {
   const match = new RegExp(`^## ${heading}\\s*$([\\s\\S]*?)(?=^## |$(?![\\s\\S]))`, "im").exec(body);
@@ -31,6 +39,7 @@ export function parseTicket(text) {
     builder: fields.builder || (risk === "high" ? "claude" : "codex"),
     touch: (fields.touch ?? "").split(/,\s*(?![^{]*\})/).map((item) => item.trim()).filter(Boolean),
     gates: YES.test(fields.gates ?? ""),
+    unclear: unclearField(match[1].split("\n")),
     changesTests: YES.test(fields.changes_tests ?? ""),
     lines: fields.lines ? Number(fields.lines) : null,
     verify: fields.verify ?? "",

@@ -39,7 +39,7 @@ test("brief refuses a missing branch or a stopped factory", (t) => {
 
 test("only builders can bring main into their branch", (t) => {
   const { lead } = setup(t);
-  for (const role of ["builder", "verifier", "reviewer"]) {
+  for (const role of ["builder", "checker", "verifier", "reviewer"]) {
     const result = lead(["brief", "T-001", "--as", role]);
     accepted(result);
     const { task } = JSON.parse(result.output);

@@ -15,6 +15,7 @@ Rex decides what to build. Three agents do the rest, `node factory/cli.mjs` deci
 | --- | --- |
 | Rex is talking to you directly | `.agents/skills/factory-lead/SKILL.md` |
 | Builder | `.agents/skills/factory-build/SKILL.md` |
+| Checker | `.agents/skills/factory-check/SKILL.md` |
 | Verifier | `.agents/skills/factory-prove/SKILL.md` |
 | Reviewer | `.agents/skills/factory-review/SKILL.md` |
 | Gardener | `.agents/skills/factory-garden/SKILL.md` |
@@ -38,6 +39,7 @@ Rex decides what to build. Three agents do the rest, `node factory/cli.mjs` deci
 | No merge without current evidence and an independent review | GitHub check `proof` |
 | Tests pass, and new tests fail on the old code | `submit`, and GitHub check `checks` |
 | Builders can't prove or review their own work | Signed commits, `evidence`, `review`, `proof` |
+| Risky tickets get a separate verifier and reviewer | `gate`, which picks the lane from the ticket, the code and `fullLane` on main |
 | Any code change cancels older proof | Code fingerprint in `proof` |
 | One ticket, one branch, one worktree | `take`, `submit` |
 | Tickets don't change once work starts | `proof` |

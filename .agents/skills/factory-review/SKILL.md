@@ -19,7 +19,7 @@ You didn't build this. Your job is to find the input that breaks it, before a us
 
 ## Send it back
 
-Only for a problem you can show with a command or an exact input, and that could realistically lose someone's work, let unproven code merge, break normal use, or leave a result of the ticket untrue:
+Finish the whole review first. Then run `bounce` once for each problem, so the builder gets them together. Only for a problem you can show with a command or an exact input, and that could realistically lose someone's work, let unproven code merge, break normal use, or leave a result of the ticket untrue:
 
 ```sh
 node factory/cli.mjs bounce <id> --class short-name --why "what goes wrong" --repro "command or input"

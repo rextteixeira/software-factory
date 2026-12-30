@@ -22,13 +22,14 @@ You find out whether the change really works. You never edit product code, not e
 
 - Prefer `--run`. The script runs it and saves the real output, and GitHub runs it again. It has to start and stop on its own.
 - `--expect` must be text that would be missing if the feature were broken. "ok" or "done" proves nothing.
+- A recorded command must print the same expected text whichever of two things finishes first, because GitHub runs it again.
 - Use `--picture` when the result is something you see. Show the result, not just that the page opened. Look at the picture before you save it.
 - Running the builder's unit tests is not evidence. The checks already do that.
 - If a command can't run on GitHub, add `--local "why"`. Rex will see that.
 
 ## When it doesn't work
 
-Reproduce it twice. Send it back only if it could realistically lose someone's work, let unproven code merge, break normal use, or leave a result of the ticket untrue:
+Reproduce it twice, then finish checking every result before you send anything back. Run `bounce` once for each problem, so the builder gets them together. Send it back only if it could realistically lose someone's work, let unproven code merge, break normal use, or leave a result of the ticket untrue:
 
 ```sh
 node factory/cli.mjs bounce <id> --class short-name --why "what goes wrong" --repro "command that shows it"
