@@ -1,4 +1,3 @@
-import { RULES_FILE } from "./config.mjs";
 import { matchesAny } from "./glob.mjs";
 
 const LEAKS = ["secret", "home-path"];
@@ -44,12 +43,6 @@ function takeOne(counts, text) {
   return count > 0;
 }
 
-function excepted(book, rule, path, today) {
-  return (book.exceptions ?? []).some(
-    (item) => item.rule === rule.id && item.file === path && item.reason && new Date(item.expires) > today,
-  );
-}
-
 function leaksIn(rule, text) {
   return [...text.matchAll(compiled(rule))].map((match) => {
     const end = match[0].startsWith("-----BEGIN") ? "-----END" : "\n";
@@ -57,14 +50,13 @@ function leaksIn(rule, text) {
   });
 }
 
-export function returningLeaks(files, book, today = new Date()) {
+export function returningLeaks(files, book) {
   return files.flatMap(({ path, before, after }) =>
-    rulesFor(path, { rules: leakRules(book), ignore: [RULES_FILE] }).flatMap((rule) => {
+    leakRules(book).flatMap((rule) => {
       const left = new Map();
       for (const { value } of leaksIn(rule, before)) left.set(value, (left.get(value) ?? 0) + 1);
       const back = leaksIn(rule, after).find(({ value }) => !takeOne(left, value));
-      const refuse = back && !excepted(book, rule, path, today);
-      return refuse ? [{ code: rule.id, message: `${path}:${back.line} would come back.`, fix: rule.fix }] : [];
+      return back ? [{ code: rule.id, message: `${path}:${back.line} would come back.`, fix: rule.fix }] : [];
     }),
   );
 }
@@ -77,7 +69,10 @@ export function ruleProblems(files, book, today = new Date()) {
     for (const rule of rulesFor(path, book)) {
       const extra = countMatches(rule, after) - countMatches(rule, before);
       if (extra <= 0) continue;
-      if (excepted(book, rule, path, today)) continue;
+      const allowed = (book.exceptions ?? []).some(
+        (item) => item.rule === rule.id && item.file === path && item.reason && new Date(item.expires) > today,
+      );
+      if (allowed) continue;
       const known = new Set(matchingLines(rule, before).map((hit) => hit.text));
       const hits = matchingLines(rule, after);
       const fresh = hits.filter((candidate) => !known.has(candidate.text) && !takeOne(moved.get(rule.id), candidate.text));

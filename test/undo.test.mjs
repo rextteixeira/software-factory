@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
-import { reversalCommand } from "../factory/lib/reversal.mjs";
+import { reversalCommand, undoBody } from "../factory/lib/reversal.mjs";
 import { parseTicket } from "../factory/lib/ticket.mjs";
 import { makeSandbox, TICKET, WORK } from "./helpers/sandbox.mjs";
 import { accepted, refused } from "./helpers/expect.mjs";
@@ -77,7 +77,6 @@ test("an undo brings back old code that today's rules refuse, also after main mo
   for (const [path, text] of Object.entries(OLD)) assert.equal(origin("show", "factory/T-002:" + path) + "\n", text);
   const later = "export const four = 4;\n";
   box.seedProject({ "src/old.mjs": CLEANED["src/old.mjs"] + later });
-  box.as("codex", "builder")("git", ["fetch", "-q", "origin"], { cwd });
   box.as("codex", "builder")("git", ["merge", "-q", "--no-edit", "origin/main"], { cwd });
   accepted(submit());
   assert.equal(origin("show", "factory/T-002:src/old.mjs") + "\n", OLD["src/old.mjs"] + later);
@@ -94,20 +93,24 @@ test("anything the builder adds to a restored file puts every rule back on that 
   const { cwd, submit, commit } = followSteps(box, "T-002", ticketOf("T-002"), "codex");
   commit({ "src/old.mjs": OLD["src/old.mjs"] + "export const four = 4;\n" });
   const result = submit();
-  refused(result, /\[comment\] src\/old.mjs/);
-  assert.match(result.output, /\[timers\] src\/old.mjs/);
+  refused(result, /\[timers\] src\/old.mjs[\s\S]*\[comment\] src\/old.mjs/);
   assert.doesNotMatch(result.output, /skipped-test/);
   box.run("chmod", ["+x", "test/old.test.mjs"], { cwd });
   commit({});
   refused(submit(), /\[skipped-test\] test\/old.test.mjs/);
 });
 
-test("a title that says undo gives nothing, even with the exact old code", (t) => {
-  const { box } = cleanedProject(t);
-  accepted(box.newTicket({ ...CLEANUP, title: "Undo T-001" }));
-  const result = box.build("T-002", OLD);
-  refused(result, /\[comment\]/);
-  assert.match(result.output, /\[timers\][\s\S]*\[skipped-test\]/);
+test("undo words in the title or text give nothing, even with the exact old code", (t) => {
+  const { box, origin } = cleanedProject(t);
+  const commit = origin("rev-parse", "main");
+  const steps = undoBody(box.main, "origin/main", "T-001", commit);
+  const added = steps.replace("\n## Builder", "3. The greeting stays the same.\n\n## Builder");
+  const bodies = [`${TICKET.body}\nReference: ${reversalCommand(commit)}\n`, `${TICKET.body}\n${steps}> Undo it\n`, `${added}> Undo it\n`, `${steps}> Undo it\n\nAlso greet Ada.\n`];
+  for (const [index, body] of bodies.entries()) {
+    const id = `T-00${index + 2}`;
+    box.seedTicket(id, { ...CLEANUP, kind: "chore", risk: "high", title: "Undo T-001", body });
+    refused(box.build(id, OLD), /\[timers\][\s\S]*\[comment\][\s\S]*\[skipped-test\]/);
+  }
 });
 
 test("an undo restores a file that was split for being too long", (t) => {
@@ -124,36 +127,29 @@ test("an undo restores a file that was split for being too long", (t) => {
   refused(submit(), /\[huge-file\] src\/data.mjs/);
 });
 
-test("an undo that would bring back a secret or a home folder path creates no ticket, and the gate refuses it too", (t) => {
+test("an undo that would bring back a secret or a home folder path creates no ticket, whatever the old or new rules file exempts", (t) => {
   const { box, undo, land, origin, seedUnchecked } = project(t);
-  const place = (name) => ["", "Users", "someone", name].join("/") + "\n";
+  const place = (name, root = "Users") => ["", root, "someone", name].join("/") + "\n";
   const key = `key = ${["AKIA", "IOSFODNN7EXAMPLE"].join("")}\n`;
-  const risky = { "src/key.mjs": key, "yarn.lock": key, "assets/logo.png": "abc\0 " + key, "src/place.mjs": place("old") };
-  const safe = { "src/key.mjs": "key = 1;\n", "yarn.lock": "clean\n", "assets/logo.png": "abc\0 clean\n", "src/place.mjs": place("new") };
+  const book = origin("show", "main:factory/rules.json");
+  const exceptions = [{ rule: "home-path", file: "src/place.mjs", reason: "fixture", expires: "2099-01-01" }];
+  const rules = (source, note) => ({ "factory/rules.json": JSON.stringify({ ...JSON.parse(source), exceptions, note }, null, 2) });
+  const risky = { "src/key.mjs": key, "yarn.lock": key, "assets/logo.png": "abc\0 " + key, "src/place.mjs": place("old"), "src/house.mjs": place("old", "home"), ...rules(book, place("old")) };
+  const safe = { "src/key.mjs": "key = 1;\n", "yarn.lock": "clean\n", "assets/logo.png": "abc\0 clean\n", "src/place.mjs": place("new"), "src/house.mjs": "clean\n", ...rules(book.replace("/home/", "/house/"), "") };
   seedUnchecked(risky);
-  const fields = { kind: "refactor", verify: "", touch: Object.keys(risky).join(", ") };
+  const fields = { kind: "chore", verify: "", gates: "yes", touch: Object.keys(risky).join(", ") };
   accepted(box.newTicket(fields));
   accepted(box.build("T-001", safe));
   const commit = land("T-001");
   const result = undo("T-001");
+  refused(result, /\[home-path\] src\/house.mjs:1/);
   assert.deepEqual([result.status, origin("branch", "--list", "factory/*")], [1, "factory/T-001"]);
-  box.seedTicket("T-002", { ...fields, title: "Undo T-001", risk: "high", body: `${TICKET.body}\n${reversalCommand(commit)}\n` });
-  box.run("git", ["fetch", "-q", "origin"]);
+  box.seedTicket("T-002", { ...fields, title: "Undo T-001", risk: "high", body: `${undoBody(box.main, "origin/main", "T-001", commit)}> Undo it\n` });
   const forced = box.build("T-002", risky, { commit: ["--no-verify"] });
   for (const { output } of [result, forced]) {
     for (const path of ["src/key.mjs", "yarn.lock", "assets/logo.png"]) assert.ok(output.includes(`[secret] ${path}:1`), output);
-    assert.match(output, /\[home-path\] src\/place.mjs:1/);
+    assert.match(output, /\[home-path\] factory\/rules.json:\d[\s\S]*\[home-path\] src\/place.mjs:1/);
   }
-});
-
-test("an undo also obeys the older rules file it brings back, as the commit hook does", (t) => {
-  const { box, undo, land, origin, seedUnchecked } = project(t);
-  const rules = "factory/rules.json";
-  seedUnchecked({ "src/a.mjs": ["", "home", "someone", "old"].join("/") + "\n" });
-  accepted(box.newTicket({ kind: "refactor", verify: "", gates: "yes", touch: rules + ", src/a.mjs" }));
-  accepted(box.build("T-001", { [rules]: origin("show", "main:" + rules).replace("/home/", "/house/"), "src/a.mjs": "export const a = 1;\n" }));
-  land("T-001");
-  refused(undo("T-001"), /\[home-path\] src\/a.mjs:1/);
 });
 
 test("undo submits a binary PNG edit with the original bytes restored", (t) => {
