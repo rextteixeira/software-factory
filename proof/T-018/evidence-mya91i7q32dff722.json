@@ -1,0 +1,20 @@
+{
+  "by": "antigravity",
+  "session": "127d1d4e80",
+  "fingerprint": "57a0917a3045d21c",
+  "at": "2026-12-30T14:47:38.092Z",
+  "covers": [
+    4
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { readdirSync } from 'node:fs'; import { join } from 'node:path'; import { CONFIG_FILE, readJson } from './factory/lib/config.mjs'; import { makeSandbox, WORK } from './test/helpers/sandbox.mjs'; const NL = String.fromCharCode(10); const b = makeSandbox(); try { const body = ['## Outcome','','Greeting ends politely.','','## Done when','','1. Ada prints Hello Ada!'].join(NL)+NL; b.newTicket({ body }); b.build('T-001', WORK); const t1 = b.take('T-001', 'checker', 'antigravity'); const f = (a, args, cwd) => b.factory(a, 'checker')(args, { cwd }); f('antigravity', ['evidence','T-001','--covers','1','--run','node src/main.mjs Ada','--expect','Hello Ada!'], t1.folder); f('antigravity', ['bounce','T-001','--class','greeting','--why','Odd','--repro','node src/main.mjs','--summary','Checked every result and read the whole change.','--tried','no args'], t1.folder); const b1 = readdirSync(join(t1.folder, 'proof/T-001')).find(n => n.startsWith('bounce-')); b.build('T-001', { 'docs/features/greeting.md': '# Greeting'+NL+'Updated'+NL }); const t2 = b.take('T-001', 'checker', 'claude'); f('claude', ['review','T-001','--summary','Checked fix and read changed code thoroughly.','--tried','no args'], t2.folder); const rev = readdirSync(join(t2.folder, 'proof/T-001')).filter(n => n.startsWith('review-')).map(n => readJson(join(t2.folder, 'proof/T-001', n)))[0]; console.log('FOLLOWS=' + (rev.follows === b1) + ' GATE1=' + b.gate('T-001').ok); const cfg = readJson(join(b.main, CONFIG_FILE)); b.seedProject({ [CONFIG_FILE]: JSON.stringify({ ...cfg, fullLane: { greetings: 'hello' } }) }); console.log(b.gate('T-001').output); b.seedProject({ [CONFIG_FILE]: JSON.stringify(cfg) }); b.seedProject({ 'docs/features/greeting.md': '# Main changed'+NL }); console.log(b.gate('T-001').output); } finally { b.close(); }\"",
+  "expect": [
+    "FOLLOWS=true GATE1=true",
+    "the ticket is in the full lane now",
+    "main changed the ticket's files since",
+    "A full check is needed"
+  ],
+  "exit": 0,
+  "seconds": 15.5,
+  "output": "FOLLOWS=true GATE1=true\nNot proven, so this can't merge:\n  x [review] The review covers only a fix, and the ticket is in the full lane now. A full check is needed.\n      A reviewer or checker runs: node factory/cli.mjs review T-001 ...\n\nNot proven, so this can't merge:\n  x [review] The review covers only a fix, and main changed the ticket's files since review-mya91e6o08033b05.json. A full check is needed.\n      A reviewer or checker runs: node factory/cli.mjs review T-001 ...\n\n"
+}
