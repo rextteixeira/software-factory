@@ -1,0 +1,18 @@
+{
+  "by": "antigravity",
+  "session": "d221f00e24",
+  "fingerprint": "d0d79283d82c6e40",
+  "at": "2026-12-30T14:52:38.051Z",
+  "covers": [
+    4
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; import { record } from \"./factory/lib/ledger.mjs\"; const box = makeSandbox(); try { box.seedTicket(\"T-001\"); box.seedTicket(\"T-002\"); const put = (id, m, type, role, by) => record({ ticket: id, type, role, by }, box.main, new Date(Date.now() - m * 60000)); put(\"T-001\", 90, \"new\"); put(\"T-001\", 80, \"take\", \"builder\", \"codex\"); put(\"T-001\", 70, \"submit\", undefined, \"codex\"); put(\"T-001\", 60, \"take\", \"reviewer\", \"claude\"); put(\"T-001\", 55, \"review\", undefined, \"claude\"); put(\"T-001\", 54, \"finish\"); put(\"T-001\", 20, \"take\", \"reviewer\", \"claude\"); put(\"T-001\", 15, \"review\", undefined, \"claude\"); put(\"T-001\", 14, \"finish\"); put(\"T-001\", 10, \"merge\"); put(\"T-002\", 90, \"new\"); put(\"T-002\", 80, \"take\", \"builder\", \"codex\"); put(\"T-002\", 70, \"submit\", undefined, \"codex\"); put(\"T-002\", 60, \"take\", \"verifier\", \"antigravity\"); put(\"T-002\", 55, \"take\", \"reviewer\", \"claude\"); put(\"T-002\", 50, \"review\", undefined, \"claude\"); put(\"T-002\", 45, \"evidence\", undefined, \"antigravity\"); put(\"T-002\", 44, \"finish\"); put(\"T-002\", 30, \"evidence\", undefined, \"antigravity\"); put(\"T-002\", 25, \"bounce\", undefined, \"claude\"); put(\"T-002\", 10, \"merge\"); console.log(box.factory(\"claude\")([\"report\"]).output.split(\"## Time by ticket\")[1].trim()); } finally { box.close(); }'",
+  "expect": [
+    "T-001: building 10 min, checking 10 min, waiting 60 min, total 80 min, 1 round",
+    "T-002: building 10 min, checking 15 min, waiting 55 min, total 80 min, 1 round"
+  ],
+  "exit": 0,
+  "seconds": 3.6,
+  "output": "- T-001: building 10 min, checking 10 min, waiting 60 min, total 80 min, 1 round\n- T-002: building 10 min, checking 15 min, waiting 55 min, total 80 min, 1 round\n"
+}
