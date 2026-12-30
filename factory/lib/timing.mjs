@@ -7,20 +7,18 @@ export function timing(events, merged = false, now = Date.now()) {
   let start = NaN;
   let end = merged ? NaN : now;
   let buildStart;
-  let checkStart;
-  let lastCheck;
   let building = 0;
   let checking = 0;
   let rounds = 0;
   let submitted = false;
   let recorded = false;
-  const taken = new Map();
-  const pending = new Set();
+  const checks = [];
 
-  function closeChecks() {
-    if (lastCheck > checkStart) checking += lastCheck - checkStart;
-    pending.clear();
-    checkStart = lastCheck = undefined;
+  function stopChecks(final) {
+    for (const check of checks) {
+      check.open = false;
+      check.final ||= final;
+    }
   }
 
   for (const event of events) {
@@ -29,13 +27,12 @@ export function timing(events, merged = false, now = Date.now()) {
     const at = Date.parse(event.at);
     if (type === "new") start = at;
     if (type === "take" && role === "builder") {
-      pending.clear();
+      stopChecks(false);
       buildStart ??= at;
     } else if (type === "submit") {
       if (submitted && buildStart === undefined) continue;
       recorded = false;
-      closeChecks();
-      taken.clear();
+      stopChecks(true);
       building += at - buildStart;
       buildStart = undefined;
       submitted = true;
@@ -43,25 +40,25 @@ export function timing(events, merged = false, now = Date.now()) {
     } else if (type === "take" || checked(event)) {
       if (!submitted) building = rounds = NaN;
       if (type === "take") {
-        if (!pending.size && ![...taken.values()].includes("verifier")) closeChecks();
-        checkStart ??= at;
-        taken.set(by, role);
-        pending.add(role);
+        const replaced = checks.filter((check) => check.open && (check.role === role || check.by === by));
+        for (const check of replaced) Object.assign(check, { open: false, last: at });
+        checks.push({ by, role, from: at, last: at, open: true });
       } else {
-        if (!taken.has(by)) checking = NaN;
-        lastCheck = at;
         recorded = true;
-        if (type !== "evidence" || taken.get(by) !== "checker") pending.delete(taken.get(by));
+        const check = checks.findLast((item) => item.by === by);
+        if (!check) checking = NaN;
+        else if (!check.final) {
+          check.last = at;
+          check.open &&= type === "evidence" && check.role === "checker";
+        }
       }
     } else if (["park", "unpark", "finish", "merge"].includes(type)) {
       if (buildStart !== undefined) building += type === "park" ? at - buildStart : NaN;
-      if (["finish", "merge"].includes(type)) {
-        if (!submitted || buildStart !== undefined) building = rounds = NaN;
-        if (!recorded) checking = NaN;
-        closeChecks();
-      }
+      const final = ["finish", "merge"].includes(type);
+      if (final && (!submitted || buildStart !== undefined)) building = rounds = NaN;
+      if (final && !recorded) checking = NaN;
+      stopChecks(final);
       buildStart = undefined;
-      pending.clear();
       if (type === "merge") {
         end = at;
         break;
@@ -69,8 +66,12 @@ export function timing(events, merged = false, now = Date.now()) {
     }
   }
   if (buildStart !== undefined) building += end - buildStart;
-  if (pending.size) lastCheck = end;
-  closeChecks();
+  let counted = -Infinity;
+  for (const { from, last, open } of checks) {
+    const until = Math.max(counted, open ? end : last);
+    checking += until - Math.max(counted, from);
+    counted = until;
+  }
   const total = minutes(end - start);
   const build = minutes(building);
   const rounded = minutes(checking);

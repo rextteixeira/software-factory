@@ -122,6 +122,18 @@ test("a later take keeps a working verifier's time and the minutes already known
   assert.equal(checking(18, ...checks), "building 2 min, checking 8 min");
   assert.equal(checking(22, ...checks, [21, "finish"]), "building 2 min, checking 5 min");
   assert.equal(checking(22, [4, "take", "checker", "claude"], [21, "finish"]), "building 2 min, checking unknown");
+  const replaced = [[4, "take", "checker", "claude"], [6, "evidence", undefined, "claude"], [10, "take", "checker", "antigravity"]];
+  assert.equal(checking(22, ...replaced, [12, "review", undefined, "antigravity"]), "building 2 min, checking 8 min");
+  const resubmitted = [[6, "take", "builder", "codex"], [8, "submit"], [9, "evidence", undefined, "antigravity"]];
+  assert.equal(checking(22, ...verified, ...resubmitted, ...reviewed), "building 4 min, checking 2 min");
+  const both = [[4, "take", "verifier", "claude"], [5, "take", "reviewer", "claude"], [7, "evidence", undefined, "claude"], [8, "review", undefined, "claude"]];
+  assert.equal(checking(60, ...both), "building 2 min, checking 4 min");
+  for (const stopped of ["park", "close"]) {
+    for (const next of [["verifier", "antigravity"], ["reviewer", "claude"]]) {
+      const resumed = [[6, stopped], [49, "unpark"], [50, "take", ...next]];
+      assert.equal(checking(51, ...verified, ...resumed), "building 2 min, checking 2 min");
+    }
+  }
 });
 
 test("report separates finished checks, parked builds and repeated submissions", (t) => {
