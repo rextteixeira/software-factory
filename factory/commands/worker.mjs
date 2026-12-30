@@ -7,7 +7,7 @@ import { countMatches, leakRules } from "../lib/rules.mjs";
 import { buildingNow, historyOf, lockLedger, openNotes, readFlag, readLedger, record } from "../lib/ledger.mjs";
 import { requireClean, saveProof } from "../lib/proof.mjs";
 import { lastCheck } from "../lib/recheck.mjs";
-import { failedSetup, runChecks } from "../lib/runner.mjs";
+import { failedSetup, runChecks, withTree } from "../lib/runner.mjs";
 import { findPull, gh, pullBody, repoSlug } from "../lib/github.mjs";
 import { blockerOf, branchOf, claimOf, mainRef, needId, open, openIds, openTicket, refresh, refuseIfStopped, show } from "../lib/context.mjs";
 
@@ -73,6 +73,11 @@ function readClaim(cwd, id, events) {
   }
 }
 
+function setUp(config, cwd) {
+  const setup = failedSetup(config, cwd);
+  if (setup) throw new Stop(`${config.setup} failed:\n${shorten(setup.output, 2000)}`);
+}
+
 export function take({ cwd, args: [id], flags }) {
   needId(id);
   const role = flags.as;
@@ -105,44 +110,46 @@ export function take({ cwd, args: [id], flags }) {
   };
   refuseUnlessFree();
   git(["checkout", "-q", "--detach", `origin/${branchOf(id)}`], { cwd });
-  const setup = failedSetup(before.config, cwd);
-  if (setup) throw new Stop(`${before.config.setup} failed:\n${shorten(setup.output, 2000)}`);
+  setUp(before.config, cwd);
   if (role !== "checker") lockLedger(cwd);
   refuseUnlessFree();
   const text = git(["show", `HEAD:tickets/${id}.md`], { cwd });
   const taken = { type: "take", ticket: id, role, by: me.name, session: me.session };
   if (role !== "checker") record(taken, cwd);
-  const advice = role === "checker" ? `\n\n${startCheck(cwd, id, me, taken)}` : "";
+  const advice = role === "checker" ? `\n\n${startCheck(cwd, me, taken)}` : "";
   return `You are the ${role} for ${id}, working as ${me.name}.\n\n${text}${advice}`;
 }
 
-function runAgain(cwd, id, view, me, follows, { command, expect, covers }) {
+function runAgain(tree, view, me, follows, { command, expect, covers }) {
+  const { cwd, change: { id } } = view;
   console.error(`running again: ${command}`);
   try {
-    store(cwd, id, "evidence", view, { ...signature(view, me), covers, follows, ...commandEvidence(cwd, id, { run: command, expect }, view) });
+    store(cwd, id, "evidence", view, { ...signature(view, me), covers, follows, ...commandEvidence(tree, id, { run: command, expect }, view) });
     record({ type: "evidence", ticket: id, by: me.name, covers }, cwd);
     return null;
   } catch (error) {
     if (!(error instanceof Stop)) throw error;
-    git(["reset", "-q", "--hard"], { cwd });
+    git(["reset", "-q", "--hard"], { cwd: tree });
     return `${command}\n  ${error.message.split("\n").slice(0, 2).join(" ")}`;
   }
 }
 
-function startCheck(cwd, id, me, taken) {
+function startCheck(cwd, me, taken) {
   const view = open({ cwd });
   const { fingerprint, ticket } = view.change;
   const { bounces, overrules } = view.proof;
   const { refusal, record: last, commit, commands } = lastCheck(view);
   record({ ...taken, fingerprint, follows: last?.name }, cwd);
   if (refusal) return `Do a full check, because ${refusal}.`;
-  const accepted = new Set(overrules.flatMap((item) => item.clears));
-  const failures = commands.map((entry) => ({ ...entry, why: runAgain(cwd, id, view, me, last.name, entry) })).filter((entry) => entry.why);
+  const failures = !commands.length ? [] : withTree(cwd, view.change.headSha, (tree) => {
+    setUp(view.config, tree);
+    return commands.map((entry) => ({ ...entry, why: runAgain(tree, view, me, last.name, entry) })).filter((entry) => entry.why);
+  });
   const unproven = new Set([...failures.flatMap((entry) => entry.covers), ...confirmCurrent(cwd, view).missing.map((item) => item.result)]);
   const list = (title, items) => items.length > 0 && `${title}\n${items.map((item) => `- ${item}`).join("\n")}`;
   return [
     `This checks a fix. It builds on the whole check ${last.by} saved as ${last.name}. Commands run again and saved as your evidence: ${commands.length - failures.length} of ${commands.length}.`,
-    list("First repeat each problem that was sent back:", bounces.map((item) => `${item.why}${accepted.has(item.name) ? " (Rex accepted this one)" : ""}`)),
+    list("First repeat each problem that was sent back:", bounces.map((item) => `${item.why}${overrules.some(({ clears }) => clears.includes(item.name)) ? " (Rex accepted this one)" : ""}`)),
     `Then read exactly what changed since that check, and follow the callers:\ngit diff ${commit} HEAD -- . ":(exclude)proof"`,
     list("These commands could not be saved as evidence again:", failures.map((entry) => entry.why)),
     list("These results still need proof by hand:", ticket.doneWhen.map((text, index) => `${index + 1}. ${text}`).filter((_, index) => unproven.has(index + 1))),

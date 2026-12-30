@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { git, run, shorten } from "./shell.mjs";
@@ -14,7 +14,7 @@ export function failedSetup(config, cwd) {
 }
 
 export function withTree(cwd, commit, work) {
-  const folder = mkdtempSync(join(tmpdir(), "factory-tree-"));
+  const folder = realpathSync(mkdtempSync(join(tmpdir(), "factory-tree-")));
   const tree = join(folder, "tree");
   git(["worktree", "add", "-q", "--detach", tree, commit], { cwd });
   try {

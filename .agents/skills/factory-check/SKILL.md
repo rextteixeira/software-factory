@@ -24,9 +24,8 @@ Here `take` says `This checks a fix`. It has already run the recorded commands a
 
 1. Repeat the `--repro` of each problem it lists, before anything else. Each one must be gone, unless Rex accepted it.
 2. Run the `git diff` command it prints and read all of it. Follow the callers of the changed code, also into files the fix didn't touch. Then try to break what changed.
-3. Prove each result it lists by hand, with `evidence`. That includes every result that only has a picture or a `--local` command, because the script can't repeat those.
+3. Prove each result it lists by hand, with `evidence`. That includes every result that only has a picture or a `--local` command, because the script can't repeat those. Finish the whole list, even after you find a problem.
 4. Look at each command it could not save again. Either the fix changed the result on purpose, or you found a problem.
-5. Finish the whole list, even after you find a problem.
 
 When in doubt, do a full check. For example, when the fix changes something many results depend on, or you can't tell what it affects. If `gate` later says a full check is needed, run `take` again and follow what it prints.
 
