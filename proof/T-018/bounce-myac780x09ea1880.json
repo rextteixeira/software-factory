@@ -1,0 +1,9 @@
+{
+  "by": "codex",
+  "session": "4a6939310f",
+  "fingerprint": "15f12cd7ca517f4d",
+  "at": "2026-12-30T16:16:03.671Z",
+  "role": "reviewer",
+  "class": "replay-wrong-code",
+  "why": "runAgain shares a checkout and resets to its current HEAD after failure. A replay switching revisions can therefore save old output as new evidence, including for the next ordinary command. Gate accepted the wrong result. Check HEAD before saving and restore the intended revision before each replay. Shown by: In test/recheck.test.mjs project with WORK and results 1 default Hello you! and 2 Ada Hello Ada!, record result 2 first with command \"if grep -q friend src/greet.mjs; then git checkout -q HEAD^; exit 1; fi; node src/main.mjs Ada\" expecting Hello Ada!, then 1 with node src/main.mjs expecting Hello you!. Bounce with whole, build fixed, take as claude. Only 2 needs proof. Prove 2 with node src/main.mjs Ada and review. Gate said proven although node src/main.mjs prints Hello friend!. Removing exit 1 also lets the switched command count."
+}
