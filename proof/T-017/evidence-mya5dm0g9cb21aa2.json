@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "b29ebf9c5a",
+  "fingerprint": "b7517beebc560596",
+  "at": "2026-12-30T13:04:45.368Z",
+  "covers": [
+    5
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e '\nimport assert from \"node:assert/strict\";\nimport { makeSandbox } from \"./test/helpers/sandbox.mjs\";\nimport { record } from \"./factory/lib/ledger.mjs\";\nconst box = makeSandbox();\ntry {\n  const lead = box.factory(\"claude\", \"lead\");\n  assert.equal(box.newTicket({ touch: \"src/f1.mjs, test/f1.test.mjs, docs/features/**\", verify: \"node --test test/f1.test.mjs\" }).status, 0);\n  const fastWork = (p) => ({ [`src/${p}.mjs`]: \"export const v=1;\\n\", [`test/${p}.test.mjs`]: `import test from \"node:test\"; import assert from \"node:assert/strict\"; import { v } from \"../src/${p}.mjs\"; test(\"v\", () => assert.equal(v, 1));\\n`, [`docs/features/${p}.md`]: \"# F\\n\" });\n  assert.equal(box.build(\"T-001\", fastWork(\"f1\"), { agent: \"codex\" }).status, 0);\n  const fastCodex = JSON.parse(lead([\"brief\", \"T-001\"]).output).agent;\n  const runFull = (agent) => {\n    const b2 = makeSandbox();\n    try {\n      const l2 = b2.factory(\"claude\", \"lead\");\n      assert.equal(b2.newTicket({ risk: \"high\" }).status, 0);\n      assert.equal(b2.build(\"T-001\", undefined, { agent }).status, 0);\n      return `${JSON.parse(l2([\"brief\", \"T-001\"]).output).agent}/${JSON.parse(l2([\"brief\", \"T-001\", \"--as\", \"reviewer\"]).output).agent}`;\n    } finally { b2.close(); }\n  };\n  const b3 = makeSandbox();\n  let fastAg1, fastAg2;\n  try {\n    const l3 = b3.factory(\"claude\", \"lead\");\n    assert.equal(b3.newTicket().status, 0);\n    assert.equal(b3.build(\"T-001\", undefined, { agent: \"antigravity\" }).status, 0);\n    record({ type: \"review\", ticket: \"T-002\", by: \"claude\" }, b3.main);\n    fastAg1 = JSON.parse(l3([\"brief\", \"T-001\"]).output).agent;\n    record({ type: \"bounce\", ticket: \"T-003\", by: \"codex\" }, b3.main);\n    fastAg2 = JSON.parse(l3([\"brief\", \"T-001\"]).output).agent;\n  } finally { b3.close(); }\n  console.log(`fastCodex=${fastCodex} fastAg1=${fastAg1} fastAg2=${fastAg2} fullCodex=${runFull(\"codex\")} fullClaude=${runFull(\"claude\")} fullAg=${runFull(\"antigravity\")}`);\n} finally { box.close(); }\n'",
+  "expect": [
+    "fastCodex=antigravity fastAg1=codex fastAg2=claude fullCodex=antigravity/claude fullClaude=antigravity/codex fullAg=codex/claude"
+  ],
+  "exit": 0,
+  "seconds": 19,
+  "output": "fastCodex=antigravity fastAg1=codex fastAg2=claude fullCodex=antigravity/claude fullClaude=antigravity/codex fullAg=codex/claude\n"
+}

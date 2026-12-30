@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "b29ebf9c5a",
+  "fingerprint": "b7517beebc560596",
+  "at": "2026-12-30T13:04:25.846Z",
+  "covers": [
+    3
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e '\nimport assert from \"node:assert/strict\";\nimport { makeSandbox } from \"./test/helpers/sandbox.mjs\";\nconst box = makeSandbox();\ntry {\n  const lead = box.factory(\"claude\", \"lead\");\n  const fail = box.newTicket({ difficulty: \"normal\", builder: \"claude\" });\n  const refs = box.run(\"git\", [\"ls-remote\", \"origin\", \"refs/heads/factory/T-001\"]).output.trim();\n  const ok = box.newTicket({ difficulty: \"normal\", builder: \"claude\", builder_why: \"Codex reached usage limit\" });\n  assert.equal(ok.status, 0, ok.output);\n  const b = JSON.parse(lead([\"brief\", \"T-001\"]).output);\n  const match = box.newTicket({ difficulty: \"normal\", builder: \"codex\", touch: \"src/x.mjs\" });\n  console.log(`refused=${fail.status} namesCodex=${/codex/.test(fail.output)} noBranch=${refs === \"\"} whyInBrief=${b.task.includes(\"Codex reached usage limit\")} matchPick=${match.status}`);\n} finally { box.close(); }\n'",
+  "expect": [
+    "refused=1 namesCodex=true noBranch=true whyInBrief=true matchPick=0"
+  ],
+  "exit": 0,
+  "seconds": 2.2,
+  "output": "refused=1 namesCodex=true noBranch=true whyInBrief=true matchPick=0\n"
+}

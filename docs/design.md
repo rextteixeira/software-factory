@@ -6,14 +6,19 @@ Why the factory is built this way, and what it can't do.
 
 | Job | Agent | Why |
 | --- | --- | --- |
-| Lead | Claude Opus 5.6 | Judgment matters most here and it uses few tokens |
-| Builder, normal risk | Codex, GPT-6.3 Astra | Strong coder that uses fewer tokens |
-| Builder, high risk | Claude Opus 5.6 | Strongest on hard coding work in Anthropic's own tests |
-| Checker, fast lane | Claude or Codex, whichever didn't build it | One different model runs the app and reviews the code |
-| Verifier, full lane | Antigravity, Gemini Helium | A separate usage limit, and it can reach T3 Code's browser tools |
-| Reviewer, full lane | Claude or Codex, whichever didn't build it | A different model misses different things |
+| Lead | Claude Opus 5.6 | Deciding what to build and judging evidence take care. Long planning chats can consume much of Claude’s allowance. |
+| Builder, hard | Claude Opus 5.6 | Reserve its reasoning capacity for tricky logic and design decisions. |
+| Builder, normal or small in the full lane | Codex, GPT-6.3 Astra | Well-defined coding work suits Codex, even when the consequences warrant extra checks. |
+| Builder, small in the fast lane | Codex or Antigravity | Both can handle short, clear edits. Share them across separate usage limits. |
+| Checker, fast lane | Antigravity, or Claude or Codex if Antigravity built | One independent agent can run the app and inspect the code. Antigravity has browser access. |
+| Verifier, full lane | Antigravity, Gemini Helium, or Codex if Antigravity built | Use browser access for proof while keeping a separate reviewer. |
+| Reviewer, full lane | Claude for Codex or Antigravity builds, Codex for Claude builds | A different model can catch assumptions the builder missed. |
 | Gardener | Codex, reviewed by Claude | Saves Claude's limit for judgment |
 | Pass or fail | `factory/cli.mjs` | A script can't be talked round |
+
+Difficulty guides assignment. Risk controls how much checking the change needs. When two builders fit equally well, the least recent submitter goes first. An agent with no submissions goes first, with Codex first if both are new. The fallback fast checker follows the same rule using evidence, reviews and send-backs. The script reads the local ledger and excludes everyone who built any part from checking.
+
+These preferences are a starting point. Use `report` to compare workloads and send-backs as experience accumulates.
 
 Models and effort levels are in `factory.config.json`.
 

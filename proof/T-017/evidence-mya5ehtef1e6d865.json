@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "b29ebf9c5a",
+  "fingerprint": "b7517beebc560596",
+  "at": "2026-12-30T13:05:45.606Z",
+  "covers": [
+    9
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e '\nimport assert from \"node:assert/strict\";\nimport { readFileSync } from \"node:fs\";\nconst skill = readFileSync(\".agents/skills/factory-lead/SKILL.md\", \"utf8\");\nconst design = readFileSync(\"docs/design.md\", \"utf8\");\nassert.doesNotMatch(skill, /Claude builds those by default/i);\nassert.doesNotMatch(design, /uses few tokens/i);\nassert.doesNotMatch(design, /Builder, high risk/i);\nconsole.log(skill.split(\"\\n\").filter((l) => /difficulty|builder_why/.test(l)).join(\"\\n\"));\nconsole.log(\"---\");\nconsole.log(design.split(\"\\n\").filter((l) => /^\\| (Lead|Builder|Checker|Verifier|Reviewer)/.test(l)).join(\"\\n\"));\n'",
+  "expect": [
+    "| Builder, hard | Claude Opus 5.6 | Reserve its reasoning capacity for tricky logic and design decisions. |"
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": "- **risk: high** is for sign-in, payments, deleting data, secrets, database changes, or anything hard to undo. Choose difficulty separately.\n- **difficulty** is `small` for a quick, clear change, `normal` for well-defined work, or `hard` for tricky logic, a design decision or a costly subtle mistake.\n- Leave **builder** out so `new` picks by difficulty and breaks ties using recent work. Name another builder only for a concrete reason such as a usage limit. Include that reason in **builder_why**. Check the choice in `brief`.\n---\n| Lead | Claude Opus 5.6 | Deciding what to build and judging evidence take care. Long planning chats can consume much of Claude’s allowance. |\n| Builder, hard | Claude Opus 5.6 | Reserve its reasoning capacity for tricky logic and design decisions. |\n| Builder, normal or small in the full lane | Codex, GPT-6.3 Astra | Well-defined coding work suits Codex, even when the consequences warrant extra checks. |\n| Builder, small in the fast lane | Codex or Antigravity | Both can handle short, clear edits. Share them across separate usage limits. |\n| Checker, fast lane | Antigravity, or Claude or Codex if Antigravity built | One independent agent can run the app and inspect the code. Antigravity has browser access. |\n| Verifier, full lane | Antigravity, Gemini Helium, or Codex if Antigravity built | Use browser access for proof while keeping a separate reviewer. |\n| Reviewer, full lane | Claude for Codex or Antigravity builds, Codex for Claude builds | A different model can catch assumptions the builder missed. |\n"
+}

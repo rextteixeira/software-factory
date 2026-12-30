@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "1ea2664d57",
+  "fingerprint": "ffa2437ed7e6a9cd",
+  "at": "2026-12-30T12:53:41.166Z",
+  "covers": [
+    6
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const box = makeSandbox(); try { box.seedTicket(\"T-001\", { risk: \"high\", difficulty: \"normal\", builder: \"codex\" }); box.run(\"git\", [\"fetch\", \"-q\", \"origin\"]); const b = box.build(\"T-001\", undefined, { agent: \"codex\" }); if (!b.ok) throw new Error(b.output); const r = box.factory(\"claude\", \"lead\")([\"brief\", \"T-001\", \"--agent\", \"codex\"]); console.log(r.status, r.output.trim()); } finally { box.close(); }'",
+  "expect": [
+    "codex built this ticket and can't check it."
+  ],
+  "exit": 0,
+  "seconds": 3.3,
+  "output": "1 codex built this ticket and can't check it.\n"
+}

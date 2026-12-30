@@ -9,12 +9,13 @@ import { buildersOf } from "../lib/change.mjs";
 import { historyOf, lockLedger, openNotes, readFlag, readLedger, record, showNotes, stateFolder, writeFlag } from "../lib/ledger.mjs";
 import { behindMain, blockerOf, branchOf, claimOf, conflictsWithMain, mainRef, mergedIds, needId, openIds, openTicket, refresh, refuseIfStopped, show, showLines } from "../lib/context.mjs";
 import { findPull, gh, pullBody, pullChecks, repoSlug } from "../lib/github.mjs";
+import { builderFor, pickAgent } from "../lib/routing.mjs";
 import { showLane, unfinishedChecker } from "../lib/lane.mjs";
 import { withTree } from "../lib/runner.mjs";
 import { signature, store } from "./worker.mjs";
 
-function nextId(cwd) {
-  const known = readLedger(cwd).map((event) => event.ticket).filter((id) => /^T-\d+$/.test(id ?? ""));
+function nextId(cwd, events) {
+  const known = events.map((event) => event.ticket).filter((id) => /^T-\d+$/.test(id ?? ""));
   const used = [...openIds(cwd), ...mergedIds(cwd), ...known].map((id) => Number(id.slice(2)));
   return `T-${String(Math.max(0, ...used) + 1).padStart(3, "0")}`;
 }
@@ -26,15 +27,27 @@ export function newTicket({ cwd, args: [draft] }) {
   const base = mainRef(cwd);
   if (!existsSync(draft)) throw new Stop(`There is no file at ${draft}.`);
   const source = readFileSync(draft, "utf8").replaceAll("\r\n", "\n");
-  const id = nextId(cwd);
-  const text = source.replace(TICKET_HEADER, (_, header) => {
+  const events = readLedger(cwd);
+  const id = nextId(cwd, events);
+  const config = readConfig(cwd, base);
+  const draftText = source.replace(TICKET_HEADER, (_, header) => {
     const fields = header.replace(/^(id|minutes):.*\n/gm, "");
     return `---\nid: ${id}\n${fields}---`;
   });
-  const ticket = parseTicket(text);
-  const leaks = ruleProblems([{ path: `tickets/${id}.md`, before: "", after: text }], readRules(cwd, base));
-  const problems = [...ticketProblems(ticket, readConfig(cwd, base)), ...leaks.map((item) => `${item.message} ${item.fix}`)];
+  const ticket = parseTicket(draftText);
+  const leaks = ruleProblems([{ path: `tickets/${id}.md`, before: "", after: draftText }], readRules(cwd, base));
+  const problems = [...ticketProblems(ticket, config), ...leaks.map((item) => `${item.message} ${item.fix}`)];
   if (problems.length) throw new Stop(`This ticket isn't ready:\n${showLines(problems)}`);
+  const pick = builderFor(ticket, config, events);
+  const builder = ticket.namedBuilder || pick.agent;
+  if (builder !== pick.agent && !ticket.builderWhy) {
+    throw new Stop(`The factory picked ${pick.agent} for ${pick.why}. Add builder_why: to explain choosing ${builder}.`);
+  }
+  const text = draftText.replace(TICKET_HEADER, (original, header) => {
+    if (ticket.namedBuilder) return original;
+    if (ticket.namedBuilder === "") return original.replace(/^builder:[ \t]*$/gm, `builder: ${builder}`);
+    return `---\n${header}builder: ${builder}\n---`;
+  });
   const index = join(stateFolder(cwd), `index-${process.pid}`);
   const blob = git(["hash-object", "-w", "--stdin"], { cwd, input: text });
   git(["read-tree", base], { cwd, index });
@@ -47,7 +60,8 @@ export function newTicket({ cwd, args: [draft] }) {
   const target = `refs/heads/${branchOf(id)}`;
   git(["push", "-q", `--force-with-lease=${target}:`, "origin", `${commit}:${target}`], { cwd });
   record({ type: "new", ticket: id, by: lead.name, title: ticket.title }, cwd);
-  return `Created ${id} "${ticket.title}" on branch ${branchOf(id)}.\nNext: node factory/cli.mjs brief ${id}`;
+  const why = builder === pick.agent ? pick.why : ticket.builderWhy;
+  return `Created ${id} "${ticket.title}" on branch ${branchOf(id)}.\nBuilder: ${builder} (${why}).\nNext: node factory/cli.mjs brief ${id}`;
 }
 
 function progress(started, lookInAfterMinutes) {
@@ -172,33 +186,13 @@ export function status({ cwd }) {
 
 const SKILLS = { builder: "factory-build", verifier: "factory-prove", reviewer: "factory-review", checker: "factory-check" };
 
-const PREFERRED = {
-  verifier: ["antigravity", "codex", "claude"],
-  reviewer: ["claude", "codex", "antigravity"],
-  checker: ["claude", "codex", "antigravity"],
-};
-
-function pickAgent(role, view) {
-  const planned = view.change.ticket.builder;
-  if (role === "builder") return planned;
-  const current = (records) => records.filter((item) => item.fingerprint === view.change.fingerprint).map((item) => item.by);
-  const work = role === "verifier" ? view.proof.reviews : view.proof.evidence;
-  const otherRole = [...work, ...view.proof.bounces.filter((item) => item.role !== role)];
-  const busy = [
-    ...buildersOf(view.change).map((item) => item.name),
-    ...(view.lane.name === "full" ? current(otherRole) : []),
-  ];
-  const free = PREFERRED[role].find((name) => !busy.includes(name));
-  if (!free) throw new Stop(`Every agent has already worked on this ticket, so nobody independent is left to be the ${role}. Park it for Rex.`);
-  return free;
-}
-
 export function brief({ cwd, args: [id], flags }) {
   refuseIfStopped(cwd);
   refresh(cwd);
   if (mergedIds(cwd).includes(id)) throw new Stop(`${id} is already merged.`);
   const view = openTicket(cwd, id);
-  const row = queued(cwd, describe(cwd, id, view, readLedger(cwd)));
+  const events = readLedger(cwd);
+  const row = queued(cwd, describe(cwd, id, view, events));
   const lane = `This ticket is in the ${showLane(view.lane)}.`;
   if (row.waitsFor) return `${id} is ${row.state}, next: waiting. ${row.detail}\n${lane}`;
   const role = flags.as ?? row.next;
@@ -209,7 +203,7 @@ export function brief({ cwd, args: [id], flags }) {
     if (role === row.next && (row.updatePull || ["rex", "github"].includes(role))) return message;
     throw new Stop(message);
   }
-  const agent = flags.agent ?? pickAgent(role, view);
+  const agent = pickAgent(role, view, events, flags.agent);
   const settings = view.config.agents[agent];
   if (!settings) throw new Stop(`factory.config.json has no settings for ${agent}.`);
   const { ticket } = view.change;
@@ -217,6 +211,7 @@ export function brief({ cwd, args: [id], flags }) {
   const task = [
     `You are the ${role} for ${id}: ${ticket.title}.`,
     `Goal: ${ticket.outcome}`,
+    ...(ticket.builderWhy ? [`Builder choice: ${ticket.builderWhy}`] : []),
     `First read AGENTS.md, then .agents/skills/${SKILLS[role]}/SKILL.md, and follow it exactly.`,
     `Start with: node factory/cli.mjs take ${id} --as ${role}${flags.replace ? " --replace" : ""}`,
     ...(row.state === "proven" && row.next === "builder" ? [row.detail] : []),

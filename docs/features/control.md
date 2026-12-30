@@ -25,7 +25,7 @@ After a merge, run `git pull --ff-only` in the main folder, then `node factory/c
 - After `stop`, `status` starts with `STOPPED` and `new`, `brief`, `take`, `submit`, `update` and `merge` refuse.
 - `resume` without `--rex-said` is refused with `Only Rex can decide this`.
 - `night` says `locked` until two proven tickets are merged. After that it merges proven tickets one at a time, including those that were waiting for another.
-- `report` lists decisions first, then what is ready to merge.
+- `report` lists decisions first, then what is ready to merge. Run `report --hours 8` to see each agent’s work over eight hours. The default is 24 hours. An active night shift uses its own start time and ends when you run the report. Each agent gets one line, including zeros. Submissions count once per ticket per builder. Evidence, reviews and send-backs count once per ticket per checker. Two rejections of the same code count as one send-back against its submitter. For older send-backs without a code fingerprint, the report uses the latest submission on that ticket at the time. If an update from main changes the fingerprint, the latest submitter still gets the send-back.
 - `notes` prints `No notes for later.` when none are open. `status` counts them when there are any. `notes --done` with a number that isn't open closes nothing and exits 1.
 - `install <folder>` leaves the target project on a new branch with nothing committed.
 - Installing again updates the factory and keeps rules, exceptions, skills and settings the project changed. If the project changed the factory's own code, it refuses and names the files.

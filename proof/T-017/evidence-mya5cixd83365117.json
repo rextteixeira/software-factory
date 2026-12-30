@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "b29ebf9c5a",
+  "fingerprint": "b7517beebc560596",
+  "at": "2026-12-30T13:04:10.861Z",
+  "covers": [
+    1
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e '\nimport assert from \"node:assert/strict\";\nimport { readFileSync } from \"node:fs\";\nimport { makeSandbox } from \"./test/helpers/sandbox.mjs\";\nimport { parseTicket } from \"./factory/lib/ticket.mjs\";\nconst box = makeSandbox();\ntry {\n  const tpl = readFileSync(\"tickets/TEMPLATE.md\", \"utf8\");\n  const parsed = parseTicket(tpl);\n  assert.equal(parsed.difficulty, \"normal\");\n  assert.equal(parsed.unclear, null);\n  const statuses = {};\n  for (const [k, d] of [[\"small\",\"small\"],[\"normal\",\"normal\"],[\"hard\",\"hard\"],[\"omit\",undefined],[\"medium\",\"medium\"],[\"empty\",\"\"]]) {\n    const r = box.newTicket({ ...(d !== undefined && { difficulty: d }), touch: `src/${k}.mjs` });\n    statuses[k] = r.status;\n    if (k === \"medium\" || k === \"empty\") assert.match(r.output, /difficulty/);\n  }\n  assert.equal(parseTicket(tpl.replace(\"difficulty: normal\\n\", \"\")).difficulty, \"normal\");\n  console.log(`tpl-difficulty=${parsed.difficulty} tpl-unclear=${parsed.unclear} small=${statuses.small} normal=${statuses.normal} hard=${statuses.hard} omit=${statuses.omit} medium=${statuses.medium} empty=${statuses.empty}`);\n} finally { box.close(); }\n'",
+  "expect": [
+    "tpl-difficulty=normal tpl-unclear=null small=0 normal=0 hard=0 omit=0 medium=1 empty=1"
+  ],
+  "exit": 0,
+  "seconds": 2.9,
+  "output": "tpl-difficulty=normal tpl-unclear=null small=0 normal=0 hard=0 omit=0 medium=1 empty=1\n"
+}

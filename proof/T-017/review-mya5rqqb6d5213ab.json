@@ -1,0 +1,20 @@
+{
+  "by": "claude",
+  "session": "246bfa1dd3",
+  "fingerprint": "b7517beebc560596",
+  "at": "2026-12-30T13:16:03.723Z",
+  "summary": "Checked all nine results against the code that implements them and ran each builder through both lanes in a sandbox. Both causes of the earlier send-back are fixed: old send-backs without a code fingerprint are counted per submitted version, and code changed by an update from main still counts against its submitter. All 154 tests pass.",
+  "tried": [
+    "Report on the real ledger, recounted by hand: 8 send-backs in the last 24 hours, 4 for claude and 4 for codex, and the report prints the same. Checked-ticket counts also match.",
+    "Main changed src/greet.mjs after codex submitted, main was merged into the ticket, then antigravity bounced that code twice: report printed 1 sent back in total and 1 for codex.",
+    "High risk ticket built by each of the three agents, then proved, reviewed and gated with the agents brief picked: always two different agents that built nothing, and gate said proven. Asking for the builder or the verifier as reviewer was refused with a clear message.",
+    "Fast ticket built by antigravity: claude checks first, then codex after claude had checked, then claude again after codex had checked. When claude or codex built it, antigravity checks.",
+    "Drafts with difficulty empty or Hard, an empty builder_why, hard work naming codex, and an unknown builder: all exit 1 and no branch was made. A blank builder, Windows line endings, and dollar signs and dashes in builder_why were saved correctly.",
+    "Broke 12 lines of the new code one at a time in a scratch copy: the tests caught 11. The uncaught one is in the notes, and I checked by hand that the line works."
+  ],
+  "later": [
+    "In factory/lib/routing.mjs, no test covers pickAgent refusing brief --agent for an agent that already did the other full-lane check. Removing that line leaves the routing, cheating and brief tests passing. Add a test that proves a full-lane ticket with antigravity, then expects brief --as reviewer --agent antigravity to be refused.",
+    "Small fast-lane tickets planned in one batch all go to the same builder, because builderFor in factory/lib/routing.mjs looks only at submitted work. Three in a row on an empty project all went to codex. If the split looks uneven, also count tickets that are assigned but not yet built.",
+    "In newTicket in factory/commands/lead.mjs, a draft whose builder: line holds only a non-breaking space prints the picked builder but saves the line empty, so a hard ticket says claude and is then built by codex. Match any whitespace there, not only spaces and tabs."
+  ]
+}

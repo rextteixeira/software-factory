@@ -1,3 +1,5 @@
+import { AGENTS } from "../lib/agent.mjs";
+import { checked } from "../lib/routing.mjs";
 import { Stop } from "../lib/shell.mjs";
 import { readConfig } from "../lib/config.mjs";
 import { openNotes, readFlag, readLedger, record, repeatedMistakes, showNotes, writeFlag } from "../lib/ledger.mjs";
@@ -50,11 +52,41 @@ export function night({ cwd, flags }) {
   return steps.join("\n");
 }
 
+function workload(events, since) {
+  const agents = new Map(AGENTS.map((name) => [name, { built: new Set(), checks: new Set(), returns: 0 }]));
+  const submissions = new Map();
+  const latest = new Map();
+  const rejected = new Set();
+  for (const event of events) {
+    const { ticket, type, by, fingerprint } = event;
+    if (type === "submit") {
+      submissions.set(`${ticket}/${fingerprint}`, by);
+      latest.set(ticket, event);
+    }
+    if (Date.parse(event.at) < since) continue;
+    const agent = agents.get(by);
+    if (type === "submit") agent?.built.add(ticket);
+    if (checked(event)) agent?.checks.add(ticket);
+    if (type !== "bounce") continue;
+    const last = latest.get(ticket);
+    const key = `${ticket}/${fingerprint ?? last?.fingerprint ?? last?.at ?? event.at}`;
+    if (!rejected.has(key)) {
+      rejected.add(key);
+      const builder = agents.get(submissions.get(key) ?? last?.by);
+      if (builder) builder.returns += 1;
+    }
+  }
+  const lines = [...agents].map(([name, { built, checks, returns }]) =>
+    `- ${name}: ${built.size} built, ${checks.size} checked, ${returns} sent back`);
+  return { lines, bounces: rejected.size };
+}
+
 export function report({ cwd, flags }) {
   refresh(cwd);
   const events = readLedger(cwd);
   const active = readFlag("night", cwd);
   const since = active ? Date.parse(active.started) : Date.now() - Number(flags.hours ?? 24) * 3_600_000;
+  const split = workload(events, since);
   const recent = events.filter((event) => Date.parse(event.at) >= since);
   const rows = allTickets(cwd);
   const pick = (state) => rows.filter((row) => row.state === state);
@@ -77,7 +109,8 @@ export function report({ cwd, flags }) {
     showNotes(openNotes(events)) || "None.",
     "\n## Mistakes made more than once",
     list(repeatedMistakes(events), (item) => `- ${item.class}, ${item.count} times: ${item.examples[0]}`, "None."),
-    `\nSince ${new Date(since).toLocaleString()}: ${count("submit")} submitted, ${count("submit-failed")} failed attempts, ${count("bounce")} sent back, ${count("park")} parked.`,
+    `\nSince ${new Date(since).toLocaleString()}: ${count("submit")} submitted, ${count("submit-failed")} failed attempts, ${split.bounces} sent back, ${count("park")} parked.`,
+    ...split.lines,
   ].join("\n");
 }
 

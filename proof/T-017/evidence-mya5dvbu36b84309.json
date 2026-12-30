@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "b29ebf9c5a",
+  "fingerprint": "b7517beebc560596",
+  "at": "2026-12-30T13:05:08.178Z",
+  "covers": [
+    6
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e '\nimport assert from \"node:assert/strict\";\nimport { mkdirSync, writeFileSync } from \"node:fs\";\nimport { join } from \"node:path\";\nimport { makeSandbox } from \"./test/helpers/sandbox.mjs\";\nconst box = makeSandbox();\ntry {\n  const lead = box.factory(\"claude\", \"lead\");\n  assert.equal(box.newTicket({ touch: \"src/m.mjs, test/m.test.mjs, docs/features/**\", verify: \"node --test test/m.test.mjs\" }).status, 0);\n  const f1 = box.worktree(\"b1\");\n  assert.equal(box.factory(\"codex\", \"b1\")([\"take\", \"T-001\", \"--as\", \"builder\"], { cwd: f1 }).status, 0);\n  writeFileSync(join(f1, \"src/m.mjs\"), \"export const x = 1;\\n\");\n  box.as(\"codex\", \"b1\")(\"git\", [\"add\", \"-A\"], { cwd: f1 });\n  box.as(\"codex\", \"b1\")(\"git\", [\"commit\", \"-qm\", \"part1\"], { cwd: f1 });\n  box.as(\"codex\", \"b1\")(\"git\", [\"push\", \"-q\", \"origin\", \"HEAD:refs/heads/factory/T-001\"], { cwd: f1 });\n  const f2 = box.worktree(\"b2\");\n  assert.equal(box.factory(\"antigravity\", \"b2\")([\"take\", \"T-001\", \"--as\", \"builder\", \"--replace\"], { cwd: f2 }).status, 0);\n  mkdirSync(join(f2, \"test\"), { recursive: true });\n  mkdirSync(join(f2, \"docs/features\"), { recursive: true });\n  writeFileSync(join(f2, \"test/m.test.mjs\"), \"import test from \\\"node:test\\\"; import assert from \\\"node:assert/strict\\\"; import { x } from \\\"../src/m.mjs\\\"; test(\\\"x\\\", () => assert.equal(x, 1));\\n\");\n  writeFileSync(join(f2, \"docs/features/m.md\"), \"# M\\n\");\n  box.as(\"antigravity\", \"b2\")(\"git\", [\"add\", \"-A\"], { cwd: f2 });\n  box.as(\"antigravity\", \"b2\")(\"git\", [\"commit\", \"-qm\", \"part2\"], { cwd: f2 });\n  assert.equal(box.factory(\"antigravity\", \"b2\")([\"submit\", \"T-001\"], { cwd: f2 }).status, 0);\n  const r1 = lead([\"brief\", \"T-001\", \"--agent\", \"codex\"]);\n  const r2 = lead([\"brief\", \"T-001\", \"--agent\", \"antigravity\"]);\n  const r3 = lead([\"brief\", \"T-001\", \"--as\", \"builder\", \"--agent\", \"codex\"]);\n  assert.match(r1.output, /codex built this ticket and can.t check it/);\n  assert.match(r2.output, /antigravity built this ticket and can.t check it/);\n  const b2 = makeSandbox();\n  let rFull;\n  try {\n    const l2 = b2.factory(\"claude\", \"lead\");\n    assert.equal(b2.newTicket({ risk: \"high\" }).status, 0);\n    assert.equal(b2.build(\"T-001\", undefined, { agent: \"claude\" }).status, 0);\n    rFull = l2([\"brief\", \"T-001\", \"--agent\", \"claude\"]);\n    assert.match(rFull.output, /claude built this ticket and can.t check it/);\n  } finally { b2.close(); }\n  console.log(`fastRefused=${r1.status} partialRefused=${r2.status} fullRefused=${rFull.status} builderAllowed=${r3.status}`);\n} finally { box.close(); }\n'",
+  "expect": [
+    "fastRefused=1 partialRefused=1 fullRefused=1 builderAllowed=0"
+  ],
+  "exit": 0,
+  "seconds": 8.3,
+  "output": "fastRefused=1 partialRefused=1 fullRefused=1 builderAllowed=0\n"
+}

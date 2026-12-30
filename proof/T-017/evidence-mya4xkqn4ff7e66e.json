@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "1ea2664d57",
+  "fingerprint": "ffa2437ed7e6a9cd",
+  "at": "2026-12-30T12:52:33.644Z",
+  "covers": [
+    2
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; import { record } from \"./factory/lib/ledger.mjs\"; const box = makeSandbox(); try { const show = (id) => box.run(\"git\", [\"show\", `origin/factory/${id}:tickets/${id}.md`]).output.split(\"\\n\").find((l) => l.startsWith(\"builder:\")); const out = (label, r, id) => console.log(label, r.status, id ? show(id) : \"\", r.output.trim().replaceAll(\"\\n\", \" | \")); out(\"hard\", box.newTicket({ difficulty: \"hard\", touch: \"src/a.mjs\" }), \"T-001\"); out(\"norm-high\", box.newTicket({ difficulty: \"normal\", risk: \"high\", touch: \"src/b.mjs\" }), \"T-002\"); out(\"small-full\", box.newTicket({ difficulty: \"small\", risk: \"high\", touch: \"src/c.mjs\" }), \"T-003\"); out(\"s1\", box.newTicket({ difficulty: \"small\", touch: \"src/d.mjs\" }), \"T-004\"); record({ type: \"submit\", ticket: \"T-004\", by: \"codex\", fingerprint: \"f1\" }, box.main); out(\"s2\", box.newTicket({ difficulty: \"small\", touch: \"src/e.mjs\" }), \"T-005\"); record({ type: \"submit\", ticket: \"T-005\", by: \"antigravity\", fingerprint: \"f2\" }, box.main); out(\"s3\", box.newTicket({ difficulty: \"small\", touch: \"src/f.mjs\" }), \"T-006\"); } finally { box.close(); }'",
+  "expect": [
+    "small job in the fast lane, antigravity has never built here"
+  ],
+  "exit": 0,
+  "seconds": 2.6,
+  "output": "hard 0 builder: claude Created T-001 \"Greet people politely\" on branch factory/T-001. | Builder: claude (hard work). | Next: node factory/cli.mjs brief T-001\nnorm-high 0 builder: codex Created T-002 \"Greet people politely\" on branch factory/T-002. | Builder: codex (normal difficulty). | Next: node factory/cli.mjs brief T-002\nsmall-full 0 builder: codex Created T-003 \"Greet people politely\" on branch factory/T-003. | Builder: codex (small job in the full lane). | Next: node factory/cli.mjs brief T-003\ns1 0 builder: codex Created T-004 \"Greet people politely\" on branch factory/T-004. | Builder: codex (small job in the fast lane, codex has never built here). | Next: node factory/cli.mjs brief T-004\ns2 0 builder: antigravity Created T-005 \"Greet people politely\" on branch factory/T-005. | Builder: antigravity (small job in the fast lane, antigravity has never built here). | Next: node factory/cli.mjs brief T-005\ns3 0 builder: codex Created T-006 \"Greet people politely\" on branch factory/T-006. | Builder: codex (small job in the fast lane, codex built least recently). | Next: node factory/cli.mjs brief T-006\n"
+}

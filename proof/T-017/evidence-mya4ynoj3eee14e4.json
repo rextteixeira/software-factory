@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "1ea2664d57",
+  "fingerprint": "ffa2437ed7e6a9cd",
+  "at": "2026-12-30T12:53:12.263Z",
+  "covers": [
+    5
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; import { record } from \"./factory/lib/ledger.mjs\"; const box = makeSandbox(); try { box.seedTicket(\"T-001\", { difficulty: \"small\", builder: \"codex\", kind: \"chore\", verify: \"\", touch: \"src/a.mjs\" }); box.seedTicket(\"T-002\", { difficulty: \"small\", builder: \"antigravity\", kind: \"chore\", verify: \"\", touch: \"src/b.mjs\" }); box.seedTicket(\"T-003\", { risk: \"high\", builder: \"codex\", kind: \"chore\", verify: \"\", touch: \"src/c.mjs\" }); box.seedTicket(\"T-004\", { risk: \"high\", builder: \"claude\", kind: \"chore\", verify: \"\", touch: \"src/d.mjs\" }); box.seedTicket(\"T-005\", { risk: \"high\", builder: \"antigravity\", kind: \"chore\", verify: \"\", touch: \"src/e.mjs\" }); box.run(\"git\", [\"fetch\", \"-q\", \"origin\"]); const b = (id, file, agent) => { const r = box.build(id, { [file]: \"export const x=1;\\n\" }, { agent }); if (!r.ok) throw new Error(r.output); }; b(\"T-001\", \"src/a.mjs\", \"codex\"); b(\"T-002\", \"src/b.mjs\", \"antigravity\"); b(\"T-003\", \"src/c.mjs\", \"codex\"); b(\"T-004\", \"src/d.mjs\", \"claude\"); b(\"T-005\", \"src/e.mjs\", \"antigravity\"); const pick = (id, role) => JSON.parse(box.factory(\"claude\", \"lead\")([\"brief\", id, ...(role ? [\"--as\", role] : [])]).output).agent; console.log(\"fast-codex=\" + pick(\"T-001\")); console.log(\"fast-anti-1=\" + pick(\"T-002\")); record({ type: \"review\", ticket: \"T-002\", by: \"claude\", fingerprint: \"x\" }, box.main); console.log(\"fast-anti-2=\" + pick(\"T-002\")); console.log(\"full=\" + [\"T-003\",\"T-004\",\"T-005\"].map((id) => `${id}:${pick(id)}/${pick(id,\"reviewer\")}`).join(\" \")); } finally { box.close(); }'",
+  "expect": [
+    "full=T-003:antigravity/claude T-004:antigravity/codex T-005:codex/claude"
+  ],
+  "exit": 0,
+  "seconds": 14.5,
+  "output": "fast-codex=antigravity\nfast-anti-1=claude\nfast-anti-2=codex\nfull=T-003:antigravity/claude T-004:antigravity/codex T-005:codex/claude\n"
+}

@@ -22,7 +22,9 @@ Copy `tickets/TEMPLATE.md` to a temporary file outside the repo and fill it in.
 - **Done when** lists results someone can check. For an app, write what the user sees. For a script, write what it prints. Include the failure case, not only the happy one.
 - **touch** lists the exact files or folders. Keep it tight.
 - **verify** is one command that runs a test, fails today, and passes when the work is done. Required for `feature` and `fix`.
-- **risk: high** is for sign-in, payments, deleting data, secrets, database changes, or anything hard to undo. Claude builds those by default.
+- **risk: high** is for sign-in, payments, deleting data, secrets, database changes, or anything hard to undo. Choose difficulty separately.
+- **difficulty** is `small` for a quick, clear change, `normal` for well-defined work, or `hard` for tricky logic, a design decision or a costly subtle mistake.
+- Leave **builder** out so `new` picks by difficulty and breaks ties using recent work. Name another builder only for a concrete reason such as a usage limit. Include that reason in **builder_why**. Check the choice in `brief`.
 - **gates: yes** is only for changing the factory's own rules. Tell Rex when you use it.
 
 The script picks the lane, and `status` shows it with the reason. In the fast lane one checker proves and reviews the ticket. In the full lane a verifier and a reviewer do, each a different agent. A ticket is full with `risk: high`, `gates: yes` or `changes_tests: yes`, or when a file or changed line matches `fullLane` in `factory.config.json`. It can become full while it is being built. You can't choose the lane.
