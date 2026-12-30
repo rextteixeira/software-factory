@@ -1,0 +1,9 @@
+{
+  "by": "claude",
+  "session": "134c0b5232",
+  "fingerprint": "ffa2437ed7e6a9cd",
+  "at": "2026-12-30T12:52:47.141Z",
+  "role": "reviewer",
+  "class": "wrong-count",
+  "why": "report gives wrong send-back numbers (Done when 7), because workload in factory/commands/night.mjs only credits a send-back whose fingerprint exactly equals a submit's. Two inputs break it. (1) Bounce events from before T-016 have no fingerprint, so every one on a ticket collapses into a single key 'T-xxx/undefined' and is credited to nobody. The real ledger has 7 send-backs of 7 different submitted versions in the last 24 hours, 4 for claude and 3 for codex, but report prints 3 sent back, claude 1, codex 0. main counted all of them. (2) When main is merged into the branch after submit and changed the same file, as the update command does, the fingerprint changes with no new submit, so a send-back of that code is in the total but on no agent's line. Fall back to the ticket's latest submit for the builder, and for the version when the bounce has no fingerprint. Add a test for each input. Shown by: (1) In a sandbox, record for T-001: submit by claude fingerprint a, bounce by codex without fingerprint, submit by claude fingerprint b, bounce by codex without fingerprint. Run report: it prints '1 sent back' and 'claude: 1 built, 0 checked, 0 sent back', expected 2 and 2. Also visible here with node factory/cli.mjs report. (2) codex submits T-001, main then changes another part of src/greet.mjs, merge origin/main into factory/T-001 and push, antigravity takes it as checker and runs bounce. report prints '1 sent back' but 'codex: 1 built, 0 checked, 0 sent back', expected 1 for codex."
+}
