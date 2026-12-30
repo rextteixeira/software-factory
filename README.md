@@ -15,12 +15,13 @@ Risky work takes the full lane: one agent uses the app and records proof, and a 
 
 1. **Open this project in T3 Code and start a Claude thread.**
 2. **Say what you want.** For example: *"Use the factory. When I run status with no tickets, tell me how to start one."*
-3. **Check the ticket.** Claude shows you what "done" means. Say yes, or change it.
+3. **Check the goal.** Claude shows you what "done" means. One yes covers every ticket under that goal.
 4. **Wait.** Claude hands the work to the other agents, each in its own copy of the code. Up to four tickets are built at once, as long as they don't change the same files.
 5. **Hear what was merged.** Claude checks the evidence, merges one ticket at a time and tells you what changed. If something looks wrong, tell Claude what.
 
 Good to know:
 
+- *"Undo T-014"* starts a new ticket with proof and review. It keeps later edits and stops on conflicts. It cannot recall sent messages or undo writes to a live database.
 - *"What's going on?"* gets you the status.
 - *"What did reviewers leave for later?"* lists small problems that weren't worth holding a ticket up.
 - *"Stop the factory"* blocks new work.

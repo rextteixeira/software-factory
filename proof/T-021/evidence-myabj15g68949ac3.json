@@ -1,0 +1,28 @@
+{
+  "by": "antigravity",
+  "session": "7520b10b8a",
+  "fingerprint": "239a8e8622403995",
+  "at": "2026-12-30T15:57:04.108Z",
+  "covers": [
+    1
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { join } from \\\"node:path\\\"; import { makeSandbox } from \\\"./test/helpers/sandbox.mjs\\\"; const box = makeSandbox(); try { const origin = (...a) => box.run(\\\"git\\\", [\\\"--git-dir\\\", join(box.root, \\\"origin.git\\\"), ...a]).output.trim(); const lead = (...a) => box.factory(\\\"claude\\\", \\\"lead\\\")(a); box.newTicket(); box.build(\\\"T-001\\\"); const c1 = origin(\\\"commit-tree\\\", \\\"factory/T-001^{tree}\\\", \\\"-p\\\", \\\"main\\\", \\\"-m\\\", \\\"T-001 (#1)\\\"); origin(\\\"update-ref\\\", \\\"refs/heads/main\\\", c1); const r1 = lead(\\\"undo\\\", \\\"T-001\\\", \\\"--rex-said\\\", \\\"please reverse greeting\\\"); console.log(\\\"EXIT1=\\\" + r1.status); console.log(r1.output); console.log(origin(\\\"show\\\", \\\"factory/T-002:tickets/T-002.md\\\")); box.seedTicket(\\\"T-003\\\", { gates: \\\"yes\\\", touch: \\\"factory/data.txt\\\" }); const cwd = box.worktree(\\\"prot\\\", \\\"origin/factory/T-003\\\"); box.write(cwd, { \\\"factory/data.txt\\\": \\\"row\\n\\\".repeat(430) }); box.run(\\\"git\\\", [\\\"add\\\", \\\"factory/data.txt\\\"], { cwd }); box.as(\\\"codex\\\")(\\\"git\\\", [\\\"commit\\\", \\\"-qm\\\", \\\"rows\\\"], { cwd }); origin(\\\"fetch\\\", cwd, \\\"HEAD:refs/heads/prot\\\"); const c3 = origin(\\\"commit-tree\\\", \\\"prot^{tree}\\\", \\\"-p\\\", \\\"main\\\", \\\"-p\\\", \\\"prot\\\", \\\"-m\\\", \\\"Merge pull request #12\\\"); origin(\\\"update-ref\\\", \\\"refs/heads/main\\\", c3); const r2 = lead(\\\"undo\\\", \\\"T-003\\\", \\\"--rex-said\\\", \\\"roll back data\\\"); console.log(\\\"EXIT2=\\\" + r2.status); console.log(r2.output); console.log(origin(\\\"show\\\", \\\"factory/T-004:tickets/T-004.md\\\")); } finally { box.close(); }\"",
+  "expect": [
+    "EXIT1=0",
+    "Next: node factory/cli.mjs brief T-002",
+    "gates: no",
+    "changes_tests: yes",
+    "touch: docs/features/greeting.md, src/greet.mjs, test/polite.test.mjs",
+    "git --literal-pathspecs restore --source=\"$tree\" --staged --worktree --",
+    "> please reverse greeting",
+    "EXIT2=0",
+    "gates: yes",
+    "changes_tests: no",
+    "touch: factory/data.txt",
+    "lines: 430"
+  ],
+  "exit": 0,
+  "seconds": 10.9,
+  "output": "EXIT1=0\nCreated T-002 \"Undo T-001\" on branch factory/T-002.\nBuilder: codex (normal difficulty).\nNext: node factory/cli.mjs brief T-002\n\n---\nid: T-002\ntitle: Undo T-001\nkind: chore\nrisk: high\ngates: no\nchanges_tests: yes\ntouch: docs/features/greeting.md, src/greet.mjs, test/polite.test.mjs\nlines: 400\nbuilder: codex\n---\n\n## Outcome\n\nReverse T-001 (70a4314f76d1a95da933f32d06300bc491515e46) while keeping later work.\n\n## Done when\n\n1. The files match the inverse of 70a4314f76d1a95da933f32d06300bc491515e46 applied to main, with later unrelated edits intact.\n2. The original ticket, proof and restore points remain unchanged.\n\n## Builder\n\nAfter take, run in the clean worktree and stop on any error.\n\n```sh\ntree=$(git merge-tree --write-tree --merge-base=70a4314f76d1a95da933f32d06300bc491515e46 HEAD 70a4314f76d1a95da933f32d06300bc491515e46^) &&\ngit --literal-pathspecs restore --source=\"$tree\" --staged --worktree -- 'docs/features/greeting.md' 'src/greet.mjs' 'test/polite.test.mjs' &&\ngit commit -m \"Undo T-001\"\n```\n\n## Rex said\n\n> please reverse greeting\nEXIT2=0\nCreated T-004 \"Undo T-003\" on branch factory/T-004.\nBuilder: codex (normal difficulty).\nNext: node factory/cli.mjs brief T-004\n\n---\nid: T-004\ntitle: Undo T-003\nkind: chore\nrisk: high\ngates: yes\nchanges_tests: no\ntouch: factory/data.txt\nlines: 430\nbuilder: codex\n---\n\n## Outcome\n\nReverse T-003 (28470c15e29916a77e852853b25d607c1f0ca3e7) while keeping later work.\n\n## Done when\n\n1. The files match the inverse of 28470c15e29916a77e852853b25d607c1f0ca3e7 applied to main, with later unrelated edits intact.\n2. The original ticket, proof and restore points remain unchanged.\n\n## Builder\n\nAfter take, run in the clean worktree and stop on any error.\n\n```sh\ntree=$(git merge-tree --write-tree --merge-base=28470c15e29916a77e852853b25d607c1f0ca3e7 HEAD 28470c15e29916a77e852853b25d607c1f0ca3e7^) &&\ngit --literal-pathspecs restore --source=\"$tree\" --staged --worktree -- 'factory/data.txt' &&\ngit commit -m \"Undo T-003\"\n```\n\n## Rex said\n\n> roll back data\n"
+}

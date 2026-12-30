@@ -1,0 +1,9 @@
+{
+  "by": "claude",
+  "session": "ea08b5990d",
+  "fingerprint": "492f808e02a37da4",
+  "at": "2026-12-30T15:45:35.987Z",
+  "role": "reviewer",
+  "class": "binary-undo-crash",
+  "why": "undo crashes with a TypeError and creates no ticket when the merged change added, edited or removed a binary file, so results 1, 2 and 4 are untrue for any ticket with an image. The gate accepts such tickets. git diff --text --numstat still prints - instead of counts for binary files, so the pattern at factory/commands/undo.mjs:59 returns null. This is the same crash the verifier reported, and I found no other blocker. In a scratch copy I let that pattern accept - and counted it as 0 lines, as submit does. Adding, editing and .gitattributes binary cases then undid and submitted with the exact old bytes. Please add a test that undoes a ticket with a PNG through submit. Shown by: In a sandbox, merge a chore ticket whose only file is logo.png holding bytes 137 80 78 71 0 0, then run: node factory/cli.mjs undo T-001 --rex-said 'undo T-001'. It exits 1 with TypeError: object null is not iterable at undo.mjs:59. The same steps with a text file create T-002."
+}

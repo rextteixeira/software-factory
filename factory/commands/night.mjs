@@ -1,11 +1,14 @@
 import { AGENTS } from "../lib/agent.mjs";
 import { timings } from "../lib/timing.mjs";
 import { checked } from "../lib/routing.mjs";
-import { Stop } from "../lib/shell.mjs";
+import { git, Stop } from "../lib/shell.mjs";
 import { readConfig } from "../lib/config.mjs";
 import { openNotes, readFlag, readLedger, record, repeatedMistakes, showNotes, writeFlag } from "../lib/ledger.mjs";
 import { mainRef, mergedIds, refresh, showLines } from "../lib/context.mjs";
 import { allTickets } from "./lead.mjs";
+import { mergeHistory } from "./undo.mjs";
+import { gh, repoSlug } from "../lib/github.mjs";
+import { parseTicket } from "../lib/ticket.mjs";
 import { readProof } from "../lib/proof.mjs";
 
 export function nextStop(clock, now = new Date()) {
@@ -82,12 +85,32 @@ function workload(events, since) {
   return { lines, bounces: rejected.size };
 }
 
+function mergedSince(cwd, events, since) {
+  const slug = repoSlug(cwd);
+  const lines = [];
+  for (const { id, commit, at, pull } of mergeHistory(cwd, mainRef(cwd))) {
+    const merged = events.findLast((event) => event.type === "merge" && event.ticket === id && event.commit === commit);
+    if ((merged ? Date.parse(merged.at) : at) < since) continue;
+    const title = parseTicket(git(["show", `${commit}:tickets/${id}.md`], { cwd }))?.title;
+    if (!title) continue;
+    const finished = events.findLast((event) => event.type === "finish" && event.ticket === id && event.url);
+    let url = finished?.url;
+    if (!url && slug) {
+      url = pull ? `https://github.com/${slug}/pull/${pull}` :
+        gh(["api", `repos/${slug}/commits/${commit}/pulls`, "--jq", ".[0].html_url // empty"], { allowFail: true });
+    }
+    lines.push(`- ${id} ${title} ${url || "PR link unavailable"} — node factory/cli.mjs undo ${id} --rex-said "undo ${id}"`);
+  }
+  return lines.join("\n") || "None.";
+}
+
 export function report({ cwd, flags }) {
   refresh(cwd);
   const events = readLedger(cwd);
   const active = readFlag("night", cwd);
   const since = active ? Date.parse(active.started) : Date.now() - Number(flags.hours ?? 24) * 3_600_000;
   const split = workload(events, since);
+  const merged = mergedSince(cwd, events, since);
   const recent = events.filter((event) => Date.parse(event.at) >= since);
   const rows = allTickets(cwd);
   const pick = (state) => rows.filter((row) => row.state === state);
@@ -106,6 +129,7 @@ export function report({ cwd, flags }) {
     list(ready, (row) => `- ${row.id} ${row.title}, next: ${row.next}. ${row.detail}`, "Nothing."),
     "\n## Not finished",
     list(busy, (row) => `- ${row.id} ${row.title}: ${row.state}${row.state === "proven" ? `, ${row.detail}` : ""}`, "Nothing."),
+    "\n## Merged", merged,
     "\n## Notes for later",
     showNotes(openNotes(events)) || "None.",
     "\n## Mistakes made more than once",

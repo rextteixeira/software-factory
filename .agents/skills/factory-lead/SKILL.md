@@ -29,7 +29,7 @@ Copy `tickets/TEMPLATE.md` to a temporary file outside the repo and fill it in.
 
 The script picks the lane, and `status` shows it with the reason. In the fast lane one checker proves and reviews the ticket. In the full lane a verifier and a reviewer do, each a different agent. A ticket is full with `risk: high`, `gates: yes` or `changes_tests: yes`, or when a file or changed line matches `fullLane` in `factory.config.json`. It can become full while it is being built. You can't choose the lane.
 
-Show Rex the ticket in plain words. During the day, wait for a yes. Then run `node factory/cli.mjs new <draft.md>`.
+One yes from Rex to a goal covers every ticket under it. Summarize the tickets in plain words and run `node factory/cli.mjs new <draft.md>` for each. Ask Rex about product choices, spending money, using real user data, anything that cannot be undone, and changes to the factory's own rules Rex hasn't already approved.
 
 ## 3. Run the loop
 
@@ -65,8 +65,12 @@ Never merge any other way, even if Rex says "merge it": not with `gh`, not with 
 
 Run `node factory/cli.mjs next` and update the next branch it names. Follow the finish steps again.
 
-In the main folder, run `git pull --ff-only`, then `node factory/cli.mjs worktrees`. Show Rex the list. Remove a worktree only after Rex says yes to that specific path. Use the printed command and never use force. If Git refuses, leave the worktree and tell Rex.
+After each merge and `git pull --ff-only`, run `node factory/cli.mjs worktrees --remove` in the main folder without asking Rex. Leave anything it keeps alone. Report removal failures and never use force.
+
+## Undo a merge
+
+When Rex asks to undo a change, identify the ticket from `report` or main. If the target is unclear, ask which change. Run `node factory/cli.mjs undo T-014 --rex-said "undo T-014"` with the actual id and Rex's exact words. Follow the printed brief and the usual proof, review and merge steps. If later edits conflict, tell Rex which tickets and files are involved and ask what to keep. Undoing the reversal restores the change. Git cannot take back a sent message or reverse changes to a live database.
 
 ## When Rex decides
 
-Rex's words are required for `unpark`, `overrule` and `resume`. Pass them exactly with `--rex-said`. Never write them yourself.
+Rex's words are required for `undo`, `unpark`, `overrule` and `resume`. Pass them exactly with `--rex-said`. Never write them yourself.

@@ -1,0 +1,9 @@
+{
+  "by": "antigravity",
+  "session": "ad4ca25ab8",
+  "fingerprint": "492f808e02a37da4",
+  "at": "2026-12-30T15:39:11.937Z",
+  "role": "verifier",
+  "class": "binary-undo-crash",
+  "why": "undo crashes with TypeError when reversing a ticket that added, changed, or deleted a binary file (such as a PNG image). factory/commands/undo.mjs:55 runs git diff --text --numstat --no-renames -z, which still outputs '-\\t-\\t<path>' for binary files, so line 59's /^(\\d+)\\t(\\d+)\\t([\\s\\S]+)$/.exec(row) returns null and throws TypeError: object null is not iterable instead of creating the undo ticket. Shown by: node --input-type=module -e 'import { mkdirSync, writeFileSync } from \"node:fs\"; import { join } from \"node:path\"; import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const box = makeSandbox(); try { const origin = (...a) => box.run(\"git\", [\"--git-dir\", join(box.root, \"origin.git\"), ...a]).output.trim(); box.newTicket({ touch: \"assets/pic.png\", kind: \"chore\", title: \"Add image\", verify: \"node --test test/greet.test.mjs\" }); const t = box.take(\"T-001\", \"builder\", \"codex\"); mkdirSync(join(t.folder, \"assets\"), { recursive: true }); writeFileSync(join(t.folder, \"assets/pic.png\"), Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0])); box.run(\"git\", [\"add\", \"assets/pic.png\"], { cwd: t.folder }); box.as(\"codex\", \"builder\")(\"git\", [\"commit\", \"-qm\", \"pic\"], { cwd: t.folder }); box.factory(\"codex\", \"builder\")([\"submit\", \"T-001\"], { cwd: t.folder }); origin(\"update-ref\", \"refs/heads/main\", origin(\"commit-tree\", \"factory/T-001^{tree}\", \"-p\", \"main\", \"-m\", \"T-001 (#1)\")); const r = box.factory(\"claude\", \"lead\")([\"undo\", \"T-001\", \"--rex-said\", \"undo T-001\"]); console.log(r.output); process.exit(r.status); } finally { box.close(); }'"
+}
