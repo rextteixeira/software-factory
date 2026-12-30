@@ -92,7 +92,8 @@ function codeRules(change, config, book) {
   const textFiles = work
     .filter((file) => file.before !== null && file.after !== null)
     .map((file) => ({ ...file, restored: restored.has(file.path) }));
-  const found = [...ruleProblems(textFiles, book), ...returningLeaks(bothSides(change.cwd, change.mergeBase, change.headSha, [...restored]), book)];
+  const found = ruleProblems(textFiles, book);
+  found.push(...returningLeaks(bothSides(change.cwd, change.mergeBase, change.headSha, [...restored]), book));
   for (const file of textFiles) {
     const before = lineCount(file.before);
     const after = lineCount(file.after);

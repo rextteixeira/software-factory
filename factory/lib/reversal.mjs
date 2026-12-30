@@ -49,7 +49,7 @@ export function bothSides(cwd, base, tree, paths) {
 
 export function restoredPaths({ cwd, mergeBase, headSha, firstCommit, ticket, ticketFile, work }) {
   const id = ticket.kind === "chore" && ticket.risk === "high" && TITLE.exec(ticket.title)?.[1];
-  const landed = ["log", "--first-parent", "--diff-filter=A", "--format=%H", mergeBase, "--", `tickets/${id}.md`];
+  const landed = ["log", "--no-show-signature", "--first-parent", "--min-parents=1", "--diff-filter=A", "--format=%H", mergeBase, "--", `tickets/${id}.md`];
   const commit = id && git(landed, { cwd }).split("\n")[0];
   if (!commit) return new Set();
   const body = git(["cat-file", "blob", ticketFile.newOid], { cwd }).replace(TICKET_HEADER, "");

@@ -61,8 +61,8 @@ export function undo({ cwd, args: [id], flags }) {
   for (const path of paths) {
     if (/[,{}*?\r\n]/.test(path) || path.trim() !== path) throw new Stop(`Cannot list this path exactly in a ticket: ${path}`);
   }
-  const leaksUnder = (ref) => returningLeaks(bothSides(cwd, base, tree, changed), readRules(cwd, ref));
-  const leaks = [tree, base].map(leaksUnder).find((found) => found.length);
+  const sides = bothSides(cwd, base, tree, changed);
+  const leaks = [tree, base].map((ref) => returningLeaks(sides, readRules(cwd, ref))).find((found) => found.length);
   if (leaks) throw new Stop(`Undoing ${id} would bring back something the factory never allows:\n${show(leaks)}`);
   return createTicket(cwd, base, `---
 title: Undo ${id}
