@@ -1,0 +1,18 @@
+{
+  "by": "antigravity",
+  "session": "127d1d4e80",
+  "fingerprint": "57a0917a3045d21c",
+  "at": "2026-12-30T14:46:55.798Z",
+  "covers": [
+    1
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { readdirSync } from 'node:fs'; import { join } from 'node:path'; import { readJson } from './factory/lib/config.mjs'; import { makeSandbox, WORK } from './test/helpers/sandbox.mjs'; const NL = String.fromCharCode(10); const b = makeSandbox(); const b2 = makeSandbox(); try { const body = ['## Outcome','','Greeting ends politely.','','## Done when','','1. Ada greeting','2. Default greeting'].join(NL)+NL; b.newTicket({ body }); b.build('T-001', WORK); const t1 = b.take('T-001', 'checker', 'antigravity'); const run = (a, args, cwd) => b.factory(a, 'checker')(args, { cwd }); run('antigravity', ['evidence','T-001','--covers','1','--run','node src/main.mjs Ada','--expect','Hello Ada!'], t1.folder); run('antigravity', ['evidence','T-001','--covers','2','--run','node src/main.mjs','--expect','Hello you!'], t1.folder); run('antigravity', ['bounce','T-001','--class','greeting','--why','Odd default','--repro','node src/main.mjs','--summary','Checked every result and read the whole change.','--tried','empty input'], t1.folder); run('antigravity', ['bounce','T-001','--class','greeting','--why','Missing detail','--repro','node src/main.mjs'], t1.folder); const recs = readdirSync(join(t1.folder, 'proof/T-001')).filter(n => n.startsWith('bounce-') && n.endsWith('.json')).map(n => readJson(join(t1.folder, 'proof/T-001', n))); console.log('CHECKED=' + recs.some(r => r.role === 'checker' && Boolean(r.summary) && r.tried?.length === 1) + ' PLAIN=' + recs.some(r => r.summary === undefined && r.tried === undefined)); b2.newTicket({ body }); b2.build('T-001', WORK); const u1 = b2.take('T-001', 'checker', 'antigravity'); b2.factory('antigravity', 'checker')(['bounce','T-001','--class','greeting','--why','Quick stop','--repro','node src/main.mjs'], { cwd: u1.folder }); b2.build('T-001', { 'docs/features/greeting.md': '# Greeting'+NL+'Updated'+NL }); console.log(b2.take('T-001', 'checker', 'claude').output); } finally { b.close(); b2.close(); }\"",
+  "expect": [
+    "CHECKED=true PLAIN=true",
+    "does not say that a checker checked the whole ticket"
+  ],
+  "exit": 0,
+  "seconds": 19,
+  "output": "CHECKED=true PLAIN=true\nYou are the checker for T-001, working as claude.\n\n---\nid: T-001\ntitle: Greet people politely\nkind: feature\ntouch: src/greet.mjs, test/polite.test.mjs, docs/features/**\nverify: node --test test/polite.test.mjs\nbuilder: codex\n---\n\n## Outcome\n\nGreeting ends politely.\n\n## Done when\n\n1. Ada greeting\n2. Default greeting\n\nDo a full check, because bounce-mya90i4hdccdb2eb.json does not say that a checker checked the whole ticket.\n\n"
+}
