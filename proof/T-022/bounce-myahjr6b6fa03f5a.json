@@ -1,0 +1,9 @@
+{
+  "by": "codex",
+  "session": "a87a08ee18",
+  "fingerprint": "9e022dd53ad25d1e",
+  "at": "2026-12-30T18:45:46.438Z",
+  "role": "reviewer",
+  "class": "undo-leak-scope",
+  "why": "Undo creates a ticket for a restored secret that the commit hook then refuses. The preflight skips lockfiles via rulesFor and drops NUL-containing assets via textIn. Both violate result 5. Shown by: In the undo sandbox seedUnchecked yarn.lock with key = followed by the secret rule bad example key, merge T-001 replacing the line with clean, then undo T-001. Repeat with assets/logo.png prefixed on both sides by abc and a NUL byte then a space. Both exit 0 and create T-002, then the generated commit fails with [secret]."
+}
