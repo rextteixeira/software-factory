@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "c5a74036ac",
+  "fingerprint": "6dd7a76fa80e23b4",
+  "at": "2026-12-30T09:54:55.034Z",
+  "covers": [
+    2
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e '\nimport assert from \"node:assert/strict\";\nimport { mkdtempSync, readFileSync, rmSync, writeFileSync } from \"node:fs\";\nimport { tmpdir } from \"node:os\";\nimport { join } from \"node:path\";\nimport { readChange } from \"./factory/lib/change.mjs\";\nimport { git } from \"./factory/lib/shell.mjs\";\nconst cwd = mkdtempSync(join(tmpdir(), \"ev2-\"));\nconst trace = join(cwd, \"trace.jsonl\");\ntry {\n  const g = (...a) => git(a, { cwd });\n  g(\"init\", \"-qb\", \"main\", \"--object-format=sha1\");\n  g(\"config\", \"user.name\", \"T\"); g(\"config\", \"user.email\", \"t@e.org\");\n  writeFileSync(join(cwd, \"s.txt\"), \"base\\n\"); g(\"add\", \"-A\"); g(\"commit\", \"-qm\", \"init\");\n  g(\"switch\", \"-qc\", \"work\");\n  writeFileSync(join(cwd, \"s.txt\"), \"work\\n\"); g(\"add\", \"-A\"); g(\"commit\", \"-qm\", \"work\");\n  const merge = (i) => {\n    g(\"switch\", \"-q\", \"main\"); writeFileSync(join(cwd, \"s.txt\"), \"m\" + i + \"\\n\"); g(\"add\", \"-A\"); g(\"commit\", \"-qm\", \"m\" + i);\n    g(\"switch\", \"-q\", \"work\");\n    try { g(\"merge\", \"main\"); } catch {}\n    writeFileSync(join(cwd, \"s.txt\"), \"r\" + i + \"\\n\"); g(\"add\", \"-A\"); g(\"commit\", \"-qm\", \"r\" + i);\n  };\n  const count = () => {\n    writeFileSync(trace, \"\");\n    process.env.GIT_TRACE2_EVENT = trace;\n    let res;\n    try { res = readChange({ cwd, base: \"main\" }); } finally { delete process.env.GIT_TRACE2_EVENT; }\n    return { n: readFileSync(trace, \"utf8\").trim().split(\"\\n\").filter(Boolean).map(JSON.parse).filter(r => r.event === \"start\").length, res };\n  };\n  merge(1);\n  const a = count();\n  for (let i = 2; i <= 4; i++) merge(i);\n  const b = count();\n  console.log(`m1=${a.n} m4=${b.n} commits=${b.res.commits.length}`);\n  assert.equal(a.n, b.n);\n  assert.equal(b.res.commits.length, 5);\n} finally { rmSync(cwd, { recursive: true, force: true }); }\n'",
+  "expect": [
+    "m1=9 m4=9 commits=5"
+  ],
+  "exit": 0,
+  "seconds": 0.9,
+  "output": "m1=9 m4=9 commits=5\n"
+}
