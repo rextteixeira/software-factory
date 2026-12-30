@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { CONFIG_FILE, DEFAULTS, readJson } from "../factory/lib/config.mjs";
 import * as glob from "../factory/lib/glob.mjs";
+import { buildingNow, readLedger } from "../factory/lib/ledger.mjs";
 import { accepted, refused } from "./helpers/expect.mjs";
 import { makeSandbox, TICKET } from "./helpers/sandbox.mjs";
 
@@ -87,4 +88,28 @@ test("a ticket waits for the one that changes the same files, until that is merg
   box.run("git", ["--git-dir", join(box.root, "origin.git"), "update-ref", "refs/heads/main", "refs/heads/factory/T-002"]);
   accepted(lead(["status"]));
   accepted(take("T-001", "claude"));
+});
+
+const MEET = 'if [ -d ../meet ]; then touch "../meet/$$"; until [ "$(ls ../meet | wc -l)" -ge 2 ]; do sleep 0.05; done; fi';
+
+test("builders who take tickets at the same moment are let in one at a time", async (t) => {
+  const cases = [
+    { name: "one place left", touch: [1, 2, 3, 4, 5].map((number) => `src/${number}.mjs`), first: ["T-001", "T-002", "T-003"], atOnce: ["T-004", "T-005"], building: 4, why: /T-001, T-002, T-003, T-00[45] are already being built\. The limit is 4 at once/ },
+    { name: "the same file", touch: ["src/greet.mjs", "src/greet.mjs"], first: [], atOnce: ["T-001", "T-002"], building: 1, why: /T-00[12] waits for T-00[12], which changes the same files/ },
+    { name: "the same ticket", touch: ["src/greet.mjs"], first: [], atOnce: ["T-001", "T-001"], building: 1, why: /Another builder has had T-001 since/ },
+  ];
+  for (const { name, touch, first, atOnce, building, why } of cases) {
+    await t.test(name, async (t) => {
+      const { box, take } = sandbox(t);
+      box.seedProject({ [CONFIG_FILE]: JSON.stringify({ ...readJson(join(box.main, CONFIG_FILE)), setup: MEET }) });
+      touch.forEach((files, index) => box.seedTicket(`T-00${index + 1}`, { touch: files }));
+      for (const id of first) accepted(take(id));
+      box.write(box.root, { "meet/.keep": "" });
+      const results = await box.takeAtOnce(atOnce);
+      const output = results.map((result) => result.output).join("\n");
+      assert.equal(results.filter((result) => result.ok).length, 1, output);
+      refused(results.find((result) => !result.ok), why);
+      assert.equal(buildingNow(readLedger(box.main)).length, building);
+    });
+  }
 });

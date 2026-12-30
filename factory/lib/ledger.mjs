@@ -1,6 +1,7 @@
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { git } from "./shell.mjs";
+import { git, Stop } from "./shell.mjs";
 
 export function stateFolder(cwd = process.cwd()) {
   const common = git(["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd });
@@ -17,6 +18,17 @@ export function readLedger(cwd = process.cwd()) {
   const file = join(stateFolder(cwd), "ledger.jsonl");
   if (!existsSync(file)) return [];
   return readFileSync(file, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line));
+}
+
+export function oneAtATime(cwd, work) {
+  const file = openSync(join(stateFolder(cwd), "claims.lock"), "a+");
+  try {
+    const lock = spawnSync("perl", ["-e", "flock(STDIN, 2) or die $!"], { stdio: [file, "ignore", "pipe"], encoding: "utf8" });
+    if (lock.status !== 0) throw new Stop(`Cannot lock the list of claimed tickets, so nothing was claimed: ${lock.error?.message ?? lock.stderr}`);
+    return work();
+  } finally {
+    closeSync(file);
+  }
 }
 
 export function readFlag(name, cwd = process.cwd()) {
