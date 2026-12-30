@@ -43,22 +43,49 @@ function takeOne(counts, text) {
   return count > 0;
 }
 
+function excepted(book, rule, path, today) {
+  return (book.exceptions ?? []).some(
+    (item) => item.rule === rule.id && item.file === path && item.reason && new Date(item.expires) > today,
+  );
+}
+
+function leaksIn(rule, text) {
+  return [...text.matchAll(compiled(rule))].map((match) => {
+    const value = match[0].startsWith("-----BEGIN") ? text.slice(match.index).split("-----END")[0] : match[0];
+    return { value, line: text.slice(0, match.index).split("\n").length };
+  });
+}
+
+export function returningLeaks(files, book, today = new Date()) {
+  return leakRules(book).flatMap((rule) => {
+    const found = files.map((file) => ({ ...file, old: leaksIn(rule, file.before), now: leaksIn(rule, file.after) }));
+    const grew = (value, group) => {
+      const count = (side) => group.flatMap((file) => file[side]).filter((leak) => leak.value === value).length;
+      return count("now") > count("old");
+    };
+    return found.filter((file) => file.restored).flatMap((file) => {
+      const { path, now } = file;
+      if (!rulesFor(path, book).includes(rule) || excepted(book, rule, path, today)) return [];
+      const back = now.find(({ value }) => grew(value, [file]) && grew(value, found));
+      return back ? [{ code: rule.id, message: `${path}:${back.line} would come back.`, fix: rule.fix }] : [];
+    });
+  });
+}
+
 export function ruleProblems(files, book, today = new Date()) {
   const problems = [];
   const moved = movedLines(files, book);
-  for (const { path, before, after } of files) {
+  const restoredFirst = [...files].sort((a, b) => Boolean(b.restored) - Boolean(a.restored));
+  for (const { path, before, after, restored } of restoredFirst) {
     for (const rule of rulesFor(path, book)) {
       const extra = countMatches(rule, after) - countMatches(rule, before);
       if (extra <= 0) continue;
-      const allowed = (book.exceptions ?? []).some(
-        (item) => item.rule === rule.id && item.file === path && item.reason && new Date(item.expires) > today,
-      );
-      if (allowed) continue;
+      if (excepted(book, rule, path, today)) continue;
       const known = new Set(matchingLines(rule, before).map((hit) => hit.text));
       const hits = matchingLines(rule, after);
       const fresh = hits.filter((candidate) => !known.has(candidate.text) && !takeOne(moved.get(rule.id), candidate.text));
       const arrived = hits.filter((candidate) => !known.has(candidate.text)).length - fresh.length;
-      if (extra <= arrived) continue;
+      if (extra <= arrived || restored) continue;
       const hit = fresh[0] ?? hits.at(-1);
       problems.push({
         code: rule.id,

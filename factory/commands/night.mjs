@@ -6,7 +6,7 @@ import { readConfig } from "../lib/config.mjs";
 import { openNotes, readFlag, readLedger, record, repeatedMistakes, showNotes, writeFlag } from "../lib/ledger.mjs";
 import { mainRef, mergedIds, refresh, showLines } from "../lib/context.mjs";
 import { allTickets } from "./lead.mjs";
-import { mergeHistory } from "./undo.mjs";
+import { mergeHistory } from "../lib/reversal.mjs";
 import { gh, repoSlug } from "../lib/github.mjs";
 import { parseTicket } from "../lib/ticket.mjs";
 import { readProof } from "../lib/proof.mjs";

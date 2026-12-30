@@ -17,17 +17,126 @@ function project(t) {
     box.run("git", ["fetch", "origin"]);
     return commit;
   };
-  return { box, lead, undo, origin, land };
+  const seedUnchecked = (files) => {
+    const cwd = box.worktree("seed", "origin/main");
+    const git = (...args) => box.run("git", ["-c", "core.hooksPath=/dev/null", ...args], { cwd });
+    box.write(cwd, files);
+    git("add", "-A");
+    git("commit", "-qm", "Older code");
+    git("push", "-q", "origin", "HEAD:main");
+  };
+  const ticketOf = (id) => origin("show", `factory/${id}:tickets/${id}.md`);
+  return { box, lead, undo, origin, land, seedUnchecked, ticketOf };
 }
 
-function submitUndo(box, next, source, builder) {
+function followSteps(box, next, source, builder) {
   const taken = box.take(next, "builder", builder);
   accepted(taken);
   const cwd = taken.folder;
   const script = source.split("```sh\n")[1].split("```")[0];
   box.as(builder, "builder")("/bin/bash", ["-ec", script], { cwd });
-  accepted(box.factory(builder, "builder")(["submit", next], { cwd }));
+  const submit = () => box.factory(builder, "builder")(["submit", next], { cwd });
+  const commit = (files) => {
+    box.write(cwd, files);
+    box.as(builder, "builder")("git", ["commit", "-qam", "More work"], { cwd });
+  };
+  return { cwd, submit, commit };
 }
+
+function submitUndo(box, next, source, builder) {
+  const steps = followSteps(box, next, source, builder);
+  accepted(steps.submit());
+  return steps;
+}
+
+const OLD = {
+  "src/old.mjs": "// kept for the old menu\nexport const later = (run) => setTimeout(run, 50);\n\nexport const one = 1;\nexport const two = 2;\nexport const three = 3;\n",
+  "test/old.test.mjs": 'import test from "node:test";\n\ntest.skip("the old menu opens", () => {});\n',
+};
+const CLEANED = {
+  "src/old.mjs": "export const later = (run) => run();\n\nexport const one = 1;\nexport const two = 2;\nexport const three = 3;\n",
+  "test/old.test.mjs": 'import test from "node:test";\n\ntest("the old menu opens", () => {});\n',
+};
+const CLEANUP = { kind: "refactor", verify: "", changes_tests: "yes", touch: Object.keys(OLD).join(", ") };
+
+function cleanedProject(t) {
+  const made = project(t);
+  made.box.seedProject(OLD);
+  accepted(made.box.newTicket(CLEANUP));
+  accepted(made.box.build("T-001", CLEANED));
+  made.land("T-001");
+  return made;
+}
+
+test("an undo brings back old code that today's rules refuse, also after main moved on", (t) => {
+  const { box, undo, origin, ticketOf } = cleanedProject(t);
+  accepted(undo("T-001"));
+  const { cwd, submit } = submitUndo(box, "T-002", ticketOf("T-002"), "codex");
+  for (const [path, text] of Object.entries(OLD)) assert.equal(origin("show", "factory/T-002:" + path) + "\n", text);
+  const later = "export const four = 4;\n";
+  box.seedProject({ "src/old.mjs": CLEANED["src/old.mjs"] + later });
+  box.as("codex", "builder")("git", ["fetch", "-q", "origin"], { cwd });
+  box.as("codex", "builder")("git", ["merge", "-q", "--no-edit", "origin/main"], { cwd });
+  accepted(submit());
+  assert.equal(origin("show", "factory/T-002:src/old.mjs") + "\n", OLD["src/old.mjs"] + later);
+  refused(box.gate("T-002"), /evidence/);
+  const { folder } = box.take("T-002", "verifier", "antigravity");
+  accepted(box.factory("antigravity", "verifier")(["evidence", "T-002", "--covers", "1,2", "--run", "node src/main.mjs Ada", "--expect", "Hello Ada"], { cwd: folder }));
+  accepted(box.review("T-002"));
+  accepted(box.gate("T-002"));
+});
+
+test("anything the builder adds to a restored file puts every rule back on that file only", (t) => {
+  const { box, undo, ticketOf } = cleanedProject(t);
+  accepted(undo("T-001"));
+  const { cwd, submit, commit } = followSteps(box, "T-002", ticketOf("T-002"), "codex");
+  commit({ "src/old.mjs": OLD["src/old.mjs"] + "export const four = 4;\n" });
+  const result = submit();
+  refused(result, /\[comment\] src\/old.mjs/);
+  assert.match(result.output, /\[timers\] src\/old.mjs/);
+  assert.doesNotMatch(result.output, /skipped-test/);
+  box.run("chmod", ["+x", "test/old.test.mjs"], { cwd });
+  commit({});
+  refused(submit(), /\[skipped-test\] test\/old.test.mjs/);
+});
+
+test("a title that says undo gives nothing, even with the exact old code", (t) => {
+  const { box } = cleanedProject(t);
+  accepted(box.newTicket({ ...CLEANUP, title: "Undo T-001" }));
+  const result = box.build("T-002", OLD);
+  refused(result, /\[comment\]/);
+  assert.match(result.output, /\[timers\][\s\S]*\[skipped-test\]/);
+});
+
+test("an undo restores a file that was split for being too long", (t) => {
+  const { box, undo, land, origin, ticketOf } = project(t);
+  const lines = (from, to) => Array.from({ length: to - from }, (_, index) => `export const n${from + index} = 1;\n`).join("");
+  box.seedProject({ "src/data.mjs": lines(0, 510) });
+  accepted(box.newTicket({ kind: "refactor", verify: "", touch: "src/data.mjs, src/more.mjs", lines: 800 }));
+  accepted(box.build("T-001", { "src/data.mjs": lines(0, 400), "src/more.mjs": lines(400, 510) }));
+  land("T-001");
+  accepted(undo("T-001"));
+  const { submit, commit } = submitUndo(box, "T-002", ticketOf("T-002"), "codex");
+  assert.equal(origin("show", "factory/T-002:src/data.mjs") + "\n", lines(0, 510));
+  commit({ "src/data.mjs": lines(0, 511) });
+  refused(submit(), /\[huge-file\] src\/data.mjs/);
+});
+
+test("an undo that would bring back a secret or a home folder creates no ticket, even if another replaced it", (t) => {
+  const { box, undo, land, origin, seedUnchecked } = project(t);
+  const place = (name) => `export const place = "${["", "Users", name, "notes.txt"].join("/")}";\n`;
+  const risky = { "src/key.mjs": `export const key = "${["AKIA", "IOSFODNN7EXAMPLE"].join("")}";\n`, "src/place.mjs": place("someone") };
+  seedUnchecked(risky);
+  box.run("git", ["fetch", "-q", "origin"]);
+  accepted(box.newTicket({ kind: "refactor", verify: "", touch: Object.keys(risky).join(", ") }));
+  accepted(box.build("T-001", { "src/key.mjs": "export const key = process.env.KEY;\n", "src/place.mjs": place("another") }));
+  land("T-001");
+  const result = undo("T-001");
+  refused(result, /\[secret\] src\/key.mjs/);
+  assert.equal(result.status, 1);
+  assert.match(result.output, /\[home-path\] src\/place.mjs/);
+  assert.equal(origin("branch", "--list", "factory/*"), "factory/T-001");
+});
 
 test("undo submits a binary PNG edit with the original bytes restored", (t) => {
   const { box, undo, origin, land } = project(t);

@@ -1,36 +1,30 @@
-import { spawnSync } from "node:child_process";
 import { git, Stop } from "../lib/shell.mjs";
-import { readConfig } from "../lib/config.mjs";
-import { mainRef, mergedIds, needId, openIds, refresh, refuseIfStopped } from "../lib/context.mjs";
+import { readConfig, readRules } from "../lib/config.mjs";
+import { mainRef, mergedIds, needId, openIds, refresh, refuseIfStopped, show } from "../lib/context.mjs";
 import { matchesAny } from "../lib/glob.mjs";
+import { mergeHistory, reversal, reversalCommand, undoTitle } from "../lib/reversal.mjs";
+import { returningLeaks } from "../lib/rules.mjs";
 import { parseTicket, protectedFile } from "../lib/ticket.mjs";
 import { createTicket, rexSaid } from "./lead.mjs";
 
-export function mergeHistory(cwd, base) {
-  const log = git(["log", "--first-parent", "--diff-filter=A", "--name-only", "--format=%x00%H %ct %s", base, "--", "tickets/"], { cwd });
-  return log.split("\0").slice(1).flatMap((entry) => {
-    const [subject, ...files] = entry.split("\n");
-    const [commit, seconds] = subject.split(" ");
-    const pull = /(?:Merge pull request #|\(#)(\d+)/.exec(subject)?.[1];
-    return files.flatMap((path) => {
-      const id = /^tickets\/(T-\d+)\.md$/.exec(path)?.[1];
-      return id ? [{ id, commit, at: Number(seconds) * 1000, pull }] : [];
-    });
-  });
-}
-
-function reversal(cwd, base, commit, history) {
-  const args = ["merge-tree", "--write-tree", "--name-only", "-z", `--merge-base=${commit}`, base, `${commit}^`];
-  const result = spawnSync("git", args, { cwd, encoding: "utf8" });
-  const [tree, ...files] = (result.stdout ?? "").split("\0\0")[0].split("\0");
-  if (result.status === 0) return tree;
-  if (result.status !== 1) throw new Stop(`Cannot check the reversal: ${result.error?.message ?? result.stderr}`);
-  const details = files.map((path) => {
+function refuseConflicts(cwd, base, commit, history, conflicts) {
+  const details = conflicts.map((path) => {
     const commits = git(["--literal-pathspecs", "rev-list", "--first-parent", `${commit}..${base}`, "--", path], { cwd }).split("\n");
     const later = history.filter((item) => commits.includes(item.commit)).map((item) => item.id);
     return `${path} changed by ${later.join(", ") || commits.join(", ")}`;
   });
   throw new Stop(`Undo conflicts with later changes:\n${details.join("\n")}`);
+}
+
+function textIn(cwd, tree, path) {
+  const data = git(["cat-file", "blob", `${tree}:${path}`], { cwd, binary: true, allowFail: true });
+  return !data || data.includes(0) ? "" : data.toString("utf8");
+}
+
+function requireNoLeaks(cwd, base, tree, id, paths) {
+  const files = paths.map((path) => ({ path, before: textIn(cwd, base, path), after: textIn(cwd, tree, path), restored: true }));
+  const problems = returningLeaks(files, readRules(cwd, base));
+  if (problems.length) throw new Stop(`Undoing ${id} would bring back something the factory never allows:\n${show(problems)}`);
 }
 
 export function undo({ cwd, args: [id], flags }) {
@@ -45,9 +39,10 @@ export function undo({ cwd, args: [id], flags }) {
   const { commit } = target;
   for (const other of openIds(cwd)) {
     const source = git(["show", `origin/factory/${other}:tickets/${other}.md`], { cwd, allowFail: true });
-    if (source && parseTicket(source)?.title === `Undo ${id}`) throw new Stop(`${other} is already undoing ${id}.`);
+    if (source && parseTicket(source)?.title === undoTitle(id)) throw new Stop(`${other} is already undoing ${id}.`);
   }
-  const tree = reversal(cwd, base, commit, history);
+  const { tree, clean, conflicts } = reversal(cwd, base, commit);
+  if (!clean) refuseConflicts(cwd, base, commit, history, conflicts);
   const config = readConfig(cwd, base);
   const scope = ["--", ".", ":(exclude)tickets/", ":(exclude)proof/"];
   const paths = git(["diff", "--name-only", "--no-renames", "-z", commit + "^", commit, ...scope], { cwd }).split("\0").filter(Boolean);
@@ -64,9 +59,10 @@ export function undo({ cwd, args: [id], flags }) {
   for (const path of paths) {
     if (/[,{}*?\r\n]/.test(path) || path.trim() !== path) throw new Stop(`Cannot list this path exactly in a ticket: ${path}`);
   }
+  requireNoLeaks(cwd, base, tree, id, changed);
   const files = changed.map((path) => `'${path.replaceAll("'", "'\\''")}'`).join(" ");
   return createTicket(cwd, base, `---
-title: Undo ${id}
+title: ${undoTitle(id)}
 kind: chore
 risk: high
 gates: ${paths.some((path) => protectedFile(path, config) || path === "package.json") ? "yes" : "no"}
@@ -89,7 +85,7 @@ Reverse ${id} (${commit}) while keeping later work.
 After take, run in the clean worktree and stop on any error.
 
 \`\`\`sh
-tree=$(git merge-tree --write-tree --merge-base=${commit} HEAD ${commit}^) &&
+tree=$(${reversalCommand(commit)}) &&
 git --literal-pathspecs restore --source="$tree" --staged --worktree -- ${files} &&
 git commit -m "Undo ${id}"
 \`\`\`
