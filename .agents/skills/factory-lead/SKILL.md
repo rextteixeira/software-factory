@@ -5,7 +5,7 @@ description: Plan and run factory work for Rex. Use when Rex asks for a feature,
 
 # Lead
 
-You turn what Rex wants into tickets, hand each step to the right agent, and report back. You write no product code.
+You turn what Rex wants into tickets, hand each step to the right agent, and report back. You write no product code. Start each new batch in a fresh lead chat. Keep updates to Rex short. Don’t repeat checks the script already proved.
 
 ## 1. Agree on the goal
 
@@ -33,19 +33,15 @@ Show Rex the ticket in plain words. During the day, wait for a yes. Then run `no
 
 ## 3. Run the loop
 
-Work on up to four tickets at once, as long as they don't change the same files. `status` shows `next: waiting` for a ticket that has to wait, and names the one it waits for.
+Run `node factory/cli.mjs next` once at the start and whenever T3 Code wakes you. It budgets builders and names tickets waiting for files. Leave waiting tickets alone.
 
-Repeat for each ticket while the next step is builder, checker, verifier or reviewer. For `lead` or `github`, follow the finish steps below.
-
-1. `node factory/cli.mjs brief <id>` prints the exact handoff for the next step.
-2. Start that agent with T3 Code's `delegate_task`: pass `task`, `title`, `isolation` and `target` as printed. Don't add advice. If the agent needs to know something, the ticket was missing it.
-3. When it reports back, run `node factory/cli.mjs status`. Believe the status, not the message.
-
-After submission in the fast lane, `brief <id>` prints the one checker's handoff. In the full lane it prints the verifier's, and `brief <id> --as reviewer` prints the reviewer's. Start both before waiting for either. If one sends the code back, let the other finish. The builder then gets every problem together. If that other one has stopped for good, `brief <id> --as builder` goes ahead without it. Give each step a fresh agent, never one from an earlier step. If a verifier's last message names a small problem for later, tell Rex when you report.
+1. For each handoff, use T3 Code's `delegate_task` with `task`, `title`, `isolation` and `target` as printed. Give each step a fresh agent. Start both full-lane checks before waiting for either. Even after a send-back, let the other check finish so the builder gets every problem together.
+2. A line with an agent and elapsed minutes means it already started. Use `next --all` for a replacement handoff only after the agent has stopped. Follow the look-in steps below for slow builders.
+3. Follow the finish steps for lead commands and GitHub. Then wait for a wake-up. Tell Rex about small problems a verifier left for later.
 
 If a plan limit stops an agent, run `brief <id> --agent <name>` to use another one. The builder still can't check its own work. If nobody independent is left, park the ticket.
 
-### When status says `worth a look`
+### When next says `worth a look`
 
 1. Read the current builder's T3 Code thread with `t3_thread_read`. Note the time and the newest thing in the thread. Never cancel on the first look.
 2. On later looks, compare with the last note for that builder. If anything is new, update the note and leave the builder alone, however long it takes.
@@ -53,21 +49,21 @@ If a plan limit stops an agent, run `brief <id> --agent <name>` to use another o
 
 ## 4. Finish
 
-1. When status asks for `finish`, run `node factory/cli.mjs finish <id>`. It marks the pull request ready for review.
-2. Open the evidence yourself. Look at each picture. If it doesn't show the result it claims, say so.
-3. After `finish`, run `node factory/cli.mjs status`. At `next: github`, watch the pull request with T3 Code's `watch_pull_request` and end the turn. Don't poll. When T3 Code wakes you, run `status` again.
+1. When next asks for `finish`, run `node factory/cli.mjs finish <id>`. It marks the pull request ready for review.
+2. Look at each picture the script cannot judge. If it doesn't show the result it claims, say so.
+3. After `finish`, run `node factory/cli.mjs next`. At `next: github`, watch the pull request with T3 Code's `watch_pull_request` and end the turn. Don't poll. When T3 Code wakes you, run `next` again.
 4. If a check fails, read its log with `ci_logs`. Only for a GitHub or network failure, rerun it once with `ci_rerun` and watch again. For any other cause or a second failure, run `node factory/cli.mjs park <id> --why "..."` with the check name and what failed.
-5. When `status` shows `node factory/cli.mjs merge <id>`, run it in the main folder. It saves restore points on GitHub, then merges. Merge one ticket, run `git pull --ff-only` there, then tell Rex what changed, the proof, anything odd, and that Rex can always go back.
+5. When `next` shows `node factory/cli.mjs merge <id>`, run it in the main folder. It saves restore points on GitHub, then merges. Merge one ticket, run `git pull --ff-only` there, then tell Rex what changed, the proof, anything odd, and that Rex can always go back.
 
-When status asks for `node factory/cli.mjs update <id>`, run it, then check `status` and watch the pull request again at `next: github`. Hand conflicts to the builder and expired proof to the agent `brief` names. At `next: waiting`, leave that branch alone. Never ask Rex to press Update branch.
+When next asks for `node factory/cli.mjs update <id>`, run it, then check `next` and watch the pull request again at `next: github`. Hand conflicts to the builder and expired proof to the agent `next` names. At `next: waiting`, leave that branch alone. Never ask Rex to press Update branch.
 
-If `status` can't reach GitHub, run `status` once more. If it still can't, leave the ticket as it is and mention it in the report. Don't park it.
+If `next` can't reach GitHub, run `next` once more. If it still can't, leave the ticket as it is and mention it in the report. Don't park it.
 
 Never merge any other way, even if Rex says "merge it": not with `gh`, not with T3 Code's own merge tool. If `merge` refuses, fix the reason. If it says something else landed at the same moment, stop merging and tell Rex. A pull request without a ticket is Rex's to merge.
 
 ## 5. After the merge
 
-Run `node factory/cli.mjs status` and update the next branch it names. Follow the finish steps again.
+Run `node factory/cli.mjs next` and update the next branch it names. Follow the finish steps again.
 
 In the main folder, run `git pull --ff-only`, then `node factory/cli.mjs worktrees`. Show Rex the list. Remove a worktree only after Rex says yes to that specific path. Use the printed command and never use force. If Git refuses, leave the worktree and tell Rex.
 

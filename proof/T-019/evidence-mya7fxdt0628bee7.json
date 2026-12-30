@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "b825cae2d4",
+  "fingerprint": "d0529384372a269a",
+  "at": "2026-12-30T14:02:32.971Z",
+  "covers": [
+    4
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { makeSandbox } from \\\"./test/helpers/sandbox.mjs\\\"; const b = makeSandbox({ limits: { parallel: 2 } }); try { const lead = b.factory(\\\"claude\\\", \\\"lead\\\"); b.newTicket({ touch: \\\"src/a.mjs\\\" }); b.newTicket({ touch: \\\"src/a.mjs\\\" }); b.newTicket({ touch: \\\"src/b.mjs\\\" }); b.newTicket({ touch: \\\"src/c.mjs\\\" }); b.newTicket({ risk: \\\"high\\\" }); const r5 = b.build(\\\"T-005\\\"); if (!r5.ok) throw new Error(r5.output); const out = lead([\\\"next\\\"]).output.trim(); const objs = []; let d = 0, s = -1, q = false, e = false; for (let i = 0; i < out.length; i++) { const c = out[i]; if (q) { if (e) e = false; else if (c === \\\"\\\\\\\\\\\") e = true; else if (c === \\\"\\\\\\\"\\\") q = false; } else if (c === \\\"\\\\\\\"\\\") q = true; else if (c === \\\"{\\\") { if (d === 0) s = i; d++; } else if (c === \\\"}\\\") { d--; if (d === 0 && s !== -1) { objs.push(JSON.parse(out.slice(s, i + 1))); s = -1; } } } const ok = objs.every((o, i) => b.factory(o.agent, \\\"s\\\" + i)([\\\"take\\\", o.title.split(\\\" \\\")[0], \\\"--as\\\", o.role], { cwd: b.worktree(\\\"w\\\" + i) }).ok); console.log(\\\"COUNT:\\\", objs.length, \\\"ALL_TAKEN:\\\", ok); console.log(out.split(\\\"\\\\n\\\").filter(l => l.includes(\\\"next: waiting\\\")).join(\\\"\\\\n\\\")); } finally { b.close(); }\"",
+  "expect": [
+    "COUNT: 4 ALL_TAKEN: true",
+    "T-002 next: waiting  Waiting for T-001, which changes the same files.",
+    "T-004 next: waiting  Builder limit reached by T-001, T-003."
+  ],
+  "exit": 0,
+  "seconds": 18.7,
+  "output": "COUNT: 4 ALL_TAKEN: true\nT-002 next: waiting  Waiting for T-001, which changes the same files.\nT-004 next: waiting  Builder limit reached by T-001, T-003.\n"
+}

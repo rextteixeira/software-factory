@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from "node:util";
 import { git, Stop } from "./lib/shell.mjs";
+import { next } from "./commands/next.mjs";
 import * as lead from "./commands/lead.mjs";
 import { merge } from "./commands/merge.mjs";
 import * as worker from "./commands/worker.mjs";
@@ -14,6 +15,7 @@ import { worktrees } from "./commands/worktrees.mjs";
 
 const COMMANDS = {
   worktrees: [worktrees, "worktrees", "Lead: list finished agent worktrees for Rex to approve"],
+  next: [next, "next [--all]", "Lead: show every action, including replacement handoffs with --all"],
   status: [lead.status, "status", "Show every open ticket and what happens next"],
   report: [shift.report, "report [--hours 24]", "Decisions first, then what is ready to merge. Ends the night shift"],
   new: [lead.newTicket, "new <draft.md>", "Lead: turn a draft into a ticket with its own branch"],
@@ -48,7 +50,7 @@ const COMMANDS = {
 const text = { type: "string" };
 const list = { type: "string", multiple: true };
 const OPTIONS = {
-  as: text, agent: text, covers: text, run: text, expect: list, picture: text, note: text, local: text,
+  all: { type: "boolean" }, as: text, agent: text, covers: text, run: text, expect: list, picture: text, note: text, local: text,
   summary: text, tried: list, later: list, done: text, class: text, why: text, repro: text, ticket: text, hours: text,
   base: text, head: text, "rex-said": text, start: { type: "boolean" }, replace: { type: "boolean" }, help: { type: "boolean" },
 };

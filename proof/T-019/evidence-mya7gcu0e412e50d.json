@@ -1,0 +1,21 @@
+{
+  "by": "antigravity",
+  "session": "b825cae2d4",
+  "fingerprint": "d0529384372a269a",
+  "at": "2026-12-30T14:03:11.670Z",
+  "covers": [
+    7
+  ],
+  "kind": "command",
+  "command": "node -e \"const fs = require(\\\"node:fs\\\"); const lead = fs.readFileSync(\\\".agents/skills/factory-lead/SKILL.md\\\", \\\"utf8\\\"); const night = fs.readFileSync(\\\".agents/skills/factory-night/SKILL.md\\\", \\\"utf8\\\"); console.log(\\\"LEAD_NEXT:\\\", lead.includes(\\\"node factory/cli.mjs next\\\")); console.log(\\\"LEAD_FRESH:\\\", /fresh lead chat/i.test(lead)); console.log(\\\"LEAD_SHORT:\\\", /updates to Rex short/i.test(lead)); console.log(\\\"LEAD_NOREPEAT:\\\", /repeat checks the script already proved/i.test(lead)); console.log(\\\"NIGHT_NEXT:\\\", night.includes(\\\"node factory/cli.mjs next\\\"));\"",
+  "expect": [
+    "LEAD_NEXT: true",
+    "LEAD_FRESH: true",
+    "LEAD_SHORT: true",
+    "LEAD_NOREPEAT: true",
+    "NIGHT_NEXT: true"
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": "LEAD_NEXT: true\nLEAD_FRESH: true\nLEAD_SHORT: true\nLEAD_NOREPEAT: true\nNIGHT_NEXT: true\n"
+}

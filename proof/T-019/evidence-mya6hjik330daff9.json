@@ -1,0 +1,18 @@
+{
+  "by": "antigravity",
+  "session": "63bbabc438",
+  "fingerprint": "5873a4da0dfd9eb5",
+  "at": "2026-12-30T13:35:41.240Z",
+  "covers": [
+    1
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { makeSandbox } from \\\"./test/helpers/sandbox.mjs\\\"; const box = makeSandbox(); try { const r = box.factory(\\\"claude\\\", \\\"lead\\\"); box.newTicket({ risk: \\\"high\\\" }); box.build(\\\"T-001\\\"); const pair = r([\\\"next\\\"]).output.trim(); const both = [\\\"verifier\\\", \\\"reviewer\\\"].map((role) => r([\\\"brief\\\", \\\"T-001\\\", \\\"--as\\\", role]).output.trim()).join(\\\"\\\\n\\\"); console.log(pair === both ? [\\\"exact\\\", \\\"pair\\\"].join(\\\"-\\\") : \\\"DIFF\\\"); box.prove(\\\"T-001\\\"); box.review(\\\"T-001\\\"); console.log(r([\\\"next\\\"]).output.trim()); } finally { box.close(); }\"",
+  "expect": [
+    "exact-pair",
+    "Not finished. Run: node factory/cli.mjs finish T-001"
+  ],
+  "exit": 0,
+  "seconds": 26.1,
+  "output": "exact-pair\nT-001 next: lead  Not finished. Run: node factory/cli.mjs finish T-001\n"
+}

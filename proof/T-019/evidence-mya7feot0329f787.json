@@ -1,0 +1,22 @@
+{
+  "by": "antigravity",
+  "session": "b825cae2d4",
+  "fingerprint": "d0529384372a269a",
+  "at": "2026-12-30T14:02:19.529Z",
+  "covers": [
+    3
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { makeSandbox } from \\\"./test/helpers/sandbox.mjs\\\"; import { writeFlag } from \\\"./factory/lib/ledger.mjs\\\"; const b = makeSandbox({ limits: { parallel: 1 } }); try { const lead = b.factory(\\\"claude\\\", \\\"lead\\\"); console.log(\\\"EMPTY:\\\", lead([\\\"next\\\"]).output.trim()); b.newTicket({ touch: \\\"src/a.mjs\\\" }); lead([\\\"park\\\", \\\"T-001\\\", \\\"--why\\\", \\\"pick a color\\\"]); b.newTicket({ touch: \\\"src/b.mjs\\\" }); b.newTicket({ touch: \\\"src/b.mjs\\\" }); b.newTicket({ touch: \\\"src/c.mjs\\\" }); const n = lead([\\\"next\\\"]).output.trim(); console.log(n.split(\\\"\\\\n\\\").filter(l => l.includes(\\\"next: \\\")).join(\\\"\\\\n\\\")); writeFlag(\\\"night\\\", { queue: [], until: new Date(Date.now() - 3600000).toISOString() }, b.main); console.log(\\\"LATE:\\\", lead([\\\"next\\\"]).output.trim().split(\\\"\\\\n\\\").filter(l => l.includes(\\\"Night shift\\\") || l.includes(\\\"next: rex\\\")).join(\\\" | \\\")); lead([\\\"stop\\\", \\\"--why\\\", \\\"pause\\\"]); const st = lead([\\\"next\\\"]); console.log(\\\"STOP_STATUS:\\\", st.status); } finally { b.close(); }\"",
+  "expect": [
+    "EMPTY: No open tickets.",
+    "T-001 next: rex  pick a color",
+    "T-003 next: waiting  Waiting for T-002, which changes the same files.",
+    "T-004 next: waiting  Builder limit reached by T-002.",
+    "Night shift ended. Run: node factory/cli.mjs report",
+    "STOP_STATUS: 1"
+  ],
+  "exit": 0,
+  "seconds": 7.9,
+  "output": "EMPTY: No open tickets.\nT-001 next: rex  pick a color\nT-003 next: waiting  Waiting for T-002, which changes the same files.\nT-004 next: waiting  Builder limit reached by T-002.\nLATE: T-001 next: rex  pick a color | T-002 next: waiting  Night shift ended. | T-004 next: waiting  Night shift ended. | Night shift ended. Run: node factory/cli.mjs report\nSTOP_STATUS: 1\n"
+}

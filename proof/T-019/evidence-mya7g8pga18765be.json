@@ -1,0 +1,21 @@
+{
+  "by": "antigravity",
+  "session": "b825cae2d4",
+  "fingerprint": "d0529384372a269a",
+  "at": "2026-12-30T14:03:04.312Z",
+  "covers": [
+    6
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { makeSandbox } from \\\"./test/helpers/sandbox.mjs\\\"; import { record } from \\\"./factory/lib/ledger.mjs\\\"; const b = makeSandbox(); try { const add = (ticket, mins, type, role, by) => record({ ticket, type, role, by }, b.main, new Date(Date.now() - mins * 60000)); add(\\\"T-001\\\", 90, \\\"new\\\"); add(\\\"T-001\\\", 80, \\\"take\\\", \\\"builder\\\"); add(\\\"T-001\\\", 60, \\\"submit\\\"); add(\\\"T-001\\\", 55, \\\"take\\\", \\\"reviewer\\\", \\\"claude\\\"); add(\\\"T-001\\\", 50, \\\"take\\\", \\\"verifier\\\", \\\"antigravity\\\"); add(\\\"T-001\\\", 48, \\\"bounce\\\", undefined, \\\"claude\\\"); add(\\\"T-001\\\", 45, \\\"evidence\\\", undefined, \\\"antigravity\\\"); add(\\\"T-001\\\", 40, \\\"take\\\", \\\"builder\\\"); add(\\\"T-001\\\", 30, \\\"submit\\\"); add(\\\"T-001\\\", 25, \\\"take\\\", \\\"checker\\\", \\\"antigravity\\\"); add(\\\"T-001\\\", 20, \\\"take\\\", \\\"checker\\\", \\\"claude\\\"); add(\\\"T-001\\\", 15, \\\"evidence\\\", undefined, \\\"claude\\\"); add(\\\"T-001\\\", 10, \\\"review\\\", undefined, \\\"claude\\\"); add(\\\"T-001\\\", 5, \\\"merge\\\"); add(\\\"T-002\\\", 30, \\\"new\\\"); add(\\\"T-002\\\", 25, \\\"submit\\\"); add(\\\"T-002\\\", 20, \\\"take\\\", \\\"checker\\\"); add(\\\"T-002\\\", 10, \\\"review\\\"); add(\\\"T-003\\\", 40, \\\"take\\\", \\\"builder\\\"); add(\\\"T-003\\\", 30, \\\"submit\\\"); add(\\\"T-003\\\", 20, \\\"review\\\"); add(\\\"T-004\\\", 60, \\\"new\\\"); add(\\\"T-004\\\", 60, \\\"take\\\", \\\"builder\\\"); add(\\\"T-004\\\", 50, \\\"submit\\\"); add(\\\"T-004\\\", 50, \\\"take\\\", \\\"verifier\\\", \\\"antigravity\\\"); add(\\\"T-004\\\", 45, \\\"take\\\", \\\"reviewer\\\", \\\"claude\\\"); add(\\\"T-004\\\", 40, \\\"bounce\\\", undefined, \\\"claude\\\"); add(\\\"T-004\\\", 40, \\\"park\\\"); add(\\\"T-004\\\", 38, \\\"unpark\\\"); add(\\\"T-004\\\", 30, \\\"take\\\", \\\"builder\\\"); add(\\\"T-004\\\", 25, \\\"evidence\\\", undefined, \\\"antigravity\\\"); add(\\\"T-004\\\", 15, \\\"submit\\\"); add(\\\"T-005\\\", 60, \\\"new\\\"); add(\\\"T-005\\\", 55, \\\"take\\\", \\\"builder\\\"); add(\\\"T-005\\\", 45, \\\"park\\\"); add(\\\"T-005\\\", 35, \\\"unpark\\\"); add(\\\"T-005\\\", 30, \\\"take\\\", \\\"builder\\\"); add(\\\"T-005\\\", 20, \\\"submit\\\"); add(\\\"T-005\\\", 15, \\\"take\\\", \\\"checker\\\", \\\"antigravity\\\"); add(\\\"T-005\\\", 10, \\\"evidence\\\", undefined, \\\"antigravity\\\"); add(\\\"T-005\\\", 5, \\\"review\\\", undefined, \\\"antigravity\\\"); add(\\\"T-005\\\", 2, \\\"merge\\\"); console.log(b.factory(\\\"claude\\\", \\\"lead\\\")([\\\"report\\\", \\\"--hours\\\", \\\"24\\\"]).output.split(\\\"## Time by ticket\\\")[1].trim()); } finally { b.close(); }\"",
+  "expect": [
+    "T-001: building 30 min, checking 25 min, waiting 30 min, total 85 min, 2 rounds",
+    "T-002: building unknown, checking 10 min, waiting unknown, total 30 min",
+    "T-003: building 10 min, checking unknown, waiting unknown, total unknown, 1 round",
+    "T-004: building 25 min, checking 25 min, waiting 10 min, total 60 min, 2 rounds",
+    "T-005: building unknown, checking 10 min, waiting unknown, total 58 min, 1 round"
+  ],
+  "exit": 0,
+  "seconds": 2,
+  "output": "- T-001: building 30 min, checking 25 min, waiting 30 min, total 85 min, 2 rounds\n- T-002: building unknown, checking 10 min, waiting unknown, total 30 min, 1 round\n- T-003: building 10 min, checking unknown, waiting unknown, total unknown, 1 round\n- T-004: building 25 min, checking 25 min, waiting 10 min, total 60 min, 2 rounds\n- T-005: building unknown, checking 10 min, waiting unknown, total 58 min, 1 round\n"
+}
