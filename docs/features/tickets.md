@@ -26,7 +26,7 @@ Use `node --test test/github-green.test.mjs test/update-branch.test.mjs` to exer
 - `new` prints `Created T-001` and a branch called `factory/T-001`.
 - `status` shows the ticket as `to build` with `next: builder`.
 - A ticket that shares files with one already under way, or with a lower numbered one nobody has started, shows `next: waiting` in `status`, `brief` and `night`, and names it. Once that one is merged or parked, it shows `next: builder` again.
-- A builder's `take` is refused with `T-002 waits for T-001` while T-001 is under way, and a fifth builder with the names of the four at work. When two builders run `take` at the same moment, the second is judged after the first has its claim, so both rules still hold.
+- A builder's `take` is refused with `T-002 waits for T-001` whenever `status` shows it waiting for the files of T-001, and a fifth builder with the names of the four at work. When two builders run `take` at the same moment, the second is judged after the first has its claim, so both rules still hold.
 - When an agent is next, `brief` prints JSON with `role`, `agent`, `isolation`, `target` and `task`.
 - When Rex is next, `brief` exits successfully and prints the ticket state, `Next step: rex` and the same detail as `status`. A parked ticket shows why it was parked.
 - A finished branch behind main shows `next: lead` with the update command. If a current branch awaits GitHub or its merge, the others show `next: waiting` and name that ticket. Otherwise the lowest numbered branch needing an update goes first.

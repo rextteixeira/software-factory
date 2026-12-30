@@ -93,8 +93,7 @@ export function take({ cwd, args: [id], flags }) {
     const busy = buildingNow(events).filter((other) => other !== id);
     if (busy.length >= before.config.limits.parallel) throw new Stop(`${busy.join(", ")} are already being built. The limit is ${before.config.limits.parallel} at once.`);
     const others = openIds(cwd).filter((other) => other !== id && !historyOf(events, other).parked);
-    const begun = others.map((other) => readClaim(cwd, other, events)).filter((claim) => claim.began < Infinity);
-    const blocker = blockerOf(claimOf(id, before, events), begun);
+    const blocker = blockerOf(claimOf(id, before, events), others.map((other) => readClaim(cwd, other, events)));
     if (blocker) throw new Stop(`${id} waits for ${blocker.id}, which changes the same files. Start it once ${blocker.id} is merged or parked.`);
   } else requireIndependent(before, me, role === "verifier" ? "prove" : "review");
   record({ type: "take", ticket: id, role, by: me.name, session: me.session }, cwd);

@@ -53,6 +53,9 @@ test("a ticket waits for the one that changes the same files, until that is merg
   assert.match(next("T-001"), /next: builder/);
   assert.match(next("T-002"), waiting);
   assert.match(next("T-003"), /next: builder/);
+  refused(take("T-002"), /T-002 waits for T-001/);
+  assert.match(next("T-001"), /next: builder/);
+  assert.match(next("T-002"), waiting);
   accepted(box.build("T-001"));
   refused(take("T-002"), /T-002 waits for T-001/);
   const night = (queue) => {
@@ -90,7 +93,7 @@ test("four builders work at once by default, even when more take tickets at the 
   for (const number of [1, 2, 3, 4, 5, 6, 7, 8]) box.seedTicket(`T-00${number}`, { touch: number < 4 ? "src/greet.mjs" : `src/${number}.mjs` });
   const same = together(["T-001", "T-001", "T-002", "T-003"]);
   assert.deepEqual([same.started, same.building], [1, 1], same.output);
-  assert.match(same.output, /waits for T-00[123], which changes the same files/);
+  assert.equal(same.output.match(/T-00[23] waits for T-001, which changes the same files/g)?.length, 2, same.output);
   const apart = together(["T-004", "T-005", "T-006", "T-007", "T-008"]);
   assert.deepEqual([apart.started, apart.building], [3, 4], apart.output);
   assert.equal(apart.output.match(/(T-00\d, ){3}T-00\d are already being built\. The limit is 4 at once/g)?.length, 2);
