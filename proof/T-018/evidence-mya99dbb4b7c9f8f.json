@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "127d1d4e80",
+  "fingerprint": "57a0917a3045d21c",
+  "at": "2026-12-30T14:53:44.989Z",
+  "covers": [
+    7
+  ],
+  "kind": "command",
+  "command": "node --test test/recheck.test.mjs",
+  "expect": [
+    "the gate refuses a review that builds on a check it can't trust",
+    "nothing carries over from a check in the full lane",
+    "fail 0"
+  ],
+  "exit": 0,
+  "seconds": 337.4,
+  "output": "✔ after a fix the checker proves again only what the script could not repeat (140106.297667ms)\n✔ a check of a fix can be built on again, but only for the code that was taken (102247.1055ms)\n✔ the gate refuses a review that builds on a check it can't trust (63014.763083ms)\n✔ a take that is cut off, and a command that changes files, leave nothing wrongly counted (15549.482667ms)\n✔ a builder's own command is never repeated as somebody else's evidence (8311.840709ms)\n✔ nothing carries over from a check in the full lane (8061.782541ms)\nℹ tests 6\nℹ suites 0\nℹ pass 6\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 337365.871875\n"
+}
