@@ -1,0 +1,22 @@
+{
+  "by": "antigravity",
+  "session": "904caf173d",
+  "fingerprint": "66703ae20dea8655",
+  "at": "2026-12-30T15:25:30.079Z",
+  "covers": [
+    3
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const box = makeSandbox(); try { box.newTicket(); box.build(\"T-001\"); const c1 = box.take(\"T-001\", \"checker\", \"antigravity\"); box.factory(\"antigravity\", \"checker\")([\"evidence\", \"T-001\", \"--covers\", \"1\", \"--run\", \"node src/main.mjs Ada\", \"--expect\", \"Hello Ada!\"], { cwd: c1.folder }); box.factory(\"antigravity\", \"checker\")([\"bounce\", \"T-001\", \"--class\", \"greet\", \"--why\", \"Default says you\", \"--repro\", \"node src/main.mjs\", \"--summary\", \"Checked result and read the whole change.\", \"--tried\", \"Empty name\"], { cwd: c1.folder }); box.build(\"T-001\", { \"src/greet.mjs\": \"export function greet(name) {\\n  return `Hello ${name === \\\"you\\\" ? \\\"friend\\\" : name}!`;\\n}\\n\" }); const c2 = box.take(\"T-001\", \"checker\", \"claude\"); console.log(c2.output.slice(c2.output.indexOf(\"First repeat\")).trim()); const cmd = /^git diff .*$/m.exec(c2.output)[0]; console.log(box.run(\"/bin/bash\", [\"-c\", cmd], { cwd: c2.folder }).output.trim()); } finally { box.close(); }'",
+  "expect": [
+    "First repeat each problem that was sent back:",
+    "Shown by: ",
+    "Then read exactly what changed since that check, and follow the callers:",
+    ":(exclude)proof",
+    "diff --git a/",
+    "@@ "
+  ],
+  "exit": 0,
+  "seconds": 29.2,
+  "output": "First repeat each problem that was sent back:\n- Default says you Shown by: node src/main.mjs\n\nThen read exactly what changed since that check, and follow the callers:\ngit diff 744a69b4a7cecd20f4efe3265c20a5cfb1b230e3 HEAD -- . \":(exclude)proof\"\n\nWhen in doubt, do a full check.\nrunning again: node src/main.mjs Ada\ndiff --git a/src/greet.mjs b/src/greet.mjs\nindex 3a168e2..68bf854 100644\n--- a/src/greet.mjs\n+++ b/src/greet.mjs\n@@ -1,3 +1,3 @@\n export function greet(name) {\n-  return `Hello ${name}!`;\n+  return `Hello ${name === \"you\" ? \"friend\" : name}!`;\n }\n"
+}
