@@ -6,8 +6,8 @@ import { parseTicket, TICKET_HEADER, ticketProblems } from "../lib/ticket.mjs";
 import { ruleProblems } from "../lib/rules.mjs";
 import { whoAmI } from "../lib/agent.mjs";
 import { buildersOf } from "../lib/change.mjs";
-import { historyOf, readFlag, readLedger, record, stateFolder, writeFlag } from "../lib/ledger.mjs";
-import { behindMain, branchOf, conflictsWithMain, mainRef, mergedIds, needId, openIds, openTicket, refresh, refuseIfStopped, show, showLines } from "../lib/context.mjs";
+import { historyOf, openNotes, readFlag, readLedger, record, showNotes, stateFolder, writeFlag } from "../lib/ledger.mjs";
+import { behindMain, blockerOf, branchOf, claimOf, conflictsWithMain, mainRef, mergedIds, needId, openIds, openTicket, refresh, refuseIfStopped, show, showLines } from "../lib/context.mjs";
 import { findPull, gh, pullBody, pullChecks, repoSlug } from "../lib/github.mjs";
 import { withTree } from "../lib/runner.mjs";
 import { signature, store } from "./worker.mjs";
@@ -72,7 +72,7 @@ function finishedStep(slug, pull, change) {
 export function describe(cwd, id, view, events, fetchError) {
   const { ticket, work, fingerprint } = view.change;
   const { parked, taken, finished } = historyOf(events, id);
-  const info = { id, title: ticket?.title ?? "unreadable ticket" };
+  const info = { ...claimOf(id, view, events), title: ticket?.title ?? "unreadable ticket" };
   const row = (state, next, detail) => ({ ...info, state, next, detail });
   if (parked) return row("parked", "rex", parked.why);
   const elapsed = progress(taken?.at, view.config.lookInAfterMinutes);
@@ -121,14 +121,20 @@ export function allTickets(cwd, fetchError, known) {
   const active = rows.find((row) => row.mergePull || row.next === "github");
   const behind = rows.filter((row) => row.updatePull).sort((a, b) => Number(a.id.slice(2)) - Number(b.id.slice(2)));
   const first = active ?? behind[0];
+  const claims = rows.filter((row) => row.touch && row.state !== "parked");
   return rows.map((row) => {
+    const blocker = row.touch && row.next === "builder" && blockerOf(row, claims);
+    if (blocker) {
+      const reason = row.state === "to build" ? "" : ` ${row.detail}`;
+      return { ...row, next: "waiting", waitsFor: blocker.id, detail: `Waiting for ${blocker.id}, which changes the same files.${reason}` };
+    }
     if (!row.updatePull || row === first) return row;
     return { ...row, next: "waiting", detail: `Branch is behind main, waiting for ${first.id}.` };
   });
 }
 
 function queued(cwd, row) {
-  if (!row.updatePull) return row;
+  if (!row.updatePull && row.next !== "builder") return row;
   const current = allTickets(cwd, undefined, row).find((item) => item.id === row.id);
   if (!current) throw new Stop(`${row.id} is no longer open. Run status again.`);
   return current;
@@ -156,6 +162,8 @@ export function status({ cwd }) {
     if (!stop) lines.push("To start one, open a Claude thread in this project and describe the change you want.");
   }
   const merged = mergedIds(cwd).length;
+  const notes = openNotes(readLedger(cwd)).length;
+  if (notes) lines.push(`${notes} ${notes === 1 ? "note" : "notes"} for later. Run: node factory/cli.mjs notes`);
   return [...head, ...lines, `${merged} ${merged === 1 ? "ticket" : "tickets"} merged so far.`].join("\n");
 }
 
@@ -183,6 +191,7 @@ export function brief({ cwd, args: [id], flags }) {
   if (mergedIds(cwd).includes(id)) throw new Stop(`${id} is already merged.`);
   const view = openTicket(cwd, id);
   const row = queued(cwd, describe(cwd, id, view, readLedger(cwd)));
+  if (row.waitsFor) return `${id} is ${row.state}, next: waiting. ${row.detail}`;
   const role = flags.as ?? row.next;
   if (!SKILLS[role]) {
     const message = `${id} is ${row.state}. Next step: ${row.next}. ${row.detail}`;
@@ -227,11 +236,13 @@ export function finish({ cwd, args: [id] }) {
   if (slug && !pull) throw new Stop(`${id} has no open pull request. The builder runs: node factory/cli.mjs submit ${id}`);
   if (pull?.isDraft) gh(["pr", "ready", String(pull.number), "-R", slug]);
   record({ type: "finish", ticket: id, by: whoAmI().name, fingerprint: view.change.fingerprint, url: pull?.url }, cwd);
-  if (!pull) return `${id} is proven and waiting for Rex to merge.`;
+  const left = openNotes(readLedger(cwd)).filter((note) => note.ticket === id);
+  const notes = left.length ? `\nNotes for later:\n${showNotes(left)}` : "";
+  if (!pull) return `${id} is proven and waiting for Rex to merge.${notes}`;
   const step = queued(cwd, { id, ...finishedStep(slug, pull, view.change) });
   const { next, detail } = step;
   if (next === "lead" && !step.updatePull && !step.mergePull) throw new Stop(`${id}: ${detail}`);
-  return `${id} is proven, next: ${next}. ${detail}`;
+  return `${id} is proven, next: ${next}. ${detail}${notes}`;
 }
 
 export function update({ cwd, args: [id] }) {

@@ -1,0 +1,90 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { join } from "node:path";
+import { CONFIG_FILE, DEFAULTS, readJson } from "../factory/lib/config.mjs";
+import * as glob from "../factory/lib/glob.mjs";
+import { accepted, refused } from "./helpers/expect.mjs";
+import { makeSandbox, TICKET } from "./helpers/sandbox.mjs";
+
+function sandbox(t) {
+  const box = makeSandbox({ limits: {} });
+  t.after(() => box.close());
+  const lead = box.factory("claude", "lead");
+  const next = (id) => lead(["status"]).output.split(/\n(?=T-)/).find((row) => row.includes(`${id}  `));
+  const take = (id, agent = "codex", folder = box.worktree(id)) =>
+    ({ folder, ...box.factory(agent, "builder")(["take", id, "--as", "builder"], { cwd: folder }) });
+  return { box, lead, next, take };
+}
+
+test("two touch lists overlap when one file could match both", () => {
+  const cases = [
+    ["src/**", "src/greet.mjs", true],
+    ["src/a.mjs", "src/b.mjs", false],
+    ["src/a.mjs", "src/a.mjs", true],
+    ["src/**", "test/**", false],
+    ["src/**", "src-old/a.mjs", false],
+    ["src/*", "src/deep/a.mjs", false],
+    ["src/*.mjs", "src/a*", true],
+    ["src/*.mjs", "src/*.md", false],
+    ["**/*.md", "docs/features/**", true],
+    ["**/a.mjs", "a.mjs", true],
+    ["**/a.mjs", "src/ba.mjs", false],
+    ["src/?.js", "src/ab.js", false],
+    ["{src,lib}/**", "lib/a.mjs", true],
+    ["{src,lib}/*.{js,ts}", "test/a.js", false],
+    ["{a,b}".repeat(9), "z", true],
+  ];
+  for (const [one, other, expected] of cases) {
+    for (const [left, right] of [[one, other], [other, one]]) {
+      assert.equal(glob.overlap(["x", left], [right, "y"]), expected, `${left} ${right}`);
+    }
+  }
+});
+
+test("four builders work at once by default, and the fifth hears who they are", (t) => {
+  const { box, take } = sandbox(t);
+  for (const config of [DEFAULTS, readJson(CONFIG_FILE), readJson(join(box.main, CONFIG_FILE))]) assert.equal(config.limits.parallel, 4);
+  const start = (number) => {
+    accepted(box.newTicket({ touch: `src/part-${number}.mjs` }));
+    return take(`T-00${number}`);
+  };
+  for (const number of [1, 2, 3, 4]) accepted(start(number));
+  refused(start(5), /T-001, T-002, T-003, T-004 are already being built\. The limit is 4 at once/);
+});
+
+test("a ticket waits for the one that changes the same files, until that is merged or parked", (t) => {
+  const { box, lead, next, take } = sandbox(t);
+  accepted(box.newTicket({ touch: `${TICKET.touch}, src/**` }));
+  accepted(box.newTicket({ touch: "src/greet.mjs" }));
+  accepted(box.newTicket({ touch: "lib/**" }));
+  const unreadable = box.run("git", ["commit-tree", "main^{tree}", "-m", "no shared history"]).output.trim();
+  box.run("git", ["push", "-q", "--no-verify", "origin", `${unreadable}:refs/heads/factory/T-050`]);
+  const waiting = /next: waiting[\s\S]*T-001/;
+  assert.match(next("T-001"), /next: builder/);
+  assert.match(next("T-002"), waiting);
+  assert.match(next("T-003"), /next: builder/);
+  accepted(box.build("T-001"));
+  refused(take("T-002"), /T-002 waits for T-001/);
+  const night = (queue) => {
+    box.write(box.main, { ".git/factory/night.json": JSON.stringify({ queue, started: new Date().toISOString(), until: new Date(Date.now() + 600_000).toISOString() }) });
+    return lead(["night"]);
+  };
+  assert.match(night(["T-001", "T-002"]).output, /T-001 next: verifier[\s\S]*T-002 next: waiting.*T-001/);
+  refused(night(["T-002"]), /T-002 next: waiting.*T-001[\s\S]*queue is done/);
+  for (const extra of [[], ["--as", "builder"]]) {
+    const brief = lead(["brief", "T-002", ...extra]);
+    accepted(brief);
+    assert.match(brief.output, waiting);
+  }
+  accepted(lead(["park", "T-001", "--why", "pick a colour"]));
+  assert.match(next("T-002"), /next: builder/);
+  const second = take("T-002");
+  accepted(second);
+  accepted(lead(["unpark", "T-001", "--rex-said", "blue"]));
+  refused(take("T-001", "claude"), /T-001 waits for T-002/);
+  accepted(take("T-002", "codex", second.folder));
+  assert.match(next("T-002"), /next: builder/);
+  box.run("git", ["--git-dir", join(box.root, "origin.git"), "update-ref", "refs/heads/main", "refs/heads/factory/T-002"]);
+  accepted(lead(["status"]));
+  accepted(take("T-001", "claude"));
+});

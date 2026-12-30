@@ -40,6 +40,8 @@ export function historyOf(events, id) {
   return {
     failedSubmits: sinceSubmit.filter((event) => event.type === "submit-failed").length,
     taken,
+    began: current.find((event) => event.type === "take" && event.role === "builder")?.at,
+    reopened: own[restart]?.at,
     bounces: count("bounce"),
     parked: current.findLast((event) => event.type === "park") ?? null,
     finished: current.findLast((event) => event.type === "finish") ?? null,
@@ -53,6 +55,18 @@ export function buildingNow(events) {
     if (["submit", "park", "finish"].includes(event.type)) open.delete(event.ticket);
   }
   return [...open];
+}
+
+export function openNotes(events) {
+  const closed = new Set(events.filter((event) => event.type === "notes-done").flatMap((event) => event.notes));
+  return events
+    .flatMap(({ ticket, later = [] }) => later.map((text) => ({ ticket, text })))
+    .map((note, index) => ({ number: index + 1, ...note }))
+    .filter((note) => !closed.has(note.number));
+}
+
+export function showNotes(notes) {
+  return notes.map(({ number, ticket, text }) => `  ${number}. ${ticket}: ${text}`).join("\n");
 }
 
 export function repeatedMistakes(events, minimum = 2) {

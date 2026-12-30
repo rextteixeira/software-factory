@@ -5,7 +5,8 @@ import { readChange } from "./change.mjs";
 import { readProof } from "./proof.mjs";
 import { leakRules } from "./rules.mjs";
 import { proofProblems, staticProblems } from "./gate.mjs";
-import { readFlag } from "./ledger.mjs";
+import { historyOf, readFlag } from "./ledger.mjs";
+import { overlap } from "./glob.mjs";
 
 export const branchOf = (id) => `factory/${id}`;
 
@@ -53,6 +54,17 @@ export function openTicket(cwd, id) {
     throw new Stop(`${id} has no open branch. Run: node factory/cli.mjs status`);
   }
   return open({ cwd, head: ref });
+}
+
+export function claimOf(id, { change }, events) {
+  const { began, reopened } = historyOf(events, id);
+  const withoutTake = change.work.length ? Date.parse(reopened) || 0 : Infinity;
+  return { id, touch: change.ticket?.touch ?? [], began: began ? Date.parse(began) : withoutTake };
+}
+
+export function blockerOf(claim, claims) {
+  const order = (a, b) => a.began - b.began || Number(a.id.slice(2)) - Number(b.id.slice(2));
+  return claims.filter((other) => order(other, claim) < 0 && overlap(other.touch, claim.touch)).sort(order)[0];
 }
 
 export function openIds(cwd) {

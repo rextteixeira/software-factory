@@ -28,11 +28,13 @@ You find out whether the change really works. You never edit product code, not e
 
 ## When it doesn't work
 
-Reproduce it twice, then send it back:
+Reproduce it twice. Send it back only if it could realistically lose someone's work, let unproven code merge, break normal use, or leave a result of the ticket untrue:
 
 ```sh
 node factory/cli.mjs bounce <id> --class short-name --why "what goes wrong" --repro "command that shows it"
 ```
+
+Put anything less likely or less harmful in your last message, so the lead can plan it for later.
 
 If you can't tell, don't record evidence. Say what you couldn't check and why. A missing result is safe. A wrong one isn't.
 

@@ -28,7 +28,7 @@ export const DEFAULTS = {
     fileLines: 500,
     tries: 3,
     bounces: 2,
-    parallel: 2,
+    parallel: 4,
     proofMegabytes: 5,
   },
   night: { stopAt: "06:30", tickets: 5, supervisedRunsFirst: 2 },

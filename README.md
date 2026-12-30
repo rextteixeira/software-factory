@@ -15,12 +15,13 @@ For risky work, Claude builds and Codex reviews.
 1. **Open this project in T3 Code and start a Claude thread.**
 2. **Say what you want.** For example: *"Use the factory. When I run status with no tickets, tell me how to start one."*
 3. **Check the ticket.** Claude shows you what "done" means. Say yes, or change it.
-4. **Wait.** Claude hands the work to the other agents, each in its own copy of the code.
+4. **Wait.** Claude hands the work to the other agents, each in its own copy of the code. Up to four tickets are built at once, as long as they don't change the same files.
 5. **Hear what was merged.** Claude checks the evidence, merges one ticket at a time and tells you what changed. If something looks wrong, tell Claude what.
 
 Good to know:
 
 - *"What's going on?"* gets you the status.
+- *"What did reviewers leave for later?"* lists small problems that weren't worth holding a ticket up.
 - *"Stop the factory"* blocks new work.
 - When you correct an agent, say *"record that as a mistake"*. If it happens twice, ask for *"gardening"* and it becomes a check.
 
