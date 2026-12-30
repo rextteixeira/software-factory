@@ -20,6 +20,33 @@ function project(t) {
   return { box, lead, undo, origin, land };
 }
 
+function submitUndo(box, next, source, builder) {
+  const taken = box.take(next, "builder", builder);
+  accepted(taken);
+  const cwd = taken.folder;
+  const script = source.split("```sh\n")[1].split("```")[0];
+  box.as(builder, "builder")("/bin/bash", ["-ec", script], { cwd });
+  accepted(box.factory(builder, "builder")(["submit", next], { cwd }));
+}
+
+test("undo submits a binary PNG edit with the original bytes restored", (t) => {
+  const { box, undo, origin, land } = project(t);
+  const path = "assets/logo.png";
+  const png = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0]);
+  box.seedProject({ [path]: png });
+  const original = origin("rev-parse", "main:" + path);
+  accepted(box.newTicket({ touch: path, kind: "chore", verify: "node --test test/greet.test.mjs" }));
+  accepted(box.build("T-001", { [path]: Buffer.concat([png, Buffer.from([1])]) }));
+  land("T-001");
+  assert.notEqual(origin("rev-parse", "main:" + path), original);
+  accepted(undo("T-001"));
+  const source = origin("show", "factory/T-002:tickets/T-002.md");
+  const ticket = parseTicket(source);
+  assert.deepEqual(ticket.touch, [path]);
+  submitUndo(box, "T-002", source, ticket.builder);
+  assert.equal(origin("rev-parse", "factory/T-002:" + path), original);
+});
+
 test("the printed steps submit a reversal, keep later work and allow undoing the undo", (t) => {
   const { box, lead, undo, origin, land } = project(t);
   const original = origin("show", "main:src/greet.mjs");
@@ -41,12 +68,7 @@ test("the printed steps submit a reversal, keep later work and allow undoing the
     assert.ok(ticket.changesTests && !ticket.gates);
     assert.ok(source.includes("Please undo " + id));
     if (id === "T-001") assert.ok(source.includes(commit));
-    const taken = box.take(next, "builder", ticket.builder);
-    accepted(taken);
-    const cwd = taken.folder;
-    const script = source.split("```sh\n")[1].split("```")[0];
-    box.as(ticket.builder, "builder")("/bin/bash", ["-ec", script], { cwd });
-    accepted(box.factory(ticket.builder, "builder")(["submit", next], { cwd }));
+    submitUndo(box, next, source, ticket.builder);
     refused(box.gate(next), /evidence/);
     land(next);
     assert.equal(origin("diff", before, "main", "--", "tickets/T-001.md", "proof/T-001"), "");

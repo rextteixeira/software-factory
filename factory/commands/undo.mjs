@@ -56,7 +56,7 @@ export function undo({ cwd, args: [id], flags }) {
   const changed = [];
   let lines = 0;
   for (const row of stats) {
-    const [, added, removed, path] = /^(\d+)\t(\d+)\t([\s\S]+)$/.exec(row);
+    const [, added = 0, removed = 0, path] = /^(?:(\d+)\t(\d+)|-\t-)\t([\s\S]+)$/.exec(row);
     if (!paths.includes(path)) throw new Stop(`Later changes moved work to ${path}. Check it before undoing ${id}.`);
     changed.push(path);
     if (!matchesAny(path, config.uncounted)) lines += Number(added) + Number(removed);
