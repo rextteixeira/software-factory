@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "5d6961a4e5",
+  "fingerprint": "bc74926d3840b153",
+  "at": "2026-12-30T10:03:16.823Z",
+  "covers": [
+    5
+  ],
+  "kind": "command",
+  "command": "sed -n '14p' .agents/skills/factory-build/SKILL.md",
+  "expect": [
+    "Run only related tests while working. `submit` runs the full suite once, so you need no separate full run or full app check. If your own standing instructions require such a check before committing, follow them."
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": "   Run only related tests while working. `submit` runs the full suite once, so you need no separate full run or full app check. If your own standing instructions require such a check before committing, follow them.\n"
+}
