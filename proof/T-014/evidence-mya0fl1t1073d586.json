@@ -1,0 +1,22 @@
+{
+  "by": "antigravity",
+  "session": "1cd78768a9",
+  "fingerprint": "263f12d19b7e0c57",
+  "at": "2026-12-30T10:46:10.352Z",
+  "covers": [
+    8
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { join } from \"node:path\"; import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; import { CONFIG_FILE, readJson } from \"./factory/lib/config.mjs\"; const b = makeSandbox({ limits: {} }); try { b.seedTicket(\"T-001\", { touch: \"src/**\" }); b.seedTicket(\"T-002\", { touch: \"src/greet.mjs\" }); b.seedTicket(\"T-003\", { touch: \"src/a.mjs\" }); b.seedTicket(\"T-004\", { touch: \"src/b.mjs\" }); const take = (id, s = id) => { const w = b.worktree(id); const r = b.factory(\"codex\", s)([\"take\", id, \"--as\", \"builder\"], { cwd: w }); return id + \":\" + r.ok + \":\" + r.output.trim().split(\"\\n\")[0]; }; console.log(take(\"T-001\")); console.log(take(\"T-002\")); b.factory(\"claude\", \"lead\")([\"park\", \"T-001\", \"--why\", \"done checking overlap\"]); console.log(take(\"T-003\")); console.log(take(\"T-004\")); b.seedProject({ [CONFIG_FILE]: JSON.stringify({ ...readJson(join(b.main, CONFIG_FILE)), setup: \"node -e \\\"process.exit(1)\\\"\" }) }); b.seedTicket(\"T-005\", { touch: \"lib/x.mjs\" }); console.log(\"FAIL_SETUP:\" + take(\"T-005\", \"f1\")); b.seedProject({ [CONFIG_FILE]: JSON.stringify({ ...readJson(join(b.main, CONFIG_FILE)), setup: \"true\" }) }); console.log(\"RETRY_SETUP:\" + take(\"T-005\", \"f2\")); } finally { b.close(); }'",
+  "expect": [
+    "T-001:true:You are the builder",
+    "T-002:false:T-002 waits for T-001, which changes the same files.",
+    "T-003:true:You are the builder",
+    "T-004:true:You are the builder",
+    "FAIL_SETUP:T-005:false:",
+    "RETRY_SETUP:T-005:true:You are the builder"
+  ],
+  "exit": 0,
+  "seconds": 28,
+  "output": "T-001:true:You are the builder for T-001, working as codex.\nT-002:false:T-002 waits for T-001, which changes the same files. Start it once T-001 is merged or parked.\nT-003:true:You are the builder for T-003, working as codex.\nT-004:true:You are the builder for T-004, working as codex.\nFAIL_SETUP:T-005:false:node -e \"process.exit(1)\" failed:\nRETRY_SETUP:T-005:true:You are the builder for T-005, working as codex.\n"
+}

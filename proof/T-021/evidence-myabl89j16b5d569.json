@@ -1,0 +1,25 @@
+{
+  "by": "antigravity",
+  "session": "7520b10b8a",
+  "fingerprint": "239a8e8622403995",
+  "at": "2026-12-30T15:58:46.802Z",
+  "covers": [
+    3
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { join } from \\\"node:path\\\"; import { makeSandbox } from \\\"./test/helpers/sandbox.mjs\\\"; const box = makeSandbox(); try { const g = (...a) => box.run(\\\"git\\\", [\\\"--git-dir\\\", join(box.root, \\\"origin.git\\\"), ...a]).output.trim(); const lead = (...a) => box.factory(\\\"claude\\\", \\\"lead\\\")(a); const show = (tag, r) => console.log(tag + \\\"=\\\" + r.status + \\\" \\\" + r.output.replaceAll(\\\"\\n\\\", \\\" | \\\").trim()); box.newTicket(); show(\\\"UNMERGED\\\", lead(\\\"undo\\\", \\\"T-001\\\", \\\"--rex-said\\\", \\\"x\\\")); box.build(\\\"T-001\\\"); g(\\\"update-ref\\\", \\\"refs/heads/main\\\", g(\\\"commit-tree\\\", \\\"factory/T-001^{tree}\\\", \\\"-p\\\", \\\"main\\\", \\\"-m\\\", \\\"T-001 (#1)\\\")); box.run(\\\"git\\\", [\\\"fetch\\\", \\\"origin\\\"]); show(\\\"NOREX\\\", lead(\\\"undo\\\", \\\"T-001\\\")); lead(\\\"stop\\\", \\\"--why\\\", \\\"pause\\\"); show(\\\"STOPPED\\\", lead(\\\"undo\\\", \\\"T-001\\\", \\\"--rex-said\\\", \\\"x\\\")); lead(\\\"resume\\\", \\\"--rex-said\\\", \\\"go\\\"); box.seedProject({ \\\"src/greet.mjs\\\": \\\"export const a = 1;\\n\\\", \\\"tickets/T-002.md\\\": \\\"---\\\\ntitle: Two\\\\n---\\\\n\\\" }); box.seedProject({ \\\"src/greet.mjs\\\": \\\"export const a = 2;\\n\\\", \\\"tickets/T-003.md\\\": \\\"---\\\\ntitle: Three\\\\n---\\\\n\\\" }); show(\\\"CONFLICT\\\", lead(\\\"undo\\\", \\\"T-001\\\", \\\"--rex-said\\\", \\\"x\\\")); console.log(\\\"BRANCHES=\\\" + g(\\\"branch\\\", \\\"--list\\\", \\\"factory/*\\\")); box.seedTicket(\\\"T-004\\\", { touch: \\\"src/other.mjs\\\", kind: \\\"chore\\\", verify: \\\"node --test test/greet.test.mjs\\\" }); const cw = box.worktree(\\\"other\\\", \\\"origin/factory/T-004\\\"); box.write(cw, { \\\"src/other.mjs\\\": \\\"export const z = 1;\\n\\\" }); box.run(\\\"git\\\", [\\\"add\\\", \\\"src/other.mjs\\\"], { cwd: cw }); box.as(\\\"codex\\\")(\\\"git\\\", [\\\"commit\\\", \\\"-qm\\\", \\\"other\\\"], { cwd: cw }); g(\\\"fetch\\\", cw, \\\"HEAD:refs/heads/other\\\"); g(\\\"update-ref\\\", \\\"refs/heads/main\\\", g(\\\"commit-tree\\\", \\\"other^{tree}\\\", \\\"-p\\\", \\\"main\\\", \\\"-p\\\", \\\"other\\\", \\\"-m\\\", \\\"Merge pull request #4\\\")); show(\\\"FIRST_UNDO\\\", lead(\\\"undo\\\", \\\"T-004\\\", \\\"--rex-said\\\", \\\"x\\\")); show(\\\"DUP\\\", lead(\\\"undo\\\", \\\"T-004\\\", \\\"--rex-said\\\", \\\"x\\\")); } finally { box.close(); }\"",
+  "expect": [
+    "UNMERGED=1 T-001 is not merged.",
+    "NOREX=1 Only Rex can decide this.",
+    "STOPPED=1",
+    "stopped",
+    "CONFLICT=1 Undo conflicts with later changes:",
+    "src/greet.mjs changed by T-003, T-002",
+    "BRANCHES=factory/T-001",
+    "FIRST_UNDO=0 Created T-005",
+    "DUP=1 T-005 is already undoing T-004."
+  ],
+  "exit": 0,
+  "seconds": 10.7,
+  "output": "UNMERGED=1 T-001 is not merged. |\nNOREX=1 Only Rex can decide this. Add --rex-said with Rex's exact words. |\nSTOPPED=1 The factory is stopped: pause. Only Rex can restart it. |\nCONFLICT=1 Undo conflicts with later changes: | src/greet.mjs changed by T-003, T-002 |\nBRANCHES=factory/T-001\nFIRST_UNDO=0 Created T-005 \"Undo T-004\" on branch factory/T-005. | Builder: codex (normal difficulty). | Next: node factory/cli.mjs brief T-005 |\nDUP=1 T-005 is already undoing T-004. |\n"
+}

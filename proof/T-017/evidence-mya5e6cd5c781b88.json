@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "b29ebf9c5a",
+  "fingerprint": "b7517beebc560596",
+  "at": "2026-12-30T13:05:29.639Z",
+  "covers": [
+    7
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e '\nimport assert from \"node:assert/strict\";\nimport { makeSandbox } from \"./test/helpers/sandbox.mjs\";\nimport { readFlag, record, writeFlag } from \"./factory/lib/ledger.mjs\";\nconst box = makeSandbox();\ntry {\n  const lead = box.factory(\"claude\", \"lead\");\n  const emptyOut = lead([\"report\"]).output;\n  const zeros = (emptyOut.match(/0 built, 0 checked, 0 sent back/g) ?? []).length;\n  const old = new Date(Date.now() - 5 * 3600_000);\n  const recent = new Date(Date.now() - 30 * 60_000);\n  record({ type: \"submit\", ticket: \"T-001\", by: \"antigravity\", fingerprint: \"old\" }, box.main, old);\n  record({ type: \"submit\", ticket: \"T-002\", by: \"claude\", fingerprint: \"a\" }, box.main, recent);\n  record({ type: \"bounce\", ticket: \"T-002\", by: \"codex\" }, box.main, recent);\n  record({ type: \"bounce\", ticket: \"T-002\", by: \"antigravity\" }, box.main, recent);\n  record({ type: \"submit\", ticket: \"T-002\", by: \"claude\", fingerprint: \"b\" }, box.main, recent);\n  record({ type: \"bounce\", ticket: \"T-002\", by: \"codex\" }, box.main, recent);\n  record({ type: \"submit\", ticket: \"T-003\", by: \"codex\", fingerprint: \"c\" }, box.main, recent);\n  record({ type: \"bounce\", ticket: \"T-003\", by: \"claude\", fingerprint: \"c-after-main\" }, box.main, recent);\n  record({ type: \"bounce\", ticket: \"T-003\", by: \"antigravity\", fingerprint: \"c-after-main\" }, box.main, recent);\n  const rep = lead([\"report\", \"--hours\", \"2\"]).output;\n  assert.match(rep, /3 submitted, 0 failed attempts, 3 sent back/);\n  assert.match(rep, /- claude: 1 built, 1 checked, 2 sent back/);\n  assert.match(rep, /- codex: 1 built, 1 checked, 1 sent back/);\n  assert.match(rep, /- antigravity: 0 built, 2 checked, 0 sent back/);\n  writeFlag(\"night\", { started: new Date(Date.now() - 60_000).toISOString(), until: new Date(Date.now() + 3600_000).toISOString(), queue: [] }, box.main);\n  const nRep = lead([\"report\"]).output;\n  assert.match(nRep, /0 submitted, 0 failed attempts, 0 sent back/);\n  console.log(`zeros=${zeros} legacy=2 updated=1 nightEnded=${readFlag(\"night\", box.main) === null}`);\n} finally { box.close(); }\n'",
+  "expect": [
+    "zeros=3 legacy=2 updated=1 nightEnded=true"
+  ],
+  "exit": 0,
+  "seconds": 1.1,
+  "output": "zeros=3 legacy=2 updated=1 nightEnded=true\n"
+}

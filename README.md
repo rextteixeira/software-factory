@@ -3,24 +3,27 @@
 Claude, Codex and Antigravity build and check each other's work. You decide what gets built. The factory merges only what's proven, and saves a restore point on GitHub first, so you can always go back.
 
 ```text
-You describe it → Claude writes a ticket → Codex builds it → Antigravity uses the app and records proof
-                                                           → Claude reviews the code
+You describe it → Claude writes a ticket → an agent builds it → another agent uses the app and reviews the code
                                                            → Claude looks at the proof and merges
 ```
 
-For risky work, Claude builds and Codex reviews.
+Claude builds hard changes. Codex handles well-defined work and shares quick fast-lane jobs with Antigravity. The least recent builder wins a tie. Run `node factory/cli.mjs report` to see the split, send-backs and minutes spent building, checking and waiting per ticket. The lead runs `node factory/cli.mjs next` for all current handoffs and commands.
+
+Risky work takes the full lane: one agent uses the app and records proof, and a different one reviews the code. That means sign-in, payments, saved or deleted data, secrets, database changes, existing tests and the factory's own rules. The script decides, never the ticket. `status` shows the lane and why.
 
 ## A normal day
 
 1. **Open this project in T3 Code and start a Claude thread.**
 2. **Say what you want.** For example: *"Use the factory. When I run status with no tickets, tell me how to start one."*
-3. **Check the ticket.** Claude shows you what "done" means. Say yes, or change it.
-4. **Wait.** Claude hands the work to the other agents, each in its own copy of the code.
+3. **Check the goal.** Claude shows you what "done" means. One yes covers every ticket under that goal.
+4. **Wait.** Claude hands the work to the other agents, each in its own copy of the code. Up to four tickets are built at once, as long as they don't change the same files.
 5. **Hear what was merged.** Claude checks the evidence, merges one ticket at a time and tells you what changed. If something looks wrong, tell Claude what.
 
 Good to know:
 
+- *"Undo T-014"* starts a new ticket with proof and review. It keeps later edits and stops on conflicts. It cannot recall sent messages or undo writes to a live database.
 - *"What's going on?"* gets you the status.
+- *"What did reviewers leave for later?"* lists small problems that weren't worth holding a ticket up.
 - *"Stop the factory"* blocks new work.
 - When you correct an agent, say *"record that as a mistake"*. If it happens twice, ask for *"gardening"* and it becomes a check.
 
@@ -50,7 +53,7 @@ GitHub only blocks unproven merges on public repos, or private ones with GitHub 
 | You see | It means | Do this |
 | --- | --- | --- |
 | `parked` | An agent stopped and needs a decision | Answer the question, and Claude reopens it |
-| `sent back` | The verifier or reviewer found a real problem | Nothing, the builder gets another go |
+| `sent back` | Whoever checked it found a real problem | Nothing, the builder gets another go |
 | `needs proof` after the branch was updated | Main changed the same file | Nothing, it gets checked again |
 | `STOPPED` | You or an agent hit the stop switch | Tell Claude to start again |
 

@@ -138,4 +138,7 @@ test("a merge saves both restore points first and reports what main really shows
     refused(box.as("claude")("git", ["push", ...args], { mayFail: true }), /restore point/);
   }
   assert.equal(onGitHub("rev-parse", tags[0]), main);
+  assert.ok(lead("report").output.includes('T-001 Greet people politely https://github.com/owner/app/pull/7 — node factory/cli.mjs undo T-001 --rex-said "undo T-001"'));
+  assert.match(box.factory("claude", "lead")(["undo", id, "--rex-said", "undo T-001"]).output, /brief T-002/);
+  assert.equal(onGitHub("rev-parse", tags[1]), head);
 });

@@ -1,0 +1,24 @@
+{
+  "by": "antigravity",
+  "session": "1cd78768a9",
+  "fingerprint": "263f12d19b7e0c57",
+  "at": "2026-12-30T10:44:33.960Z",
+  "covers": [
+    5,
+    6,
+    10
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { readFileSync, readdirSync } from \"node:fs\"; import { join } from \"node:path\"; const r = readFileSync(\".agents/skills/factory-review/SKILL.md\", \"utf8\"); const p = readFileSync(\".agents/skills/factory-prove/SKILL.md\", \"utf8\"); const l = readFileSync(\".agents/skills/factory-lead/SKILL.md\", \"utf8\"); const n = readFileSync(\".agents/skills/factory-night/SKILL.md\", \"utf8\"); const line = \"could realistically lose someone\\x27s work, let unproven code merge, break normal use, or leave a result of the ticket untrue\"; console.log(\"REVIEW_LINE:\", r.includes(line), \"REVIEW_LATER:\", r.includes(\"goes in `--later` when you approve\")); console.log(\"PROVE_LINE:\", p.includes(line), \"PROVE_LATER:\", p.includes(\"in your last message\")); console.log(\"LEAD_NOTES:\", l.includes(\"node factory/cli.mjs notes\") && l.includes(\"Gather small ones into one ticket\") && l.includes(\"notes --done 1,2 --ticket <id>\")); console.log(\"LEAD_FOUR:\", l.includes(\"up to four tickets at once\")); console.log(\"NIGHT_FOUR:\", n.includes(\"up to four tickets at once\")); const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]); const files = [...walk(\".agents\"), ...walk(\"docs\"), \"README.md\", ...walk(\"factory\")].filter(f => /\\.(md|mjs|json)$/.test(f)); const stale = files.filter(f => /at most two tickets|two tickets at once|two builders at once/i.test(readFileSync(f, \"utf8\"))); console.log(\"STALE_COUNT:\", stale.length, stale.join(\",\"));'",
+  "expect": [
+    "REVIEW_LINE: true REVIEW_LATER: true",
+    "PROVE_LINE: true PROVE_LATER: true",
+    "LEAD_NOTES: true",
+    "LEAD_FOUR: true",
+    "NIGHT_FOUR: true",
+    "STALE_COUNT: 0"
+  ],
+  "exit": 0,
+  "seconds": 0.1,
+  "output": "REVIEW_LINE: true REVIEW_LATER: true\nPROVE_LINE: true PROVE_LATER: true\nLEAD_NOTES: true\nLEAD_FOUR: true\nNIGHT_FOUR: true\nSTALE_COUNT: 0 \n"
+}

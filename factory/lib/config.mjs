@@ -28,8 +28,16 @@ export const DEFAULTS = {
     fileLines: 500,
     tries: 3,
     bounces: 2,
-    parallel: 2,
+    parallel: 4,
     proofMegabytes: 5,
+  },
+  fullLane: {
+    saves: "sav(e|ing)|rename_?(sync)?\\(|UserDefaults|storage|persist|backup|overwrite|indexedDB|(write|append)_?(file|text|bytes|stream)|\\.write\\(",
+    payments: "pay(?!load)|checkout|billing|invoice|refund|subscription|purchase|charge|credit[ _-]?card|stripe(?!d|s)",
+    "deleting data": "delet(e|ing|ion)|destroy|erase|purge|(?<!s)wipe|truncate|unlink|\\brm\\b|rm(Sync|dir|tree)|remove_?(all|item|file|user|account|record|data)|\\.(remove|clear)\\(",
+    "sign-in": "(sign|log)[ _-]?(up|out|in(?!g))|auth(?!or(?!i))|password|passcode|passkey|session|cookie|permission|jwt",
+    secrets: "secret|token|credential|encrypt|decrypt|(api|private)[ _-]?key|\\.env\\b",
+    "database changes": "database|migrat|schema|sql|postgres|mongo|prisma|supabase|firestore|\\bdb\\b|insert\\s+into|update\\s+\\S+\\s+set\\b|(create|alter|drop)[\\s_]+(table|index|column)",
   },
   night: { stopAt: "06:30", tickets: 5, supervisedRunsFirst: 2 },
   agents: {},
@@ -48,6 +56,7 @@ export function readConfig(cwd, ref) {
     ...own,
     lookInAfterMinutes: own.lookInAfterMinutes ?? own.limits?.minutes ?? DEFAULTS.lookInAfterMinutes,
     limits: { ...DEFAULTS.limits, ...own.limits },
+    fullLane: { ...DEFAULTS.fullLane, ...own.fullLane },
     night: { ...DEFAULTS.night, ...own.night },
   };
 }

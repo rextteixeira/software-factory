@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "1ea2664d57",
+  "fingerprint": "ffa2437ed7e6a9cd",
+  "at": "2026-12-30T12:52:28.052Z",
+  "covers": [
+    1
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { readFileSync } from \"node:fs\"; import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; import { parseTicket } from \"./factory/lib/ticket.mjs\"; const box = makeSandbox(); try { const tpl = readFileSync(\"tickets/TEMPLATE.md\", \"utf8\"); console.log(\"tpl-unclear:\", parseTicket(tpl).unclear); for (const d of [\"small\",\"normal\",\"hard\",undefined,\"medium\"]) { const r = box.newTicket({ ...(d !== undefined && { difficulty: d }), touch: `src/${d ?? \"none\"}.mjs` }); console.log(d ?? \"omit\", r.status, r.output.trim().replaceAll(\"\\n\", \" | \")); } } finally { box.close(); }'",
+  "expect": [
+    "difficulty: use small, normal or hard"
+  ],
+  "exit": 0,
+  "seconds": 2.2,
+  "output": "tpl-unclear: null\nsmall 0 Created T-001 \"Greet people politely\" on branch factory/T-001. | Builder: codex (small job in the fast lane, codex has never built here). | Next: node factory/cli.mjs brief T-001\nnormal 0 Created T-002 \"Greet people politely\" on branch factory/T-002. | Builder: codex (normal difficulty). | Next: node factory/cli.mjs brief T-002\nhard 0 Created T-003 \"Greet people politely\" on branch factory/T-003. | Builder: claude (hard work). | Next: node factory/cli.mjs brief T-003\nomit 0 Created T-004 \"Greet people politely\" on branch factory/T-004. | Builder: codex (normal difficulty). | Next: node factory/cli.mjs brief T-004\nmedium 1 This ticket isn't ready: |   x difficulty: use small, normal or hard\n"
+}

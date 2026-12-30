@@ -1,0 +1,24 @@
+{
+  "by": "antigravity",
+  "session": "afa1b20196",
+  "fingerprint": "6e763b36090cb3e1",
+  "at": "2026-12-30T11:51:09.960Z",
+  "covers": [
+    1
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox, WORK } from \"./test/helpers/sandbox.mjs\"; const box = makeSandbox({ limits: { parallel: 4 } }); try { box.seedTicket(\"T-001\", { title: \"Alpha ticket\", touch: \"src/greet.mjs, test/polite.test.mjs, docs/features/**\", lane: \"fast\" }); box.seedTicket(\"T-002\", { title: \"Beta ticket\", touch: \"src/b.mjs\", risk: \"high\", lane: \"fast\" }); box.seedTicket(\"T-003\", { title: \"Gamma ticket\", touch: \"src/c.mjs\", gates: \"yes\" }); box.seedTicket(\"T-004\", { title: \"Delta ticket\", touch: \"src/d.mjs\", changes_tests: \"yes\" }); box.seedTicket(\"T-005\", { title: \"Epsilon ticket\", touch: \"src/secrets.mjs\" }); box.seedTicket(\"T-006\", { title: \"Zeta ticket\", touch: \"src/z.mjs\", risk: \"low\" }); console.log(box.factory(\"claude\", \"lead\")([\"status\"]).output.trim()); console.log(box.factory(\"claude\", \"lead\")([\"brief\", \"T-002\"]).output.trim()); box.build(\"T-001\", { ...WORK, \"src/greet.mjs\": WORK[\"src/greet.mjs\"] + \"export const token = 1;\\n\" }); console.log(\"after:\", box.factory(\"claude\", \"lead\")([\"status\"]).output.split(\"\\n\").find((l) => l.startsWith(\"T-001\"))); } finally { box.close(); }'",
+  "expect": [
+    "Alpha ticket (fast lane)",
+    "Beta ticket (full lane, risk: high)",
+    "Gamma ticket (full lane, gates: yes)",
+    "Delta ticket (full lane, changes_tests: yes)",
+    "Epsilon ticket (full lane, src/secrets.mjs matches secrets)",
+    "Zeta ticket (full lane, risk: low)",
+    "Alpha ticket (full lane, a changed line matches secrets)",
+    "\"lane\": \"full lane, risk: high\""
+  ],
+  "exit": 0,
+  "seconds": 9.4,
+  "output": "T-001  to build       next: builder   Alpha ticket (fast lane)\n       not started\nT-002  to build       next: builder   Beta ticket (full lane, risk: high)\n       not started\nT-003  to build       next: builder   Gamma ticket (full lane, gates: yes)\n       not started\nT-004  to build       next: builder   Delta ticket (full lane, changes_tests: yes)\n       not started\nT-005  to build       next: builder   Epsilon ticket (full lane, src/secrets.mjs matches secrets)\n       not started\nT-006  to build       next: builder   Zeta ticket (full lane, risk: low)\n       not started\n0 tickets merged so far.\n{\n  \"role\": \"builder\",\n  \"agent\": \"claude\",\n  \"lane\": \"full lane, risk: high\",\n  \"title\": \"T-002 builder\",\n  \"isolation\": \"worktree\",\n  \"target\": {\n    \"providerInstanceId\": \"claudeAgent\",\n    \"model\": \"claude-opus-5-6\",\n    \"options\": {\n      \"effort\": \"high\"\n    }\n  },\n  \"task\": \"You are the builder for T-002: Beta ticket.\\nGoal: The greeting ends with an exclamation mark for everyone.\\nFirst read AGENTS.md, then .agents/skills/factory-build/SKILL.md, and follow it exactly.\\nStart with: node factory/cli.mjs take T-002 --as builder\\nNever merge the pull request or anything into main. Never push to main. You may run git merge origin/main to bring main into your own branch.\\nNever ask Rex anything. If you are blocked, park the ticket and say why.\"\n}\nafter: T-001  needs proof    next: verifier  Alpha ticket (full lane, a changed line matches secrets)\n"
+}

@@ -1,0 +1,18 @@
+{
+  "by": "antigravity",
+  "session": "570e4d362a",
+  "fingerprint": "54162744b6fad76c",
+  "at": "2026-12-30T09:59:26.117Z",
+  "covers": [
+    6
+  ],
+  "kind": "command",
+  "command": "node -e 'import(\"node:fs\").then(f=>{for(const l of f.readFileSync(\".agents/skills/factory-lead/SKILL.md\",\"utf8\").split(\"\\n\"))if(/cli\\.mjs notes/.test(l))console.log(l)})'",
+  "expect": [
+    "Gather small ones into one ticket.",
+    "notes --done 1,2 --ticket"
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": "3. Run `node factory/cli.mjs notes` to see the small problems reviewers left for later. Gather small ones into one ticket. After `new`, close them with `node factory/cli.mjs notes --done 1,2 --ticket <id>`.\n"
+}

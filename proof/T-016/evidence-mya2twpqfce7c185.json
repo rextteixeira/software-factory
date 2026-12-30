@@ -1,0 +1,22 @@
+{
+  "by": "antigravity",
+  "session": "afa1b20196",
+  "fingerprint": "6e763b36090cb3e1",
+  "at": "2026-12-30T11:53:45.910Z",
+  "covers": [
+    8
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { readFileSync } from \"node:fs\"; const check = readFileSync(\".agents/skills/factory-check/SKILL.md\", \"utf8\"); const prove = readFileSync(\".agents/skills/factory-prove/SKILL.md\", \"utf8\"); const review = readFileSync(\".agents/skills/factory-review/SKILL.md\", \"utf8\"); const race = \"whichever of two things finishes first, because GitHub runs it again\"; const ok = (name, cond) => console.log(name + \"=\" + (cond ? \"ok\" : \"MISSING\")); ok(\"check-combined\", check.includes(\"Record evidence\") && check.includes(\"try to break\")); ok(\"check-finish\", check.includes(\"Finish the whole check\")); ok(\"check-race\", check.includes(race)); ok(\"prove-finish\", prove.includes(\"finish checking every result before you send anything back\")); ok(\"prove-race\", prove.includes(race)); ok(\"review-finish\", review.includes(\"Finish the whole review first\"));'",
+  "expect": [
+    "check-combined=ok",
+    "check-finish=ok",
+    "check-race=ok",
+    "prove-finish=ok",
+    "prove-race=ok",
+    "review-finish=ok"
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": "check-combined=ok\ncheck-finish=ok\ncheck-race=ok\nprove-finish=ok\nprove-race=ok\nreview-finish=ok\n"
+}

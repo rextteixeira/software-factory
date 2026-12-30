@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "1ea2664d57",
+  "fingerprint": "ffa2437ed7e6a9cd",
+  "at": "2026-12-30T12:53:59.591Z",
+  "covers": [
+    8
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import assert from \"node:assert/strict\"; import { mkdirSync, readFileSync, writeFileSync } from \"node:fs\"; import { join } from \"node:path\"; import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const repo = process.cwd(); const box = makeSandbox(); try { const target = join(box.root, \"proj\"); mkdirSync(target); box.run(\"git\", [\"init\", \"-q\", \"-b\", \"main\"], { cwd: target }); writeFileSync(join(target, \"README.md\"), \"# P\\n\"); box.run(\"git\", [\"add\", \"-A\"], { cwd: target }); box.run(\"git\", [\"commit\", \"-qm\", \"init\"], { cwd: target }); box.run(process.execPath, [join(repo, \"factory/cli.mjs\"), \"install\", target]); const kit = JSON.parse(readFileSync(join(repo, \"factory.config.json\"), \"utf8\")); const cfg1 = JSON.parse(readFileSync(join(target, \"factory.config.json\"), \"utf8\")); assert.deepEqual(cfg1.fullLane, kit.fullLane); console.log(\"initial=\" + Object.keys(cfg1.fullLane).length); const { saves, ...rest } = cfg1.fullLane; writeFileSync(join(target, \"factory.config.json\"), JSON.stringify({ ...cfg1, fullLane: rest }, null, 2) + \"\\n\"); box.run(\"git\", [\"add\", \"-A\"], { cwd: target }); box.run(\"git\", [\"commit\", \"-qm\", \"custom\"], { cwd: target }); box.run(\"git\", [\"switch\", \"-q\", \"main\"], { cwd: target }); box.run(\"git\", [\"merge\", \"-q\", \"factory-setup\"], { cwd: target }); box.run(\"git\", [\"branch\", \"-D\", \"factory-setup\"], { cwd: target }); box.run(process.execPath, [join(repo, \"factory/cli.mjs\"), \"install\", target]); const cfg2 = JSON.parse(readFileSync(join(target, \"factory.config.json\"), \"utf8\")); console.log(\"after=\" + Object.keys(cfg2.fullLane).join(\",\")); } finally { box.close(); }'",
+  "expect": [
+    "after=payments,deleting data,sign-in,secrets,database changes"
+  ],
+  "exit": 0,
+  "seconds": 1,
+  "output": "initial=6\nafter=payments,deleting data,sign-in,secrets,database changes\n"
+}

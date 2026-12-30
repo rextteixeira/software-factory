@@ -1,0 +1,24 @@
+{
+  "by": "antigravity",
+  "session": "8f162ad26d",
+  "fingerprint": "c22327d9b4f11919",
+  "at": "2026-12-30T14:32:47.621Z",
+  "covers": [
+    8
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import fs from \"node:fs\"; import os from \"node:os\"; import path from \"node:path\"; import { spawnSync } from \"node:child_process\"; const tmp = fs.mkdtempSync(path.join(os.tmpdir(), \"t020-m-\")); try { fs.cpSync(process.cwd(), tmp, { recursive: true, filter: (p) => !p.includes(`${path.sep}.git${path.sep}`) && !p.endsWith(`${path.sep}.git`) }); const cases = [[\"m1\", \"factory/lib/routing.mjs\", \"if (requested && busy.has(requested)) throw new Stop(`${requested} already handled the other check on this code.`);\", \"if (false) throw new Stop(\\\"x\\\");\", \"test/routing.test.mjs\"], [\"m2\", \"factory/commands/next.mjs\", \"if ([\\\"submit\\\", \\\"finish\\\"].includes(event.type)) agents.clear();\", \"if ([\\\"finish\\\"].includes(event.type)) agents.clear();\", \"test/next.test.mjs\"], [\"m3\", \"factory/lib/timing.mjs\", \"buildStart ??= at;\", \"buildStart = at;\", \"test/timing.test.mjs\"], [\"m4\", \"factory/lib/timing.mjs\", \"let end = merged ? NaN : now;\", \"let end = now;\", \"test/timing.test.mjs\"], [\"m5\", \"factory/lib/timing.mjs\", \"if (!submitted) building = rounds = NaN;\", \"if (false) building = rounds = NaN;\", \"test/timing.test.mjs\"]]; for (const [k, file, from, to, tf] of cases) { const p = path.join(tmp, file); const orig = fs.readFileSync(p, \"utf8\"); fs.writeFileSync(p, orig.replace(from, to)); const r = spawnSync(process.execPath, [\"--test\", tf], { cwd: tmp, encoding: \"utf8\" }); fs.writeFileSync(p, orig); const fail = r.stdout.match(/✖ .+/g)?.[0] ?? \"none\"; console.log(`${k}:${r.status} ${fail}`); } } finally { fs.rmSync(tmp, { recursive: true, force: true }); }'",
+  "expect": [
+    "m1:1",
+    "m2:1",
+    "m3:1",
+    "m4:1",
+    "m5:1",
+    "brief refuses the verifier as the full-lane reviewer",
+    "submit releases a running checker from the previous version",
+    "report separates finished checks, parked builds and repeated submissions"
+  ],
+  "exit": 0,
+  "seconds": 160.6,
+  "output": "m1:1 ✖ brief refuses the verifier as the full-lane reviewer (6407.073959ms)\nm2:1 ✖ submit releases a running checker from the previous version (3834.107542ms)\nm3:1 ✖ report separates finished checks, parked builds and repeated submissions (3788.660375ms)\nm4:1 ✖ report separates finished checks, parked builds and repeated submissions (3855.702667ms)\nm5:1 ✖ report separates finished checks, parked builds and repeated submissions (3839.519708ms)\n"
+}

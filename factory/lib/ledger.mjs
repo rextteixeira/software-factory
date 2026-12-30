@@ -1,6 +1,7 @@
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { appendFileSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { git } from "./shell.mjs";
+import { git, Stop } from "./shell.mjs";
 
 export function stateFolder(cwd = process.cwd()) {
   const common = git(["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd });
@@ -19,6 +20,12 @@ export function readLedger(cwd = process.cwd()) {
   return readFileSync(file, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line));
 }
 
+export function lockLedger(cwd) {
+  const file = openSync(join(stateFolder(cwd), "ledger.lock"), "a+");
+  const lock = spawnSync("perl", ["-e", "flock(STDIN, 2) or die $!"], { stdio: [file, "ignore", "pipe"], encoding: "utf8" });
+  if (lock.status !== 0) throw new Stop(`Cannot lock the ledger, so nothing was changed: ${lock.error?.message ?? lock.stderr}`);
+}
+
 export function readFlag(name, cwd = process.cwd()) {
   const file = join(stateFolder(cwd), `${name}.json`);
   return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
@@ -34,13 +41,14 @@ export function historyOf(events, id) {
   const own = events.filter((event) => event.ticket === id);
   const restart = own.findLastIndex((event) => event.type === "unpark");
   const current = own.slice(restart + 1);
-  const count = (type) => current.filter((event) => event.type === type).length;
   const sinceSubmit = current.slice(current.findLastIndex((event) => event.type === "submit") + 1);
   const taken = sinceSubmit.findLast((event) => event.type === "take" && event.role === "builder") ?? null;
   return {
     failedSubmits: sinceSubmit.filter((event) => event.type === "submit-failed").length,
     taken,
-    bounces: count("bounce"),
+    began: current.find((event) => event.type === "take" && event.role === "builder")?.at,
+    reopened: own[restart]?.at,
+    bounces: new Set(current.filter((event) => event.type === "bounce").map((event) => event.fingerprint ?? event.at)).size,
     parked: current.findLast((event) => event.type === "park") ?? null,
     finished: current.findLast((event) => event.type === "finish") ?? null,
   };
@@ -53,6 +61,18 @@ export function buildingNow(events) {
     if (["submit", "park", "finish"].includes(event.type)) open.delete(event.ticket);
   }
   return [...open];
+}
+
+export function openNotes(events) {
+  const closed = new Set(events.filter((event) => event.type === "notes-done").flatMap((event) => event.notes));
+  return events
+    .flatMap(({ ticket, later = [] }) => later.map((text) => ({ ticket, text })))
+    .map((note, index) => ({ number: index + 1, ...note }))
+    .filter((note) => !closed.has(note.number));
+}
+
+export function showNotes(notes) {
+  return notes.map(({ number, ticket, text }) => `  ${number}. ${ticket}: ${text}`).join("\n");
 }
 
 export function repeatedMistakes(events, minimum = 2) {

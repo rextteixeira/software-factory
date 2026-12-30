@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "8f162ad26d",
+  "fingerprint": "c22327d9b4f11919",
+  "at": "2026-12-30T14:31:32.367Z",
+  "covers": [
+    2
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const box = makeSandbox(); try { const lead = box.factory(\"claude\", \"lead\"); box.newTicket({ risk: \"high\" }); box.build(\"T-001\"); box.build(\"T-001\", { \"docs/features/greeting.md\": \"# G\\n\\nHi Ada.\\n\" }, { agent: \"claude\" }); const n = lead([\"next\"]); const b = lead([\"brief\", \"T-001\"]); console.log(\"NEXT_EXIT=\" + n.status); console.log(n.output.trim()); console.log(\"BRIEF_EXIT=\" + b.status); console.log(b.output.trim()); console.log(\"HAS_JSON_TASK=\" + (n.output.includes(\"task\") || b.output.includes(\"task\"))); } finally { box.close(); }'",
+  "expect": [
+    "next: lead  Nobody independent is left for the second check. Park this ticket for Rex.",
+    "BRIEF_EXIT=1",
+    "HAS_JSON_TASK=false"
+  ],
+  "exit": 0,
+  "seconds": 11.3,
+  "output": "NEXT_EXIT=0\nT-001 next: lead  Nobody independent is left for the second check. Park this ticket for Rex.\nBRIEF_EXIT=1\nNobody independent is left for the second check. Park this ticket for Rex.\nHAS_JSON_TASK=false\n"
+}

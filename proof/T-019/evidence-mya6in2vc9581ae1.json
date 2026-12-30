@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "63bbabc438",
+  "fingerprint": "5873a4da0dfd9eb5",
+  "at": "2026-12-30T13:36:55.752Z",
+  "covers": [
+    5
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { record } from \\\"./factory/lib/ledger.mjs\\\"; import { makeSandbox } from \\\"./test/helpers/sandbox.mjs\\\"; const box = makeSandbox(); try { const now = Date.now(); const add = (m, t, role, by) => record({ ticket: \\\"T-001\\\", type: t, role, by }, box.main, new Date(now - m * 60000)); add(90, \\\"new\\\"); add(80, \\\"take\\\", \\\"builder\\\", \\\"codex\\\"); add(60, \\\"submit\\\", undefined, \\\"codex\\\"); add(55, \\\"take\\\", \\\"checker\\\", \\\"antigravity\\\"); add(50, \\\"evidence\\\", undefined, \\\"antigravity\\\"); add(45, \\\"review\\\", undefined, \\\"antigravity\\\"); add(30, \\\"merge\\\", undefined, \\\"claude\\\"); console.log(box.factory(\\\"claude\\\")([\\\"report\\\"]).output.split(\\\"## Time by ticket\\\")[1].trim()); } finally { box.close(); }\"",
+  "expect": [
+    "T-001: building 20 min, checking 10 min, waiting 30 min, total 60 min, 1 round"
+  ],
+  "exit": 0,
+  "seconds": 2.9,
+  "output": "- T-001: building 20 min, checking 10 min, waiting 30 min, total 60 min, 1 round\n"
+}

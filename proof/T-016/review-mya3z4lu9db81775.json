@@ -1,0 +1,15 @@
+{
+  "by": "codex",
+  "session": "0e33fc5b34",
+  "fingerprint": "54ef4696399e478b",
+  "at": "2026-12-30T12:25:49.065Z",
+  "summary": "Checked all eight results against lane selection, gate, status, handoffs, ledger, installation and skills. Main supplies the matching rules. The fast lane tests reported 9 passes and 0 failures. Independent sandbox runs confirmed promotion and grouped findings.",
+  "tried": [
+    "Submitted an ordinary change, then added a line containing save in src/extra.mjs. Status switched to full and gate refused evidence and review from Claude alone with second-agent.",
+    "Recorded evidence for only one of two results and sent two reviewer findings. Status kept the verifier next until the second result had evidence, then the builder brief contained both findings.",
+    "Overrode the fast checker selection with the builder name. Take refused the builder."
+  ],
+  "later": [
+    "In factory/commands/lead.mjs, brief T-001 --agent codex can print a checker handoff for Codex after Codex built it. Reject that explicit override before launching a wasted thread. Default selection works and take already blocks it."
+  ]
+}

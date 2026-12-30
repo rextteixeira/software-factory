@@ -66,9 +66,13 @@ test("verify has to run a test, not just any command that fails today", () => {
   for (const verify of bad) assert.match(problems(verify).join(), /run a test file/, verify);
 });
 
-test("high risk work goes to Claude, everything else to Codex", () => {
+test("legacy tickets with no saved builder keep their original risk-based defaults", () => {
+  const legacy = template.replace("difficulty: normal\n", "");
+  assert.equal(parseTicket(legacy).builder, "codex");
+  assert.equal(parseTicket(legacy.replace("risk: normal", "risk: high")).builder, "claude");
+  assert.match(template, /^difficulty: normal$/m);
   assert.equal(parseTicket(template).builder, "codex");
-  assert.equal(parseTicket(template.replace("risk: normal", "risk: high")).builder, "claude");
+  assert.equal(parseTicket(template.replace("risk: normal", "risk: high")).builder, "codex");
 });
 
 test("brace lists in touch stay in one piece", () => {

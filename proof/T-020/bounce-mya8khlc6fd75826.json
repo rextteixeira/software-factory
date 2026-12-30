@@ -1,0 +1,9 @@
+{
+  "by": "claude",
+  "session": "592c6e1781",
+  "fingerprint": "c22327d9b4f11919",
+  "at": "2026-12-30T14:34:24.131Z",
+  "role": "reviewer",
+  "class": "unknown-times",
+  "why": "A check recorded after finish by an agent that had already taken the ticket makes checking and waiting unknown for good. Result 4 says the time in between counts as waiting, and main shows real minutes here. In factory/lib/timing.mjs, closeChecks at finish also clears the taken map, so the later record looks like a check without a take. A late bounce does the same. Keep who took the ticket across finish, with a test. Shown by: In a sandbox: risk: high ticket, codex builds, antigravity takes verifier, claude takes and records review, antigravity records evidence, lead runs finish, antigravity records one more evidence in the same worktree. Run report. It prints 'checking unknown, waiting unknown'."
+}

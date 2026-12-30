@@ -1,0 +1,20 @@
+{
+  "by": "antigravity",
+  "session": "63bbabc438",
+  "fingerprint": "5873a4da0dfd9eb5",
+  "at": "2026-12-30T13:37:22.216Z",
+  "covers": [
+    7
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { readFileSync } from \\\"node:fs\\\"; const lead = readFileSync(\\\".agents/skills/factory-lead/SKILL.md\\\", \\\"utf8\\\"); const night = readFileSync(\\\".agents/skills/factory-night/SKILL.md\\\", \\\"utf8\\\"); console.log(\\\"LEAD:\\n\\\" + lead.split(\\\"\\\\n\\\").slice(6, 9).join(\\\"\\\\n\\\") + \\\"\\\\n\\\" + lead.split(\\\"\\\\n\\\").slice(34, 37).join(\\\"\\\\n\\\")); console.log(\\\"NIGHT:\\n\\\" + night.split(\\\"\\\\n\\\").slice(16, 21).join(\\\"\\\\n\\\"));\"",
+  "expect": [
+    "fresh lead chat",
+    "Keep updates to Rex short.",
+    "repeat checks the script already proved.",
+    "node factory/cli.mjs next"
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": "LEAD:\n\nYou turn what Rex wants into tickets, hand each step to the right agent, and report back. You write no product code. Start each new batch in a fresh lead chat. Keep updates to Rex short. Don’t repeat checks the script already proved.\n\n\nRun `node factory/cli.mjs next` once at the start and whenever T3 Code wakes you. It budgets builders and names tickets waiting for files. Leave waiting tickets alone.\n\nNIGHT:\n## The loop\n\n1. Run `node factory/cli.mjs night` to check the queue and deadline. When it refuses, go to the end.\n2. Run `node factory/cli.mjs next`. Use the lead skill to delegate its handoffs and run its lead commands for the approved queue only.\n3. After `finish` or `update`, run `next`. For `next: github`, use T3 Code's `watch_pull_request`. End your turn and wait for T3 Code. Don't poll or set a timer.\n"
+}

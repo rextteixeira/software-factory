@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "b29ebf9c5a",
+  "fingerprint": "b7517beebc560596",
+  "at": "2026-12-30T13:04:18.427Z",
+  "covers": [
+    2
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e '\nimport assert from \"node:assert/strict\";\nimport { makeSandbox } from \"./test/helpers/sandbox.mjs\";\nimport { record } from \"./factory/lib/ledger.mjs\";\nconst box = makeSandbox();\ntry {\n  const saved = (id) => box.run(\"git\", [\"show\", `origin/factory/${id}:tickets/${id}.md`]).output.match(/^builder: (\\w+)$/m)[1];\n  const make = (f) => { const r = box.newTicket(f); assert.equal(r.status, 0, r.output); return { id: r.output.match(/Created (T-\\d+)/)[1], out: r.output }; };\n  const hard = make({ difficulty: \"hard\", touch: \"src/a.mjs\" });\n  const normHigh = make({ difficulty: \"normal\", risk: \"high\", touch: \"src/b.mjs\" });\n  const smallFull = make({ difficulty: \"small\", risk: \"high\", touch: \"src/c.mjs\" });\n  const s1 = make({ difficulty: \"small\", touch: \"src/d.mjs\" });\n  assert.match(s1.out, /has never built here/);\n  record({ type: \"submit\", ticket: s1.id, by: \"codex\", fingerprint: \"f1\" }, box.main);\n  const s2 = make({ difficulty: \"small\", touch: \"src/e.mjs\" });\n  assert.match(s2.out, /has never built here/);\n  record({ type: \"submit\", ticket: s2.id, by: \"antigravity\", fingerprint: \"f2\" }, box.main);\n  const s3 = make({ difficulty: \"small\", touch: \"src/f.mjs\" });\n  assert.match(s3.out, /built least recently/);\n  console.log(`hard=${saved(hard.id)} normHigh=${saved(normHigh.id)} smallFull=${saved(smallFull.id)} s1=${saved(s1.id)}(never) s2=${saved(s2.id)}(never) s3=${saved(s3.id)}(lru)`);\n} finally { box.close(); }\n'",
+  "expect": [
+    "hard=claude normHigh=codex smallFull=codex s1=codex(never) s2=antigravity(never) s3=codex(lru)"
+  ],
+  "exit": 0,
+  "seconds": 3.3,
+  "output": "hard=claude normHigh=codex smallFull=codex s1=codex(never) s2=antigravity(never) s3=codex(lru)\n"
+}

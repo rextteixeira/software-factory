@@ -64,6 +64,10 @@ test("an upgrade brings new versions and keeps the project's own changes", () =>
   commit();
   accepted(install());
   land();
+  const config = JSON.parse(read("factory.config.json"));
+  assert.deepEqual(config.fullLane, JSON.parse(readFileSync(join(KIT, "factory.config.json"))).fullLane);
+  config.fullLane = { receipts: "receipt" };
+  box.write(project, { "factory.config.json": JSON.stringify(config) });
   const rules = JSON.parse(read("factory/rules.json"));
   rules.rules.push({ id: "ours", files: ["**"], pattern: "zzz", fix: "no", bad: ["zzz"], good: ["a"] });
   rules.exceptions.push({ rule: "timers", file: "a.js", reason: "clock", expires: "2027-01-01" });
@@ -77,6 +81,7 @@ test("an upgrade brings new versions and keeps the project's own changes", () =>
   const result = install(newer);
   accepted(result);
   assert.match(result.output, /Kept this project's own version of:\n\s+x \.agents\/skills\/factory-lead\/SKILL\.md/);
+  assert.deepEqual(JSON.parse(read("factory.config.json")).fullLane, config.fullLane);
   const merged = JSON.parse(read("factory/rules.json"));
   assert.ok(merged.rules.some((rule) => rule.id === "ours"));
   assert.equal(merged.exceptions.length, 1);

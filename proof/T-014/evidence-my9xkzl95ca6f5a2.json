@@ -1,0 +1,21 @@
+{
+  "by": "antigravity",
+  "session": "60246fa3a3",
+  "fingerprint": "a19bccfe17ee7677",
+  "at": "2026-12-30T09:26:43.936Z",
+  "covers": [
+    9
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import assert from \\\"node:assert/strict\\\"; import { makeSandbox } from \\\"./test/helpers/sandbox.mjs\\\"; import { writeFlag } from \\\"./factory/lib/ledger.mjs\\\"; import { nextStop } from \\\"./factory/commands/night.mjs\\\"; const b = makeSandbox({ limits: {} }); try { const lead = b.factory(\\\"claude\\\", \\\"lead\\\"); b.newTicket({ title: \\\"Folder owner ticket\\\", touch: \\\"src/**\\\" }); b.newTicket({ title: \\\"File inside folder\\\", touch: \\\"src/greet.mjs\\\" }); console.log(lead([\\\"status\\\"]).output.trim()); console.log(lead([\\\"brief\\\", \\\"T-002\\\"]).output.trim()); writeFlag(\\\"night\\\", { started: new Date().toISOString(), until: nextStop(\\\"23:59\\\").toISOString(), queue: [\\\"T-001\\\", \\\"T-002\\\"] }, b.main); console.log(lead([\\\"night\\\"]).output.trim()); assert.equal(b.factory(\\\"codex\\\", \\\"s1\\\")([\\\"take\\\", \\\"T-001\\\", \\\"--as\\\", \\\"builder\\\"], { cwd: b.worktree(\\\"w1\\\") }).status, 0); lead([\\\"park\\\", \\\"T-001\\\", \\\"--why\\\", \\\"pause\\\"]); const afterPark = lead([\\\"status\\\"]).output.trim(); assert.ok(afterPark.includes(\\\"T-002\\\") && afterPark.includes(\\\"builder\\\")); console.log(afterPark); } finally { b.close(); } const b2 = makeSandbox({ limits: {} }); try { const lead = b2.factory(\\\"claude\\\", \\\"lead\\\"); b2.newTicket({ title: \\\"First overlapping ticket\\\", touch: \\\"src/greet.mjs, test/polite.test.mjs, docs/features/**\\\" }); b2.newTicket({ title: \\\"Second overlapping ticket\\\", touch: \\\"src/greet.mjs\\\" }); b2.build(\\\"T-001\\\"); b2.run(\\\"git\\\", [\\\"fetch\\\", \\\"-q\\\", \\\"origin\\\"]); b2.run(\\\"git\\\", [\\\"merge\\\", \\\"-q\\\", \\\"--no-ff\\\", \\\"-m\\\", \\\"merge\\\", \\\"origin/factory/T-001\\\"], { extra: { FACTORY_MERGE: \\\"1\\\" } }); b2.run(\\\"git\\\", [\\\"push\\\", \\\"-q\\\", \\\"--no-verify\\\", \\\"origin\\\", \\\"main\\\"]); const afterMerge = lead([\\\"status\\\"]).output.trim(); console.log(afterMerge); } finally { b2.close(); }\"",
+  "expect": [
+    "T-002 is to build, next: waiting.",
+    "T-002 next: waiting",
+    "Waiting for T-001, which changes the same files.",
+    "T-002  to build       next: builder   File inside folder",
+    "T-002  to build       next: builder   Second overlapping ticket"
+  ],
+  "exit": 0,
+  "seconds": 7.7,
+  "output": "T-001  to build       next: builder   Folder owner ticket\n       not started\nT-002  to build       next: waiting   File inside folder\n       Waiting for T-001, which changes the same files.\n0 tickets merged so far.\nT-002 is to build, next: waiting. Waiting for T-001, which changes the same files.\nT-001 next: builder  to build, not started\nT-002 next: waiting  to build, Waiting for T-001, which changes the same files.\nNight shift until 12/30/2026, 11:59:00 PM. Run report to end it.\nT-001  parked         next: rex       Folder owner ticket\n       pause\nT-002  to build       next: builder   File inside folder\n       not started\n0 tickets merged so far.\nT-002  to build       next: builder   Second overlapping ticket\n       not started\n1 ticket merged so far.\n"
+}

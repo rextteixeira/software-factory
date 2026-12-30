@@ -6,14 +6,16 @@ import { parseTicket, TICKET_HEADER, ticketProblems } from "../lib/ticket.mjs";
 import { ruleProblems } from "../lib/rules.mjs";
 import { whoAmI } from "../lib/agent.mjs";
 import { buildersOf } from "../lib/change.mjs";
-import { historyOf, readFlag, readLedger, record, stateFolder, writeFlag } from "../lib/ledger.mjs";
-import { behindMain, branchOf, conflictsWithMain, mainRef, mergedIds, needId, openIds, openTicket, refresh, refuseIfStopped, show, showLines } from "../lib/context.mjs";
+import { historyOf, lockLedger, openNotes, readFlag, readLedger, record, showNotes, stateFolder, writeFlag } from "../lib/ledger.mjs";
+import { behindMain, blockerOf, branchOf, claimOf, conflictsWithMain, mainRef, mergedIds, needId, openIds, openTicket, refresh, refuseIfStopped, show, showLines } from "../lib/context.mjs";
 import { findPull, gh, pullBody, pullChecks, repoSlug } from "../lib/github.mjs";
+import { builderFor, pickAgent } from "../lib/routing.mjs";
+import { showLane, unfinishedChecker } from "../lib/lane.mjs";
 import { withTree } from "../lib/runner.mjs";
 import { signature, store } from "./worker.mjs";
 
-function nextId(cwd) {
-  const known = readLedger(cwd).map((event) => event.ticket).filter((id) => /^T-\d+$/.test(id ?? ""));
+function nextId(cwd, events) {
+  const known = events.map((event) => event.ticket).filter((id) => /^T-\d+$/.test(id ?? ""));
   const used = [...openIds(cwd), ...mergedIds(cwd), ...known].map((id) => Number(id.slice(2)));
   return `T-${String(Math.max(0, ...used) + 1).padStart(3, "0")}`;
 }
@@ -25,15 +27,31 @@ export function newTicket({ cwd, args: [draft] }) {
   const base = mainRef(cwd);
   if (!existsSync(draft)) throw new Stop(`There is no file at ${draft}.`);
   const source = readFileSync(draft, "utf8").replaceAll("\r\n", "\n");
-  const id = nextId(cwd);
-  const text = source.replace(TICKET_HEADER, (_, header) => {
+  return createTicket(cwd, base, source);
+}
+
+export function createTicket(cwd, base, source) {
+  const events = readLedger(cwd);
+  const id = nextId(cwd, events);
+  const config = readConfig(cwd, base);
+  const draftText = source.replace(TICKET_HEADER, (_, header) => {
     const fields = header.replace(/^(id|minutes):.*\n/gm, "");
     return `---\nid: ${id}\n${fields}---`;
   });
-  const ticket = parseTicket(text);
-  const leaks = ruleProblems([{ path: `tickets/${id}.md`, before: "", after: text }], readRules(cwd, base));
-  const problems = [...ticketProblems(ticket, readConfig(cwd, base)), ...leaks.map((item) => `${item.message} ${item.fix}`)];
+  const ticket = parseTicket(draftText);
+  const leaks = ruleProblems([{ path: `tickets/${id}.md`, before: "", after: draftText }], readRules(cwd, base));
+  const problems = [...ticketProblems(ticket, config), ...leaks.map((item) => `${item.message} ${item.fix}`)];
   if (problems.length) throw new Stop(`This ticket isn't ready:\n${showLines(problems)}`);
+  const pick = builderFor(ticket, config, events);
+  const builder = ticket.namedBuilder || pick.agent;
+  if (builder !== pick.agent && !ticket.builderWhy) {
+    throw new Stop(`The factory picked ${pick.agent} for ${pick.why}. Add builder_why: to explain choosing ${builder}.`);
+  }
+  const text = draftText.replace(TICKET_HEADER, (original, header) => {
+    if (ticket.namedBuilder) return original;
+    if (ticket.namedBuilder === "") return original.replace(/^builder:[^\S\n]*$/gm, `builder: ${builder}`);
+    return `---\n${header}builder: ${builder}\n---`;
+  });
   const index = join(stateFolder(cwd), `index-${process.pid}`);
   const blob = git(["hash-object", "-w", "--stdin"], { cwd, input: text });
   git(["read-tree", base], { cwd, index });
@@ -45,11 +63,12 @@ export function newTicket({ cwd, args: [draft] }) {
   const commit = git(["commit-tree", tree, "-p", base], { cwd, input: message });
   const target = `refs/heads/${branchOf(id)}`;
   git(["push", "-q", `--force-with-lease=${target}:`, "origin", `${commit}:${target}`], { cwd });
-  record({ type: "new", ticket: id, by: lead.name, title: ticket.title }, cwd);
-  return `Created ${id} "${ticket.title}" on branch ${branchOf(id)}.\nNext: node factory/cli.mjs brief ${id}`;
+  record({ type: "new", ticket: id, by: lead.name, builder, title: ticket.title }, cwd);
+  const why = builder === pick.agent ? pick.why : ticket.builderWhy;
+  return `Created ${id} "${ticket.title}" on branch ${branchOf(id)}.\nBuilder: ${builder} (${why}).\nNext: node factory/cli.mjs brief ${id}`;
 }
 
-function progress(started, lookInAfterMinutes) {
+export function progress(started, lookInAfterMinutes) {
   if (!started) return "not started";
   const minutes = Math.round((Date.now() - Date.parse(started)) / 60_000);
   return `started ${minutes} min ago${minutes > lookInAfterMinutes ? ", worth a look" : ""}`;
@@ -72,7 +91,7 @@ function finishedStep(slug, pull, change) {
 export function describe(cwd, id, view, events, fetchError) {
   const { ticket, work, fingerprint } = view.change;
   const { parked, taken, finished } = historyOf(events, id);
-  const info = { id, title: ticket?.title ?? "unreadable ticket" };
+  const info = { ...claimOf(id, view, events), title: ticket?.title ?? "unreadable ticket", lane: view.lane };
   const row = (state, next, detail) => ({ ...info, state, next, detail });
   if (parked) return row("parked", "rex", parked.why);
   const elapsed = progress(taken?.at, view.config.lookInAfterMinutes);
@@ -80,14 +99,16 @@ export function describe(cwd, id, view, events, fetchError) {
   if (work.length === 0) return row("to build", "builder", elapsed);
   if (view.code.length) return row("failing checks", "builder", withProgress(view.code[0].message));
   const codes = view.missing.map((item) => item.code);
+  const checker = (role) => (view.lane.name === "fast" ? "checker" : role);
   if (codes.includes("bounced")) {
     const reason = view.missing[codes.indexOf("bounced")].message;
-    return row("sent back", "builder", withProgress(reason));
+    const other = unfinishedChecker(view);
+    return other ? row("sent back", other, `${reason} The ${other} finishes first.`) : row("sent back", "builder", withProgress(reason));
   }
-  if (codes.includes("evidence") || codes.includes("broken-proof")) return row("needs proof", "verifier", view.missing[0].message);
+  if (codes.includes("evidence") || codes.includes("broken-proof")) return row("needs proof", checker("verifier"), view.missing[0].message);
   if (codes.includes("forged-proof")) return row("bad proof", "rex", view.missing[codes.indexOf("forged-proof")].message);
   if (codes.includes("second-agent")) return row("needs proof", "verifier", view.missing[codes.indexOf("second-agent")].message);
-  if (codes.includes("review")) return row("needs review", "reviewer", "");
+  if (codes.includes("review")) return row("needs review", checker("reviewer"), "");
   if (finished?.fingerprint === fingerprint) {
     if (fetchError) return row("proven", "lead", fetchError);
     const slug = repoSlug(cwd);
@@ -108,28 +129,34 @@ export function describe(cwd, id, view, events, fetchError) {
   return row("proven", "lead", `Not finished. Run: node factory/cli.mjs finish ${id}`);
 }
 
-export function allTickets(cwd, fetchError, known) {
-  const events = readLedger(cwd);
+export function allTickets(cwd, { fetchError, known, events = readLedger(cwd) } = {}) {
   const rows = openIds(cwd).map((id) => {
     if (known?.id === id) return known;
     try {
-      return describe(cwd, id, openTicket(cwd, id), events, fetchError);
+      const view = openTicket(cwd, id);
+      return { ...describe(cwd, id, view, events, fetchError), view };
     } catch (error) {
-      return { id, title: "this ticket can't be read", state: "failing checks", next: "builder", detail: error.message };
+      return { id, title: "this ticket can't be read", lane: { name: "full" }, state: "failing checks", next: "builder", detail: error.message };
     }
   });
   const active = rows.find((row) => row.mergePull || row.next === "github");
   const behind = rows.filter((row) => row.updatePull).sort((a, b) => Number(a.id.slice(2)) - Number(b.id.slice(2)));
   const first = active ?? behind[0];
+  const claims = rows.filter((row) => row.touch && row.state !== "parked");
   return rows.map((row) => {
+    const blocker = row.touch && row.next === "builder" && blockerOf(row, claims);
+    if (blocker) {
+      const reason = row.state === "to build" ? "" : ` ${row.detail}`;
+      return { ...row, next: "waiting", waitsFor: blocker.id, detail: `Waiting for ${blocker.id}, which changes the same files.${reason}` };
+    }
     if (!row.updatePull || row === first) return row;
     return { ...row, next: "waiting", detail: `Branch is behind main, waiting for ${first.id}.` };
   });
 }
 
 function queued(cwd, row) {
-  if (!row.updatePull) return row;
-  const current = allTickets(cwd, undefined, row).find((item) => item.id === row.id);
+  if (!row.updatePull && row.next !== "builder") return row;
+  const current = allTickets(cwd, { known: row }).find((item) => item.id === row.id);
   if (!current) throw new Stop(`${row.id} is no longer open. Run status again.`);
   return current;
 }
@@ -143,8 +170,8 @@ export function status({ cwd }) {
     fetchError = `Showing cached branches. ${error.message}`;
   }
   const stop = readFlag("STOP", cwd);
-  const rows = allTickets(cwd, fetchError);
-  const lines = rows.map((row) => `${row.id}  ${row.state.padEnd(14)} next: ${row.next.padEnd(9)} ${row.title}${row.detail ? `\n       ${row.detail}` : ""}`);
+  const rows = allTickets(cwd, { fetchError });
+  const lines = rows.map((row) => `${row.id}  ${row.state.padEnd(14)} next: ${row.next.padEnd(9)} ${row.title} (${showLane(row.lane)})${row.detail ? `\n       ${row.detail}` : ""}`);
   const night = readFlag("night", cwd);
   const head = [
     ...(fetchError ? [fetchError] : []),
@@ -156,41 +183,36 @@ export function status({ cwd }) {
     if (!stop) lines.push("To start one, open a Claude thread in this project and describe the change you want.");
   }
   const merged = mergedIds(cwd).length;
+  const notes = openNotes(readLedger(cwd)).length;
+  if (notes) lines.push(`${notes} ${notes === 1 ? "note" : "notes"} for later. Run: node factory/cli.mjs notes`);
   return [...head, ...lines, `${merged} ${merged === 1 ? "ticket" : "tickets"} merged so far.`].join("\n");
 }
 
-const SKILLS = { builder: "factory-build", verifier: "factory-prove", reviewer: "factory-review" };
-
-const PREFERRED = { verifier: ["antigravity", "claude", "codex"], reviewer: ["claude", "codex", "antigravity"] };
-
-function pickAgent(role, view) {
-  const planned = view.change.ticket.builder;
-  if (role === "builder") return planned;
-  const current = (records) => records.filter((item) => item.fingerprint === view.change.fingerprint).map((item) => item.by);
-  const otherRole = role === "verifier" ? view.proof.reviews : view.proof.evidence;
-  const busy = [
-    ...buildersOf(view.change).map((item) => item.name),
-    ...(view.change.ticket.risk === "high" ? current(otherRole) : []),
-  ];
-  const free = PREFERRED[role].find((name) => !busy.includes(name));
-  if (!free) throw new Stop(`Every agent has already worked on this ticket, so nobody independent is left to be the ${role}. Park it for Rex.`);
-  return free;
-}
+const SKILLS = { builder: "factory-build", verifier: "factory-prove", reviewer: "factory-review", checker: "factory-check" };
 
 export function brief({ cwd, args: [id], flags }) {
   refuseIfStopped(cwd);
   refresh(cwd);
   if (mergedIds(cwd).includes(id)) throw new Stop(`${id} is already merged.`);
   const view = openTicket(cwd, id);
-  const row = queued(cwd, describe(cwd, id, view, readLedger(cwd)));
+  const events = readLedger(cwd);
+  const row = queued(cwd, describe(cwd, id, view, events));
+  return handoff(row, view, events, flags);
+}
+
+export function handoff(row, view, events, flags) {
+  const { id } = row;
+  const lane = `This ticket is in the ${showLane(view.lane)}.`;
+  if (row.waitsFor) return `${id} is ${row.state}, next: waiting. ${row.detail}\n${lane}`;
   const role = flags.as ?? row.next;
+  if (role === "checker" && view.lane.name === "full") throw new Stop(`${lane} It needs a verifier and a reviewer, not one checker.`);
   if (!SKILLS[role]) {
-    const message = `${id} is ${row.state}. Next step: ${row.next}. ${row.detail}`;
-    if (role === row.next && row.mergePull) return `${id} is proven, next: lead. ${row.detail}`;
+    const message = `${id} is ${row.state}. Next step: ${row.next}. ${row.detail}\n${lane}`;
+    if (role === row.next && row.mergePull) return `${id} is proven, next: lead. ${row.detail}\n${lane}`;
     if (role === row.next && (row.updatePull || ["rex", "github"].includes(role))) return message;
     throw new Stop(message);
   }
-  const agent = flags.agent ?? pickAgent(role, view);
+  const agent = pickAgent(role, view, events, flags.agent);
   const settings = view.config.agents[agent];
   if (!settings) throw new Stop(`factory.config.json has no settings for ${agent}.`);
   const { ticket } = view.change;
@@ -198,16 +220,18 @@ export function brief({ cwd, args: [id], flags }) {
   const task = [
     `You are the ${role} for ${id}: ${ticket.title}.`,
     `Goal: ${ticket.outcome}`,
+    ...(ticket.builderWhy ? [`Builder choice: ${ticket.builderWhy}`] : []),
     `First read AGENTS.md, then .agents/skills/${SKILLS[role]}/SKILL.md, and follow it exactly.`,
     `Start with: node factory/cli.mjs take ${id} --as ${role}${flags.replace ? " --replace" : ""}`,
     ...(row.state === "proven" && row.next === "builder" ? [row.detail] : []),
-    ...back.map((message) => `It came back once already. ${message}`),
+    ...(back.length ? [role === "builder" ? "This code was sent back. Fix every problem:" : "This code was already sent back. Finish your whole check anyway:"] : []),
+    ...back.map((message) => `- ${message}`),
     role === "builder"
       ? "Never merge the pull request or anything into main. Never push to main. You may run git merge origin/main to bring main into your own branch."
       : "Never merge. Never push to main.",
     "Never ask Rex anything. If you are blocked, park the ticket and say why.",
   ].join("\n");
-  return JSON.stringify({ role, agent, title: `${id} ${role}`, isolation: "worktree", target: settings, task }, null, 2);
+  return JSON.stringify({ role, agent, lane: showLane(view.lane), title: `${id} ${role}`, isolation: "worktree", target: settings, task }, null, 2);
 }
 
 export function finish({ cwd, args: [id] }) {
@@ -220,18 +244,20 @@ export function finish({ cwd, args: [id] }) {
   const pull = slug && currentPull(slug, id, view.change.headSha);
   if (pull) {
     gh(["pr", "edit", String(pull.number), "-R", slug, "--body-file", "-"], {
-      input: pullBody({ change: view.change, proof: view.proof, problems, slug, builders }),
+      input: pullBody({ change: view.change, proof: view.proof, lane: view.lane, problems, slug, builders }),
     });
   }
   if (problems.length) throw new Stop(`${id} is not proven:\n${show(problems)}`);
   if (slug && !pull) throw new Stop(`${id} has no open pull request. The builder runs: node factory/cli.mjs submit ${id}`);
   if (pull?.isDraft) gh(["pr", "ready", String(pull.number), "-R", slug]);
   record({ type: "finish", ticket: id, by: whoAmI().name, fingerprint: view.change.fingerprint, url: pull?.url }, cwd);
-  if (!pull) return `${id} is proven and waiting for Rex to merge.`;
+  const left = openNotes(readLedger(cwd)).filter((note) => note.ticket === id);
+  const notes = left.length ? `\nNotes for later:\n${showNotes(left)}` : "";
+  if (!pull) return `${id} is proven and waiting for Rex to merge.${notes}`;
   const step = queued(cwd, { id, ...finishedStep(slug, pull, view.change) });
   const { next, detail } = step;
   if (next === "lead" && !step.updatePull && !step.mergePull) throw new Stop(`${id}: ${detail}`);
-  return `${id} is proven, next: ${next}. ${detail}`;
+  return `${id} is proven, next: ${next}. ${detail}${notes}`;
 }
 
 export function update({ cwd, args: [id] }) {
@@ -267,8 +293,8 @@ export function stop({ cwd, flags }) {
   return "Stopped. No new work can start until Rex restarts it. Cancel running agents in T3 Code.";
 }
 
-function rexSaid(flags) {
-  if (!flags["rex-said"]) throw new Stop("Only Rex can decide this. Add --rex-said with Rex's exact words.");
+export function rexSaid(flags) {
+  if (!flags["rex-said"]?.trim()) throw new Stop("Only Rex can decide this. Add --rex-said with Rex's exact words.");
   return flags["rex-said"];
 }
 
@@ -296,6 +322,7 @@ export function resume({ cwd, flags }) {
 
 export function unpark({ cwd, args: [id], flags }) {
   const why = rexSaid(flags);
+  lockLedger(cwd);
   record({ type: "unpark", ticket: needId(id), why }, cwd);
   return `${id} is open again with fresh attempts.`;
 }

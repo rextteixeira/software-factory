@@ -1,0 +1,27 @@
+{
+  "by": "antigravity",
+  "session": "403a79fc37",
+  "fingerprint": "54ef4696399e478b",
+  "at": "2026-12-30T12:29:12.363Z",
+  "covers": [
+    1
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const box = makeSandbox(); try { const idOf = (r) => /Created (T-\\d+)/.exec(r.output)[1]; box.newTicket({ title: \"Fast ticket\" }); console.log(box.factory(\"claude\", \"lead\")([\"brief\", \"T-001\"]).output); box.newTicket({ title: \"High ticket\", risk: \"high\" }); box.newTicket({ title: \"Gate ticket\", gates: \"yes\" }); box.newTicket({ title: \"Test ticket\", changes_tests: \"yes\" }); box.newTicket({ title: \"Pay ticket\", touch: \"src/payments.mjs\" }); const authId = idOf(box.newTicket({ title: \"Auth file\", touch: \"src/auth.mjs, test/auth.test.mjs, docs/features/**\", verify: \"node --test test/auth.test.mjs\" })); box.build(authId, { \"src/auth.mjs\": \"export const a = 1;\\n\", \"test/auth.test.mjs\": \"import test from \\\"node:test\\\"; import assert from \\\"node:assert/strict\\\"; import { a } from \\\"../src/auth.mjs\\\"; test(\\\"a\\\", () => assert.equal(a, 1));\\n\", \"docs/features/g.md\": \"# G\\n\" }); const secId = idOf(box.newTicket({ title: \"Secret line\", touch: \"src/line.mjs, test/line.test.mjs, docs/features/**\", verify: \"node --test test/line.test.mjs\" })); box.build(secId, { \"src/line.mjs\": \"export const t = \\\"encrypt\\\";\\n\", \"test/line.test.mjs\": \"import test from \\\"node:test\\\"; import assert from \\\"node:assert/strict\\\"; import { t } from \\\"../src/line.mjs\\\"; test(\\\"t\\\", () => assert.ok(t));\\n\", \"docs/features/g.md\": \"# G\\n\" }); box.seedTicket(\"T-090\", { title: \"Ask fast\", lane: \"fast\" }); box.seedTicket(\"T-091\", { title: \"Bad key\", riks: \"normal\" }); const wf = box.worktree(\"dup\", \"origin/main\"); box.write(wf, { \"tickets/T-092.md\": [\"---\", \"id: T-092\", \"title: Dup touch\", \"kind: feature\", \"touch: src/a.mjs\", \"touch: src/payments.mjs\", \"verify: node --test test/a.test.mjs\", \"---\", \"\", \"## Outcome\", \"\", \"Repeated header line.\", \"\", \"## Done when\", \"\", \"1. Prints ok\"].join(\"\\n\") }); box.run(\"git\", [\"add\", \"-A\"], { cwd: wf }); box.run(\"git\", [\"commit\", \"-qm\", \"T-092\\n\\nFactory-Lead: claude none\"], { cwd: wf }); box.run(\"git\", [\"push\", \"-q\", \"origin\", \"HEAD:refs/heads/factory/T-092\"], { cwd: wf }); console.log(box.factory(\"claude\", \"lead\")([\"status\"]).output); } finally { box.close(); }'",
+  "expect": [
+    "Fast ticket (fast lane)",
+    "\"lane\": \"fast lane\"",
+    "full lane, risk: high",
+    "full lane, gates: yes",
+    "full lane, changes_tests: yes",
+    "src/payments.mjs matches payments",
+    "src/auth.mjs matches sign-in",
+    "a changed line matches secrets",
+    "\"lane: fast\" is unclear",
+    "\"riks: normal\" is unclear",
+    "\"touch: src/payments.mjs\" is unclear"
+  ],
+  "exit": 0,
+  "seconds": 10.7,
+  "output": "{\n  \"role\": \"builder\",\n  \"agent\": \"codex\",\n  \"lane\": \"fast lane\",\n  \"title\": \"T-001 builder\",\n  \"isolation\": \"worktree\",\n  \"target\": {\n    \"providerInstanceId\": \"codex\",\n    \"model\": \"gpt-6.3-astra\",\n    \"options\": {\n      \"reasoningEffort\": \"medium\"\n    }\n  },\n  \"task\": \"You are the builder for T-001: Fast ticket.\\nGoal: The greeting ends with an exclamation mark for everyone.\\nFirst read AGENTS.md, then .agents/skills/factory-build/SKILL.md, and follow it exactly.\\nStart with: node factory/cli.mjs take T-001 --as builder\\nNever merge the pull request or anything into main. Never push to main. You may run git merge origin/main to bring main into your own branch.\\nNever ask Rex anything. If you are blocked, park the ticket and say why.\"\n}\n\nT-001  to build       next: waiting   Fast ticket (fast lane)\n       Waiting for T-007, which changes the same files.\nT-002  to build       next: waiting   High ticket (full lane, risk: high)\n       Waiting for T-007, which changes the same files.\nT-003  to build       next: waiting   Gate ticket (full lane, gates: yes)\n       Waiting for T-007, which changes the same files.\nT-004  to build       next: waiting   Test ticket (full lane, changes_tests: yes)\n       Waiting for T-007, which changes the same files.\nT-005  to build       next: builder   Pay ticket (full lane, src/payments.mjs matches payments)\n       not started\nT-006  needs proof    next: verifier  Auth file (full lane, src/auth.mjs matches sign-in)\n       No current evidence for \"Running the app with Ada prints Hello Ada!\".\nT-007  needs proof    next: verifier  Secret line (full lane, a changed line matches secrets)\n       No current evidence for \"Running the app with Ada prints Hello Ada!\".\nT-090  to build       next: waiting   Ask fast (full lane, \"lane: fast\" is unclear)\n       Waiting for T-007, which changes the same files.\nT-091  to build       next: waiting   Bad key (full lane, \"riks: normal\" is unclear)\n       Waiting for T-007, which changes the same files.\nT-092  to build       next: waiting   Dup touch (full lane, \"touch: src/payments.mjs\" is unclear)\n       Waiting for T-005, which changes the same files.\n0 tickets merged so far.\n\n"
+}

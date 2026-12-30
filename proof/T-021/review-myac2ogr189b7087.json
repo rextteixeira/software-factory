@@ -1,0 +1,21 @@
+{
+  "by": "claude",
+  "session": "abbee8c930",
+  "fingerprint": "239a8e8622403995",
+  "at": "2026-12-30T16:12:31.695Z",
+  "summary": "Checked each of the nine results against the code, then ran undo and worktree removal in throwaway copies. Undo restores exact files, keeps later edits, refuses every listed case without creating a branch, and goes through the normal submit checks. Worktree removal kept everything with private or unsaved work and never uses force. The lead skill and docs say what results 8 and 9 ask for. All 174 tests and selfcheck pass.",
+  "tried": [
+    "Ran undo on all 17 merged tickets in a local copy of this repo. T-008 and T-020 got tickets. The other 15 were refused, naming each file and the later tickets that changed it. Following T-020's printed commands gave exactly the T-019 code outside tickets and proof. I did not submit that copy, because its commit hooks were off.",
+    "Undid one sandbox ticket that deleted a CRLF file, renamed a file with a space, changed a file mode, edited package.json scripts and edited a file that a later ticket also edited on another line. It set gates: yes, submitted, and restored every blob and mode, with the later edit kept.",
+    "Ran undo twice in a row, twice at the same moment, and again after the undo was merged. Only one ticket was ever created, and the others exited 1.",
+    "Undid a file under app/[slug] with a quote, spaces and brackets in its name. It submitted with the old contents. Rex's words holding ---, a Done when heading and a code fence stayed quoted and changed nothing in the ticket.",
+    "Ran worktrees --remove with ignored files in an untracked folder, in a tracked folder, matched by secrets/*, and as a link. All four were kept and named. Clean ones and one with only an ignored folder were removed.",
+    "Broke the new code nine ways and ran its tests. Eight were caught: the stopped, already undoing, gates, changes_tests, lines, ignored file, force and open ticket checks. The report period check was not caught, so I ran report with 1, 6 and 60 hours by hand and the lists were right."
+  ],
+  "later": [
+    "An undo can't be submitted when it brings back text the code rules refuse. In a sandbox, a ticket removed a // comment that was there before the factory. Its undo was created, but submit refused it with [comment], and three tries would park it. The same should happen for old TODOs, timers or a file split from over 500 lines. None of the 17 merged tickets here would hit a code rule, but projects with older code could. Decide whether submit should allow text that an undo restores exactly. Until then undo in factory/commands/undo.mjs could warn before creating the ticket.",
+    "worktrees --remove run from inside a finished worktree removes that worktree, then silently skips all the rest and exits 0. The main folder is fine, which is where the lead skill says to run it. In factory/commands/worktrees.mjs, run git from the main folder path it already works out, or skip the current folder.",
+    "No test fails if report's Merged section ignores the reporting period. Add one with a ticket merged before the period. See mergedSince in factory/commands/night.mjs.",
+    "worktrees took 2 minutes 50 seconds for about 115 worktrees while other agents were running, which is longer than some agents' default command limit. An interrupted removal can be run again. The first clear-out will help. If it stays slow, factory/commands/worktrees.mjs could skip open and parked tickets before reading their whole change."
+  ]
+}

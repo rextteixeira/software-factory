@@ -1,0 +1,20 @@
+{
+  "by": "antigravity",
+  "session": "b825cae2d4",
+  "fingerprint": "d0529384372a269a",
+  "at": "2026-12-30T14:00:46.225Z",
+  "covers": [
+    1
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { makeSandbox } from \\\"./test/helpers/sandbox.mjs\\\"; const b = makeSandbox({ limits: { parallel: 3 } }); try { const lead = b.factory(\\\"claude\\\", \\\"lead\\\"); b.newTicket({ touch: \\\"src/a.mjs\\\" }); b.newTicket({ risk: \\\"high\\\" }); const r2 = b.build(\\\"T-002\\\"); if (!r2.ok) throw new Error(r2.output); b.newTicket(); const r3 = b.build(\\\"T-003\\\"); if (!r3.ok) throw new Error(r3.output); const p3 = b.prove(\\\"T-003\\\"); if (!p3.ok) throw new Error(p3.output); const v3 = b.review(\\\"T-003\\\"); if (!v3.ok) throw new Error(v3.output); const n = lead([\\\"next\\\"]).output.trim(); const b1 = lead([\\\"brief\\\", \\\"T-001\\\"]).output.trim(); const b2v = lead([\\\"brief\\\", \\\"T-002\\\", \\\"--as\\\", \\\"verifier\\\"]).output.trim(); const b2r = lead([\\\"brief\\\", \\\"T-002\\\", \\\"--as\\\", \\\"reviewer\\\"]).output.trim(); console.log(\\\"MATCH_T001:\\\", n.includes(b1)); console.log(\\\"MATCH_T002_V:\\\", n.includes(b2v)); console.log(\\\"MATCH_T002_R:\\\", n.includes(b2r)); console.log(n.split(\\\"\\\\n\\\").find(l => l.startsWith(\\\"T-003\\\"))); } finally { b.close(); }\"",
+  "expect": [
+    "MATCH_T001: true",
+    "MATCH_T002_V: true",
+    "MATCH_T002_R: true",
+    "node factory/cli.mjs finish T-003"
+  ],
+  "exit": 0,
+  "seconds": 32.7,
+  "output": "MATCH_T001: true\nMATCH_T002_V: true\nMATCH_T002_R: true\nT-003 next: lead  Not finished. Run: node factory/cli.mjs finish T-003\n"
+}

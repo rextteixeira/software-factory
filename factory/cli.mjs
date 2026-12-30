@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from "node:util";
 import { git, Stop } from "./lib/shell.mjs";
+import { next } from "./commands/next.mjs";
 import * as lead from "./commands/lead.mjs";
 import { merge } from "./commands/merge.mjs";
 import * as worker from "./commands/worker.mjs";
@@ -8,11 +9,15 @@ import * as shift from "./commands/night.mjs";
 import * as ci from "./commands/ci.mjs";
 import * as setup from "./commands/setup.mjs";
 import { install } from "./commands/install.mjs";
+import { notes } from "./commands/notes.mjs";
 import { hook } from "./commands/hooks.mjs";
+import { undo } from "./commands/undo.mjs";
 import { worktrees } from "./commands/worktrees.mjs";
 
 const COMMANDS = {
-  worktrees: [worktrees, "worktrees", "Lead: list finished agent worktrees for Rex to approve"],
+  undo: [undo, 'undo <id> --rex-said "..."', "Lead: create a ticket reversing a merged change"],
+  worktrees: [worktrees, "worktrees [--remove]", "Lead: list or remove finished agent worktrees"],
+  next: [next, "next [--all]", "Lead: show every action, including replacement handoffs with --all"],
   status: [lead.status, "status", "Show every open ticket and what happens next"],
   report: [shift.report, "report [--hours 24]", "Decisions first, then what is ready to merge. Ends the night shift"],
   new: [lead.newTicket, "new <draft.md>", "Lead: turn a draft into a ticket with its own branch"],
@@ -20,12 +25,12 @@ const COMMANDS = {
   update: [lead.update, "update <id>", "Lead: bring main into the next finished pull request"],
   finish: [lead.finish, "finish <id>", "Lead: check the proof and mark the pull request ready"],
   merge: [merge, "merge <id>", "Lead: save restore points on GitHub, then merge a proven ticket"],
-  take: [worker.take, "take <id> --as builder|verifier|reviewer [--replace]", "Worker: load the ticket in this worktree"],
+  take: [worker.take, "take <id> --as builder|checker|verifier|reviewer [--replace]", "Worker: load the ticket in this worktree"],
   check: [worker.check, "check <id>", "Builder: run every check without submitting"],
   submit: [worker.submit, "submit <id>", "Builder: run every check, push, open the draft pull request"],
-  evidence: [worker.evidence, 'evidence <id> --covers 1,2 (--run "cmd" --expect "text" | --picture file --note "text")', "Verifier: record what the real app did"],
-  review: [worker.review, 'review <id> --summary "..." --tried "..."', "Reviewer: approve this exact code"],
-  bounce: [worker.bounce, 'bounce <id> --class name --why "..." --repro "..."', "Verifier or reviewer: send it back"],
+  evidence: [worker.evidence, 'evidence <id> --covers 1,2 (--run "cmd" --expect "text" | --picture file --note "text")', "Verifier or checker: record what the real app did"],
+  review: [worker.review, 'review <id> --summary "..." --tried "..." [--later "..."]', "Reviewer or checker: approve this exact code"],
+  bounce: [worker.bounce, 'bounce <id> --class name --why "..." --repro "..."', "Whoever checks it: send it back"],
   park: [worker.park, 'park <id> --why "..."', "Anyone: stop and leave a question for Rex"],
   unpark: [lead.unpark, 'unpark <id> --rex-said "..."', "Rex's decision: open a parked ticket again"],
   overrule: [lead.overrule, 'overrule <id> --rex-said "..."', "Rex's decision: accept code a reviewer sent back"],
@@ -33,6 +38,7 @@ const COMMANDS = {
   resume: [lead.resume, 'resume --rex-said "..."', "Rex's decision: start again after a stop"],
   night: [shift.night, "night [--start]", "Show, start or step through the night shift"],
   mistakes: [shift.mistakes, 'mistakes [--class name --why "..."]', "List or record repeated mistakes for the gardener"],
+  notes: [notes, "notes [--done 1,2 --ticket <id>]", "Lead: list what reviewers left for later, or close what a ticket took over"],
   setup: [setup.setup, "setup", "Turn on the git hooks for this clone"],
   doctor: [setup.doctor, "doctor", "Check that everything is switched on"],
   protect: [setup.protect, "protect", "Rex: make GitHub refuse merges without proof"],
@@ -46,8 +52,8 @@ const COMMANDS = {
 const text = { type: "string" };
 const list = { type: "string", multiple: true };
 const OPTIONS = {
-  as: text, agent: text, covers: text, run: text, expect: list, picture: text, note: text, local: text,
-  summary: text, tried: list, class: text, why: text, repro: text, ticket: text, hours: text,
+  remove: { type: "boolean" }, all: { type: "boolean" }, as: text, agent: text, covers: text, run: text, expect: list, picture: text, note: text, local: text,
+  summary: text, tried: list, later: list, done: text, class: text, why: text, repro: text, ticket: text, hours: text,
   base: text, head: text, "rex-said": text, start: { type: "boolean" }, replace: { type: "boolean" }, help: { type: "boolean" },
 };
 

@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "60246fa3a3",
+  "fingerprint": "a19bccfe17ee7677",
+  "at": "2026-12-30T09:26:34.157Z",
+  "covers": [
+    8
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import assert from \\\"node:assert/strict\\\"; import { makeSandbox } from \\\"./test/helpers/sandbox.mjs\\\"; const b = makeSandbox({ limits: {} }); try { b.newTicket({ title: \\\"Folder owner ticket\\\", touch: \\\"src/**\\\" }); b.newTicket({ title: \\\"File inside folder\\\", touch: \\\"src/greet.mjs\\\" }); const r1 = b.factory(\\\"codex\\\", \\\"s1\\\")([\\\"take\\\", \\\"T-001\\\", \\\"--as\\\", \\\"builder\\\"], { cwd: b.worktree(\\\"w1\\\") }); assert.equal(r1.status, 0); const r2 = b.factory(\\\"codex\\\", \\\"s2\\\")([\\\"take\\\", \\\"T-002\\\", \\\"--as\\\", \\\"builder\\\"], { cwd: b.worktree(\\\"w2\\\") }); assert.equal(r2.status, 1); for (const r of [r1, r2]) console.log(r.output.trim().split(\\\"\\\\n\\\")[0]); } finally { b.close(); } const b2 = makeSandbox({ limits: {} }); try { b2.newTicket({ title: \\\"First single file\\\", touch: \\\"src/a.mjs\\\" }); b2.newTicket({ title: \\\"Second single file\\\", touch: \\\"src/b.mjs\\\" }); const r3 = b2.factory(\\\"codex\\\", \\\"s3\\\")([\\\"take\\\", \\\"T-001\\\", \\\"--as\\\", \\\"builder\\\"], { cwd: b2.worktree(\\\"w3\\\") }); assert.equal(r3.status, 0); const r4 = b2.factory(\\\"codex\\\", \\\"s4\\\")([\\\"take\\\", \\\"T-002\\\", \\\"--as\\\", \\\"builder\\\"], { cwd: b2.worktree(\\\"w4\\\") }); assert.equal(r4.status, 0); for (const r of [r3, r4]) console.log(r.output.trim().split(\\\"\\\\n\\\")[0]); } finally { b2.close(); }\"",
+  "expect": [
+    "You are the builder for T-001",
+    "T-002 waits for T-001, which changes the same files.",
+    "You are the builder for T-002"
+  ],
+  "exit": 0,
+  "seconds": 5.1,
+  "output": "You are the builder for T-001, working as codex.\nT-002 waits for T-001, which changes the same files. Start it once T-001 is merged or parked.\nYou are the builder for T-001, working as codex.\nYou are the builder for T-002, working as codex.\n"
+}

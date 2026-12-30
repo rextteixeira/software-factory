@@ -3,6 +3,9 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { CONFIG_FILE, readJson } from "../../factory/lib/config.mjs";
+import { openIds } from "../../factory/lib/context.mjs";
+import { buildingNow, historyOf, readLedger, record } from "../../factory/lib/ledger.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const KIT = resolve(HERE, "../..");
@@ -36,7 +39,7 @@ const SAFE_ENV = Object.fromEntries(
   Object.entries(process.env).filter(([name]) => !/^(CLAUDE|CODEX|ANTIGRAVITY|T3|GIT_|AI_AGENT|NODE_TEST)/.test(name)),
 );
 
-export function makeSandbox() {
+export function makeSandbox({ limits = { parallel: 2 } } = {}) {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "factory-sandbox-")));
   const main = join(root, "app");
   const bin = join(root, "bin");
@@ -103,13 +106,23 @@ export function makeSandbox() {
   };
 
   const newTicket = (changes = {}) => {
-    write(root, { "draft.md": draft(changes) });
+    const busy = buildingNow(readLedger(main)).length;
+    write(root, { "draft.md": draft({ ...(busy && { touch: `src/free-${busy}.mjs` }), ...changes }) });
     return factory("claude", "lead")(["new", join(root, "draft.md")]);
+  };
+
+  const whileOthersAreParked = (id, start) => {
+    const others = openIds(main).filter((other) => other !== id && !historyOf(readLedger(main), other).parked);
+    const all = (type) => others.forEach((ticket) => record({ type, ticket, why: "another ticket needs its files" }, main));
+    all("park");
+    const result = start();
+    all("unpark");
+    return result;
   };
 
   const build = (id, files = WORK, { agent = "codex", session = "builder", commit = [] } = {}) => {
     const folder = worktree(`${id}-build`);
-    const taken = factory(agent, session)(["take", id, "--as", "builder"], { cwd: folder });
+    const taken = whileOthersAreParked(id, () => factory(agent, session)(["take", id, "--as", "builder"], { cwd: folder }));
     if (!taken.ok) return { folder, ...taken };
     write(folder, files);
     as(agent, session)("git", ["add", "-A"], { cwd: folder });
@@ -119,7 +132,8 @@ export function makeSandbox() {
 
   const take = (id, role, agent) => {
     const folder = worktree(`${id}-${role}-${agent}`);
-    return { folder, ...factory(agent, role)(["take", id, "--as", role], { cwd: folder }) };
+    const start = () => factory(agent, role)(["take", id, "--as", role], { cwd: folder });
+    return { folder, ...(role === "builder" ? whileOthersAreParked(id, start) : start()) };
   };
 
   const prove = (id, agent = "antigravity") => {
@@ -127,9 +141,9 @@ export function makeSandbox() {
     return { folder, ...factory(agent, "verifier")(["evidence", id, "--covers", "1", "--run", "node src/main.mjs Ada", "--expect", "Hello Ada!"], { cwd: folder }) };
   };
 
-  const review = (id, agent = "claude") => {
+  const review = (id, agent = "claude", extra = []) => {
     const { folder } = take(id, "reviewer", agent);
-    return { folder, ...factory(agent, "reviewer")(["review", id, "--summary", "Read the change and ran it with odd names.", "--tried", "empty name prints Hello !"], { cwd: folder }) };
+    return { folder, ...factory(agent, "reviewer")(["review", id, "--summary", "Read the change and ran it with odd names.", "--tried", "empty name prints Hello !", ...extra], { cwd: folder }) };
   };
 
   const gate = (id) => {
@@ -145,6 +159,8 @@ export function makeSandbox() {
   run("git", ["add", "-A"]);
   run("git", ["commit", "-q", "-m", "app"]);
   run(process.execPath, [join(KIT, "factory/cli.mjs"), "install", main]);
+  const config = readJson(join(main, CONFIG_FILE));
+  write(main, { [CONFIG_FILE]: JSON.stringify({ ...config, limits: { ...config.limits, ...limits } }) });
   run("git", ["add", "-A"]);
   run("git", ["commit", "-q", "-m", "factory"]);
   run("git", ["switch", "-q", "main"]);
@@ -159,7 +175,7 @@ export function makeSandbox() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const box = makeSandbox();
+  const box = makeSandbox({ limits: {} });
   try {
     for (const command of process.argv.slice(2)) {
       console.log(`$ ${command}`);

@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { git, Stop } from "./shell.mjs";
+import { showLane } from "./lane.mjs";
 
 export function repoSlug(cwd = process.cwd()) {
   const url = git(["remote", "get-url", "origin"], { cwd, allowFail: true }) ?? "";
@@ -69,16 +70,17 @@ function reviewRow(entry) {
   return `**${entry.by}:** ${entry.summary}\n\nTried to break it with:\n${tried}`;
 }
 
-export function pullBody({ change, proof, problems, slug, builders }) {
+export function pullBody({ change, proof, lane, problems, slug, builders }) {
   const { ticket, id, headSha, fingerprint } = change;
   const current = (entry) => entry.fingerprint === fingerprint;
   const evidence = proof.evidence.filter(current);
   const reviews = proof.reviews.filter(current);
   const overrules = proof.overrules.filter(current);
+  const later = [...new Set(proof.reviews.flatMap((entry) => entry.later ?? []))];
   const flags = [
     ticket.gates && "**This changes the factory's own rules. The lead reads the whole diff before merging.**",
     ticket.changesTests && "**This changes existing tests. Check that they still test the right thing.**",
-    ticket.risk === "high" && "**High risk ticket.**",
+    lane.name === "full" && `**This is in the ${showLane(lane)}.** It needs proof from one agent and a review from another.`,
     ...overrules.map((entry) => `**Rex overruled a reviewer:** ${entry.why}`),
   ].filter(Boolean);
   return [
@@ -88,6 +90,7 @@ export function pullBody({ change, proof, problems, slug, builders }) {
     `## Results to check\n\n${ticket.doneWhen.map((item, index) => `${index + 1}. ${item}`).join("\n")}`,
     evidence.length && `## Evidence\n\n${evidence.map((entry) => evidenceRow(entry, slug, headSha, id)).join("\n\n")}`,
     reviews.length && `## Review\n\n${reviews.map(reviewRow).join("\n\n")}`,
+    later.length && `## For later\n\n${later.map((item) => `- ${item}`).join("\n")}`,
     `Built by ${builders.join(", ") || "nobody yet"}. Full ticket: \`tickets/${id}.md\`. Proof is for code \`${fingerprint}\`.`,
     `The factory merges this pull request with \`node factory/cli.mjs merge ${id}\` once it is proven and GitHub is green. It saves restore points first, so Rex can always go back.`,
     "🤖 Generated with [Claude Code](https://claude.com/claude-code)",

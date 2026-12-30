@@ -1,0 +1,8 @@
+{
+  "by": "codex",
+  "session": "ccfb03ddf2",
+  "fingerprint": "54162744b6fad76c",
+  "at": "2026-12-30T09:58:06.760Z",
+  "class": "claim-race",
+  "why": "A failed checkout or setup leaves a live builder claim, blocking a fresh builder and consuming capacity. Concurrent notes closures can record two owners for the same note, violating result 2. Shown by: In a sandbox set setup to node -e \"process.exit(1)\" and run take T-001 --as builder in two successive fresh sessions. First fails setup, second says Another builder has had T-001 and status says started. Separately with notes 1 and 2 open and both destination tickets created, run node factory/cli.mjs notes --done 1 --ticket T-002 & node factory/cli.mjs notes --done 1,2 --ticket T-003 & wait. Both printed Closed and both ledger records claimed 1."
+}

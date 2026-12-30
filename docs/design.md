@@ -6,24 +6,33 @@ Why the factory is built this way, and what it can't do.
 
 | Job | Agent | Why |
 | --- | --- | --- |
-| Lead | Claude Opus 5.6 | Judgment matters most here and it uses few tokens |
-| Builder, normal risk | Codex, GPT-6.3 Astra | Strong coder that uses fewer tokens |
-| Builder, high risk | Claude Opus 5.6 | Strongest on hard coding work in Anthropic's own tests |
-| Verifier | Antigravity, Gemini Helium | A separate usage limit, and it can reach T3 Code's browser tools |
-| Reviewer | Claude or Codex, whichever didn't build it | A different model misses different things |
+| Lead | Claude Opus 5.6 | Deciding what to build and judging evidence take care. Long planning chats can consume much of Claude’s allowance. |
+| Builder, hard | Claude Opus 5.6 | Reserve its reasoning capacity for tricky logic and design decisions. |
+| Builder, normal or small in the full lane | Codex, GPT-6.3 Astra | Well-defined coding work suits Codex, even when the consequences warrant extra checks. |
+| Builder, small in the fast lane | Codex or Antigravity | Both can handle short, clear edits. Share them across separate usage limits. |
+| Checker, fast lane | Antigravity, or Claude or Codex if Antigravity built | One independent agent can run the app and inspect the code. Antigravity has browser access. |
+| Verifier, full lane | Antigravity, Gemini Helium, or Codex if Antigravity built | Use browser access for proof while keeping a separate reviewer. |
+| Reviewer, full lane | Claude for Codex or Antigravity builds, Codex for Claude builds | A different model can catch assumptions the builder missed. |
 | Gardener | Codex, reviewed by Claude | Saves Claude's limit for judgment |
 | Pass or fail | `factory/cli.mjs` | A script can't be talked round |
+
+Difficulty guides assignment. Risk controls how much checking the change needs. When two builders fit equally well, the least recent submitter goes first. An agent with no submissions goes first, with Codex first if both are new. The fallback fast checker follows the same rule using evidence, reviews and send-backs. The script reads the local ledger and excludes everyone who built any part from checking.
+
+These preferences are a starting point. Use `report` to compare workloads and send-backs as experience accumulates.
 
 Models and effort levels are in `factory.config.json`.
 
 ## Decisions
 
 - **Checks beat instructions.** Order of preference: make it impossible, let types refuse it, add a rule, add a test, write it down.
+- **Low risk needs one check, not two.** The script picks the lane from the ticket and the code, using the list on main, so no ticket can ask for less. When it can't tell, it picks full.
+- **Problems travel together.** Both checkers finish before the builder starts again, and one round counts as one send-back.
 - **Proof is tied to code.** The fingerprint covers every changed file. Changing one cancels the proof. Updating the branch from main keeps it, unless main changed the same file.
 - **GitHub repeats the work.** It runs the checks, the new test against the old code, and every recorded command. It uses the gate from main, so a pull request can't loosen its own gate.
 - **The ticket is the first commit and never changes.** Otherwise a builder could move the finish line.
 - **Tests must fail first.** For features and fixes, the new test runs against the old code and has to fail there.
-- **The factory merges proven work, day and night.** `merge` checks everything itself, then saves two tags on GitHub: main just before the merge, and the ticket branch. The tags are never moved or deleted, so Rex can always go back.
+- **Small problems don't restart a ticket.** The reviewer approves and leaves a note. The lead gathers notes into a later ticket.
+- **The factory merges proven work, day and night.** `merge` checks everything itself, then saves two tags on GitHub: main just before the merge, and the ticket branch. The tags are never moved or deleted. `undo` computes the inverse of the merge against current main and starts a new ticket. History stays intact. External effects such as sent messages and live database writes need separate action.
 
 ## Changing the GitHub checks
 

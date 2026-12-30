@@ -1,0 +1,9 @@
+{
+  "by": "claude",
+  "session": "0049137c7e",
+  "fingerprint": "5873a4da0dfd9eb5",
+  "at": "2026-12-30T13:45:22.383Z",
+  "role": "reviewer",
+  "class": "duplicate-handoff",
+  "why": "After a limit park and Rex's unpark, next prints a new verifier handoff while the first verifier is still working, so the lead starts the same check twice. running() in next.mjs forgets every check on park and unpark, but a park by the factory lets the other checker finish, and evidence still accepts its work. Result 2 says a step an agent took and has not finished gets one line, not a handoff. This order happened for real on T-014 on 12-30: park and unpark at 09:58, then the same verifier saved evidence at 09:59 and 10:00. Shown by: Sandbox with limits.bounces 0 and a risk: high ticket: build it, take --as verifier (antigravity), take --as reviewer (claude), bounce as reviewer so the factory parks it, unpark --rex-said 'go on', then next. It prints a full verifier handoff without a started line. The first verifier then runs evidence and gets 'Saved. Every result has evidence.'"
+}
