@@ -1,0 +1,20 @@
+{
+  "by": "antigravity",
+  "session": "60246fa3a3",
+  "fingerprint": "a19bccfe17ee7677",
+  "at": "2026-12-30T09:25:30.802Z",
+  "covers": [
+    2
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import assert from \\\"node:assert/strict\\\"; import { makeSandbox } from \\\"./test/helpers/sandbox.mjs\\\"; import { readLedger } from \\\"./factory/lib/ledger.mjs\\\"; const b = makeSandbox({ limits: {} }); try { const lead = b.factory(\\\"claude\\\", \\\"lead\\\"); console.log(lead([\\\"notes\\\"]).output.trim()); b.newTicket(); b.build(\\\"T-001\\\"); b.prove(\\\"T-001\\\"); b.review(\\\"T-001\\\", \\\"claude\\\", [\\\"--later\\\", \\\"First note\\\", \\\"--later\\\", \\\"Second note\\\"]); b.seedTicket(\\\"T-020\\\", { touch: \\\"docs/z.md\\\" }); console.log(lead([\\\"notes\\\"]).output.trim()); const bad = lead([\\\"notes\\\", \\\"--done\\\", \\\"1,99\\\", \\\"--ticket\\\", \\\"T-020\\\"]); assert.equal(bad.status, 1); console.log(bad.output.trim()); console.log(lead([\\\"notes\\\"]).output.trim()); console.log(lead([\\\"notes\\\", \\\"--done\\\", \\\"1,2\\\", \\\"--ticket\\\", \\\"T-020\\\"]).output.trim()); console.log(lead([\\\"notes\\\"]).output.trim()); console.log(JSON.stringify(readLedger(b.main).find(e => e.type === \\\"notes-done\\\"))); } finally { b.close(); }\"",
+  "expect": [
+    "No notes for later.",
+    "Nothing was closed.",
+    "Closed 1, 2. T-020 takes over.",
+    "\"notes\":[1,2],\"into\":\"T-020\""
+  ],
+  "exit": 0,
+  "seconds": 7.5,
+  "output": "No notes for later.\n1. T-001: First note\n  2. T-001: Second note\nNothing was closed. 99 is not an open note. Run: node factory/cli.mjs notes\n1. T-001: First note\n  2. T-001: Second note\nClosed 1, 2. T-020 takes over.\nNo notes for later.\n{\"at\":\"2026-12-30T09:25:38.179Z\",\"type\":\"notes-done\",\"notes\":[1,2],\"into\":\"T-020\",\"by\":\"claude\"}\n"
+}
