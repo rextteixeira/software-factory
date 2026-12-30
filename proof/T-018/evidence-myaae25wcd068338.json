@@ -1,0 +1,26 @@
+{
+  "by": "antigravity",
+  "session": "904caf173d",
+  "fingerprint": "66703ae20dea8655",
+  "at": "2026-12-30T15:25:01.695Z",
+  "covers": [
+    2
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { readdirSync, readFileSync, writeFileSync } from \"node:fs\"; import { join } from \"node:path\"; import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const box = makeSandbox(); try { const pic = join(box.root, \"shot.png\"); writeFileSync(pic, Buffer.from(\"89504e47\", \"hex\")); box.newTicket({ body: \"## Outcome\\n\\nThe greeting ends with an exclamation mark for everyone.\\n\\n## Done when\\n\\n1. Ada prints greeting\\n2. Default prints greeting\\n3. Terminal picture\\n4. Local Mac check\\n\" }); box.build(\"T-001\"); const c1 = box.take(\"T-001\", \"checker\", \"antigravity\"); const f1 = (a) => box.factory(\"antigravity\", \"checker\")(a, { cwd: c1.folder }); f1([\"evidence\", \"T-001\", \"--covers\", \"1\", \"--run\", \"node src/main.mjs Ada\", \"--expect\", \"Hello Ada!\"]); f1([\"evidence\", \"T-001\", \"--covers\", \"2\", \"--run\", \"node src/main.mjs\", \"--expect\", \"Hello you!\"]); f1([\"evidence\", \"T-001\", \"--covers\", \"3\", \"--picture\", pic, \"--note\", \"Looks fine\"]); f1([\"evidence\", \"T-001\", \"--covers\", \"4\", \"--run\", \"node src/main.mjs Mac\", \"--expect\", \"Hello Mac!\", \"--local\", \"Mac only\"]); f1([\"bounce\", \"T-001\", \"--class\", \"greet\", \"--why\", \"Default says you\", \"--repro\", \"node src/main.mjs\", \"--summary\", \"Checked all four results and read the diff.\", \"--tried\", \"Empty name\"]); box.build(\"T-001\", { \"src/greet.mjs\": \"export function greet(name) {\\n  return `Hello ${name === \\\"you\\\" ? \\\"friend\\\" : name}!`;\\n}\\n\" }); const c2 = box.take(\"T-001\", \"checker\", \"claude\"); console.log(c2.output.slice(c2.output.indexOf(\"This checks\")).trim()); const dir = join(c2.folder, \"proof/T-001\"); const mine = readdirSync(dir).filter((n) => n.startsWith(\"evidence-\") && n.endsWith(\".json\")).map((n) => JSON.parse(readFileSync(join(dir, n), \"utf8\"))).filter((r) => r.by === \"claude\"); console.log(JSON.stringify({ savedByClaude: mine.length, covers: mine.map((e) => e.covers), hasFollows: mine.every((e) => e.follows?.startsWith(\"bounce-\")) })); } finally { box.close(); }'",
+  "expect": [
+    "Commands run again and saved as your evidence: 1 of 2.",
+    "These commands could not be saved as evidence again:",
+    "It did not print: Hello you!",
+    "These results still need proof by hand:",
+    "- 2. ",
+    "- 3. ",
+    "- 4. ",
+    "\"savedByClaude\":1",
+    "\"covers\":[[1]]",
+    "\"hasFollows\":true"
+  ],
+  "exit": 0,
+  "seconds": 21.7,
+  "output": "This checks a fix. It builds on the whole check antigravity saved as bounce-myaadta6db2df1b8.json. Commands run again and saved as your evidence: 1 of 2.\n\nFirst repeat each problem that was sent back:\n- Default says you Shown by: node src/main.mjs\n\nThen read exactly what changed since that check, and follow the callers:\ngit diff 222a252809abb0e2973d2e8074b3235bc201fa56 HEAD -- . \":(exclude)proof\"\n\nThese commands could not be saved as evidence again:\n- node src/main.mjs\n  Not saved as evidence. It did not print: Hello you!. Hello friend!\n\nThese results still need proof by hand:\n- 2. Default prints greeting\n- 3. Terminal picture\n- 4. Local Mac check\n\nWhen in doubt, do a full check.\nrunning again: node src/main.mjs Ada\nrunning again: node src/main.mjs\n{\"savedByClaude\":1,\"covers\":[[1]],\"hasFollows\":true}\n"
+}
