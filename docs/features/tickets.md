@@ -2,7 +2,7 @@
 
 **What it does.** Turns a goal into a small piece of work with a clear finish, on its own branch.
 
-**How to get to it.** Rex describes a change to Claude. Claude runs `new`, `brief`, `status` and `finish`. Builders run `take`, `check` and `submit`.
+**How to get to it.** Rex describes a change to Claude. Claude runs `new`, `brief`, `status`, `finish` and `merge`. Builders run `take`, `check` and `submit`.
 
 **How to drive it.**
 
@@ -14,7 +14,7 @@ After a builder takes a ticket, run `node factory/cli.mjs status`. Once the curr
 
 `worth a look` asks the lead to check the builder's thread. It sets no deadline and triggers no automatic cancellation. Progress means the builder keeps going. The lead cancels and parks only after two looks at least `lookInAfterMinutes` apart show nothing new.
 
-After proof and review, run `node factory/cli.mjs finish T-001`, then `node factory/cli.mjs status`. On GitHub, `finish` marks the pull request ready for review. If the branch is behind main, run the command shown by `status`, for example `node factory/cli.mjs update T-001`. Then run `status` again.
+After proof and review, run `node factory/cli.mjs finish T-001`, then `node factory/cli.mjs status`. On GitHub, `finish` marks the pull request ready for review. If the branch is behind main, run the command shown by `status`, for example `node factory/cli.mjs update T-001`. Then run `status` again. When it shows `node factory/cli.mjs merge T-001`, run that in the main folder, then `git pull --ff-only`.
 
 Use `node --test test/github-green.test.mjs test/update-branch.test.mjs` to exercise these outcomes offline.
 
@@ -25,11 +25,12 @@ Use `node --test test/github-green.test.mjs test/update-branch.test.mjs` to exer
 - `status` shows the ticket as `to build` with `next: builder`.
 - When an agent is next, `brief` prints JSON with `role`, `agent`, `isolation`, `target` and `task`.
 - When Rex is next, `brief` exits successfully and prints the ticket state, `Next step: rex` and the same detail as `status`. A parked ticket shows why it was parked.
-- A finished branch behind main shows `next: lead` with the update command. If a current branch awaits GitHub or Rex, the others show `next: waiting` and name that ticket. Otherwise the lowest numbered branch needing an update goes first.
+- A finished branch behind main shows `next: lead` with the update command. If a current branch awaits GitHub or its merge, the others show `next: waiting` and name that ticket. Otherwise the lowest numbered branch needing an update goes first.
 - A conflict leaves the branch unchanged. Both `status` and the builder handoff from `brief` name the conflicting files when Git lists them. Once a builder takes the ticket, `status` and `night` show elapsed time alongside the conflict and add `worth a look` past `lookInAfterMinutes`. After a clean update, GitHub checks run again. If the code fingerprint changed, `status` shows `next: verifier` for new proof.
 - While a required check is missing or running, `status` shows `next: github`. Both `finish` and `brief` exit successfully and name the pending checks with the pull request link.
 - A failed check gives `next: lead` and a message like `GitHub checks failed: proof (failure).` The command `finish` exits 1. Cancelled and skipped checks also block merging.
-- Only the latest runs of `checks` and `proof` on the current commit count. When the branch contains main and both succeed after `finish`, the proven ticket shows `next: rex` and the link. Until then, `report` lists it under “Not finished”. Projects outside GitHub still show `ready to merge` after `finish`.
+- Only the latest runs of `checks` and `proof` by GitHub Actions on the current commit count. When the branch contains main and both succeed after `finish`, the proven ticket shows `next: lead`, the exact `merge` command and the link. Until then, `report` lists it under “Not finished”. Projects outside GitHub still show `ready to merge` after `finish`.
+- `merge` prints `T-001 was merged into main` and two tags under `restore/T-001/`, one for main just before the merge and one for the ticket branch. In every other case it exits 1 and says why. Main always means the branch called `main` on GitHub, even if the project has another default branch or this folder's Git settings leave `main` out. Anything local that hides GitHub's copy, such as a branch or tag called `origin/main`, makes `merge` and `status` refuse until it is renamed or removed. If something else landed on main at the same moment, it says so and exits 1. Run `node --test test/merge.test.mjs` to check all of this offline.
 - A draft that says "looks better" under Done when is refused with `can't be checked`.
 
 **Traps.** `submit` succeeding means the checks passed. It does not mean the work is proven.

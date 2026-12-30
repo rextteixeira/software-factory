@@ -89,7 +89,7 @@ export function makeSandbox() {
 
   const seedProject = (files) => {
     seedBranch("fixture", files, "Project defaults");
-    run("git", ["symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/fixture"]);
+    run("git", ["push", "-q", "--no-verify", "origin", "refs/remotes/origin/fixture:refs/heads/main"]);
   };
 
   const draft = (changes) => {

@@ -34,7 +34,7 @@ export function night({ cwd, flags }) {
   if (flags.start) {
     if (active) throw new Stop(`A night shift is already on until ${new Date(active.until).toLocaleString()}. End it with: node factory/cli.mjs report`);
     if (reasons.length) throw new Stop(`No night shift tonight:\n${showLines(reasons)}`);
-    const queue = allTickets(cwd).filter((row) => !["rex", "waiting"].includes(row.next)).slice(0, tickets).map((row) => row.id);
+    const queue = allTickets(cwd).filter((row) => row.next !== "rex").sort((a, b) => (a.next === "waiting") - (b.next === "waiting")).slice(0, tickets).map((row) => row.id);
     if (!queue.length) throw new Stop("There are no tickets to work on. Write some with Rex first.");
     const until = nextStop(stopAt).toISOString();
     writeFlag("night", { started: new Date().toISOString(), until, queue }, cwd);
@@ -58,7 +58,7 @@ export function report({ cwd, flags }) {
   const rows = allTickets(cwd);
   const pick = (state) => rows.filter((row) => row.state === state);
   const list = (items, line, none) => (items.length ? items.map(line).join("\n") : none);
-  const ready = pick("proven").filter((row) => row.next === "rex");
+  const ready = pick("proven").filter((row) => row.next === "rex" || row.mergePull);
   const busy = rows.filter((row) => row.state !== "parked" && !ready.includes(row));
   const count = (type) => recent.filter((event) => event.type === type).length;
   if (active) {
@@ -68,8 +68,8 @@ export function report({ cwd, flags }) {
   return [
     "## Needs your decision",
     list(pick("parked"), (row) => `- ${row.id} ${row.title}: ${row.detail}`, "Nothing."),
-    "\n## Proven, ready for you to merge",
-    list(ready, (row) => `- ${row.id} ${row.title}: ${row.detail}`, "Nothing."),
+    "\n## Proven, ready to merge",
+    list(ready, (row) => `- ${row.id} ${row.title}, next: ${row.next}. ${row.detail}`, "Nothing."),
     "\n## Not finished",
     list(busy, (row) => `- ${row.id} ${row.title}: ${row.state}${row.state === "proven" ? `, ${row.detail}` : ""}`, "Nothing."),
     "\n## Mistakes made more than once",

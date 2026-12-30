@@ -1,0 +1,8 @@
+{
+  "by": "codex",
+  "session": "8e50d0306e",
+  "fingerprint": "84d46e8e127cb64c",
+  "at": "2026-12-29T12:10:22.500Z",
+  "class": "ignored-factory-files",
+  "why": "Result 4 fails. The temporary index uses git add -A, which omits ignored extra files under factory/. With an extra local module, merge exited 0, created both tags and asked the sandbox GitHub to merge. Shown by: In test/merge.test.mjs use project(t), prove, review and finish T-001. Then box.write(box.main, {\".git/info/exclude\":\"factory/local.mjs\\n\", \"factory/local.mjs\":\"export const local = true;\\n\"}). Run untouched(/git pull --ff-only/). Instead lead(\"merge\", id) reports merged and asked() contains the squash request."
+}

@@ -1,11 +1,11 @@
 # Software Factory
 
-Claude, Codex and Antigravity build and check each other's work. You decide what gets built and you're the only one who merges. GitHub refuses anything that isn't proven.
+Claude, Codex and Antigravity build and check each other's work. You decide what gets built. The factory merges only what's proven, and saves a restore point on GitHub first, so you can always go back.
 
 ```text
 You describe it → Claude writes a ticket → Codex builds it → Antigravity uses the app and records proof
                                                            → Claude reviews the code
-                                                           → you look at the proof and merge
+                                                           → Claude looks at the proof and merges
 ```
 
 For risky work, Claude builds and Codex reviews.
@@ -16,14 +16,13 @@ For risky work, Claude builds and Codex reviews.
 2. **Say what you want.** For example: *"Use the factory. When I run status with no tickets, tell me how to start one."*
 3. **Check the ticket.** Claude shows you what "done" means. Say yes, or change it.
 4. **Wait.** Claude hands the work to the other agents, each in its own copy of the code.
-5. **Look at the proof, then merge on GitHub.** Read the evidence and the review first. If something looks wrong, tell Claude what.
+5. **Hear what was merged.** Claude checks the evidence, merges one ticket at a time and tells you what changed. If something looks wrong, tell Claude what.
 
 Good to know:
 
 - *"What's going on?"* gets you the status.
 - *"Stop the factory"* blocks new work.
 - When you correct an agent, say *"record that as a mistake"*. If it happens twice, ask for *"gardening"* and it becomes a check.
-- When several pull requests are finished, merge one at a time. An agent keeps the next one up to date and checks its proof again.
 
 Small typo or a question? Just ask Claude. The factory is for changes you want to keep.
 
@@ -34,17 +33,17 @@ It stays locked until two tickets have been proven and merged while you watched.
 1. In the evening, tell Claude: *"Let's plan a night shift."* Aim for two or three small tickets with a clear finish. Five is the limit.
 2. Plug in the Mac, and keep it awake: run `caffeinate -is` in a terminal, or change the sleep setting. A closed lid still puts it to sleep.
 3. Say *"Start the night shift."*
-4. In the morning, ask for *"the report"*. Answer the parked questions first, then merge what's proven.
+4. In the morning, ask for *"the report"*. Answer the parked questions first.
 
 Good night work: a bug you can reproduce, missing tests, a small tidy-up, deleting dead code. Keep for daytime: design choices, sign-in, payments, deleting data.
 
-Nothing merges while you sleep. New work stops at 06:30, or when a plan runs out.
+Proven tickets merge while you sleep, each with its own restore point. New work stops at 06:30, or when a plan runs out.
 
 ## Add it to another project
 
 Ask Claude in this project: *"Install the factory in ~/Projects/my-app."* It creates a branch there and changes nothing else until you've looked at it. Once that's merged, Claude gives you two links to add the GitHub checks. You press **Commit changes** on each, because no agent is allowed to touch those files.
 
-GitHub only blocks unproven merges on public repos, or private ones with GitHub Pro. Without that, the checks still run, but nothing forces an agent to obey them.
+GitHub only blocks unproven merges on public repos, or private ones with GitHub Pro. Without that, `merge` still refuses unproven work, but nothing on GitHub stops an agent that goes around it on purpose.
 
 ## When something is stuck
 

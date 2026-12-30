@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "88f9108c55",
+  "fingerprint": "84d46e8e127cb64c",
+  "at": "2026-12-29T12:15:27.291Z",
+  "covers": [
+    12
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e '\nimport assert from \"node:assert/strict\";\nimport { execFileSync } from \"node:child_process\";\nimport { readFileSync } from \"node:fs\";\nimport { pullBody } from \"./factory/lib/github.mjs\";\nimport { verdict } from \"./factory/hooks/guard.mjs\";\n\nconst files = [\n  \"README.md\", \"AGENTS.md\", \"docs/design.md\", \"docs/features/tickets.md\",\n  \"docs/features/control.md\", \"docs/features/proof.md\",\n  \".agents/skills/factory-lead/SKILL.md\", \".agents/skills/factory-night/SKILL.md\",\n  \".codex/rules/factory.rules\", \"factory/commands/hooks.mjs\",\n];\nconst stale = /only rex.{0,10}merge|nothing merges at night|agent must never merge|only one who merges|ready for you to merge|rex merges pull requests/i;\nfor (const path of files) {\n  const text = readFileSync(path, \"utf8\");\n  assert.doesNotMatch(text, stale, `Stale wording in ${path}`);\n}\nconst help = execFileSync(process.execPath, [\"factory/cli.mjs\"], { encoding: \"utf8\" });\nassert.match(help, /merge <id>[\\s\\S]*save restore points on GitHub, then merge a proven ticket/);\nconst pr = pullBody({\n  change: { id: \"T-001\", headSha: \"abcdef12\", fingerprint: \"fp1\", ticket: { outcome: \"Test\", doneWhen: [\"Works\"], gates: false, changesTests: false, risk: \"low\" } },\n  proof: { evidence: [], reviews: [], overrules: [] }, problems: [], slug: \"owner/app\", builders: [\"codex\"],\n});\nassert.match(pr, /merge T-001.*restore points.*always go back/i);\nassert.match(verdict(\"gh pr merge 4\"), /node factory\\/cli\\.mjs merge <id>.*always go back/);\nassert.match(readFileSync(\"factory/commands/hooks.mjs\", \"utf8\"), /node factory\\/cli\\.mjs merge <id>\\. Rex can always go back/);\nconsole.log(\"checked-files:\", files.length);\nconsole.log(pr.split(\"\\n\").find((l) => l.includes(\"merge T-001\")));\n'",
+  "expect": [
+    "The factory merges this pull request"
+  ],
+  "exit": 0,
+  "seconds": 0.1,
+  "output": "checked-files: 10\nThe factory merges this pull request with `node factory/cli.mjs merge T-001` once it is proven and GitHub is green. It saves restore points first, so Rex can always go back.\n"
+}

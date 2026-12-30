@@ -37,7 +37,7 @@ esac
   chmodSync(join(box.root, "bin/gh"), 0o755);
   const url = "https://github.com/owner/app/pull/7";
   const pull = { number: 7, url, headRefOid: head, isDraft: true };
-  const checks = { id: 10, name: "checks", status: "completed", conclusion: "success" };
+  const checks = { id: 10, name: "checks", status: "completed", conclusion: "success", app: { id: 15368 } };
   const proof = { ...checks, id: 11, name: "proof" };
   let runs = [];
   const lead = (...args) => box.factory("claude", "lead")(args, { extra: {
@@ -59,7 +59,8 @@ esac
   const waiting = expect(lead("finish", id), /GitHub is still checking.*checks.*proof/);
   assert.ok(waiting.includes(url));
   assert.equal(readFileSync(join(box.root, "ready"), "utf8").trim(), "7");
-  assert.doesNotMatch(waiting + readFileSync(join(box.root, "body"), "utf8"), /merge/i);
+  assert.doesNotMatch(waiting, /merge/i);
+  assert.match(readFileSync(join(box.root, "body"), "utf8"), /cli\.mjs merge T-001.*Rex can always go back/);
   pull.isDraft = false;
   runs = [checks, { ...proof, status: "in_progress", conclusion: null }];
   for (const args of [["status"], ["brief", id]]) {
@@ -90,13 +91,11 @@ esac
   pull.headRefOid = head;
   renameSync(origin, join(owner, "unavailable.git"));
   const cached = expect(lead("status"), /cached branches[\s\S]*T-001.*next: lead[\s\S]*T-002/);
-  assert.doesNotMatch(cached, /Rex can merge/);
+  assert.doesNotMatch(cached, /cli\.mjs merge/);
   renameSync(join(owner, "unavailable.git"), origin);
   start();
-  expect(lead("finish", id), /Rex can merge.*https:/);
-  expect(lead("status"), /next: rex[\s\S]*Rex can merge.*https:/);
-  refused(lead("night"), /queue is done/);
-  expect(lead("report"), /ready for you to merge\n- T-001.*https:/);
+  for (const args of [["finish", id], ["status"], ["brief", id], ["night"]]) expect(lead(...args), /next: lead[\s\S]*node factory\/cli\.mjs merge T-001.*https:/);
+  expect(lead("report"), /Proven, ready to merge\n- T-001.*next: lead.*cli\.mjs merge T-001.*https:/);
   git("--git-dir", origin, "branch", "-f", "main", head);
   for (const command of ["brief", "finish"]) refused(lead(command, id), /already merged/);
 });

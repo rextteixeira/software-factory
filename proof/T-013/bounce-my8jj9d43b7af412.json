@@ -1,0 +1,8 @@
+{
+  "by": "codex",
+  "session": "ee50135560",
+  "fingerprint": "afc29b2fc50abe3b",
+  "at": "2026-12-29T10:05:50.217Z",
+  "class": "guard-false-positive",
+  "why": "Result 10 requires read-only access. The guard treats path fragments as endpoints and refuses GETs for branch protection, a documentation file and a branch named merges. Shown by: Call verdict from factory/hooks/guard.mjs with each string: gh api -X GET repos/a/b/branches/main/protection, gh api -X GET repos/a/b/contents/docs/protection.md, gh api -X GET repos/a/b/git/refs/heads/merges. Expected null for all three. Got two settings refusals and a merge refusal."
+}

@@ -1,0 +1,20 @@
+{
+  "by": "antigravity",
+  "session": "a30d70a712",
+  "fingerprint": "4e9332f20bbd39fb",
+  "at": "2026-12-29T12:41:25.588Z",
+  "covers": [
+    12
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e '\nimport assert from \"node:assert/strict\";\nimport { spawnSync } from \"node:child_process\";\nimport { readFileSync } from \"node:fs\";\nimport { pullBody } from \"./factory/lib/github.mjs\";\n\nconst files = [\n  \"README.md\",\n  \"AGENTS.md\",\n  \"docs/design.md\",\n  \"docs/features/tickets.md\",\n  \"docs/features/control.md\",\n  \".agents/skills/factory-lead/SKILL.md\",\n  \".agents/skills/factory-night/SKILL.md\",\n  \"factory/commands/hooks.mjs\",\n  \"factory/hooks/guard.mjs\",\n  \"factory/cli.mjs\",\n];\nconst bad = /only rex merges|nothing merges at night|nothing merges while you sleep|agent must never merge|rex is the only one who merges|never merge, even if rex/i;\nfor (const file of files) {\n  const text = readFileSync(file, \"utf8\");\n  assert.ok(!bad.test(text), `stale wording in ${file}`);\n}\nconst help = spawnSync(process.execPath, [\"factory/cli.mjs\"], { encoding: \"utf8\" }).stdout;\nconst mergeLine = help.split(\"\\n\").find((line) => line.includes(\"merge <id>\"))?.trim() ?? \"\";\nconst mergeAbout = help.split(\"\\n\")[help.split(\"\\n\").findIndex((line) => line.includes(\"merge <id>\")) + 1]?.trim() ?? \"\";\nconsole.log(\"HELP:\", mergeLine, \"|\", mergeAbout);\nconst body = pullBody({\n  change: { ticket: { outcome: \"Test\", doneWhen: [\"Works\"] }, id: \"T-001\", headSha: \"abc12345\", fingerprint: \"fp1\" },\n  proof: { evidence: [], reviews: [], overrules: [] },\n  problems: [], slug: \"owner/app\", builders: [\"codex\"],\n});\nconst prLine = body.split(\"\\n\").find((line) => line.includes(\"merge T-001\")) ?? \"\";\nconsole.log(\"PR_TEXT:\", prLine);\nfor (const file of [\"README.md\", \"AGENTS.md\", \"docs/design.md\", \".agents/skills/factory-lead/SKILL.md\", \".agents/skills/factory-night/SKILL.md\", \"factory/commands/hooks.mjs\", \"factory/hooks/guard.mjs\"]) {\n  const text = readFileSync(file, \"utf8\");\n  assert.ok(/always go back/i.test(text), `missing go-back wording in ${file}`);\n}\nconsole.log(\"WORDING_CHECK_OK:\", files.length, \"files\");\n'",
+  "expect": [
+    "Lead: save restore points on GitHub, then merge a proven ticket",
+    "The factory merges this pull request with",
+    "so Rex can always go back.",
+    "WORDING_CHECK_OK: 10 files"
+  ],
+  "exit": 0,
+  "seconds": 0.1,
+  "output": "HELP: merge <id> | Lead: save restore points on GitHub, then merge a proven ticket\nPR_TEXT: The factory merges this pull request with `node factory/cli.mjs merge T-001` once it is proven and GitHub is green. It saves restore points first, so Rex can always go back.\nWORDING_CHECK_OK: 10 files\n"
+}

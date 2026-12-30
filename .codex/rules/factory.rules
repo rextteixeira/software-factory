@@ -1,7 +1,7 @@
 prefix_rule(
     pattern = ["gh", "pr", "merge"],
     decision = "forbidden",
-    justification = "Only Rex merges, on GitHub.",
+    justification = "Proven work is merged with node factory/cli.mjs merge <id>, which saves a restore point first.",
     match = ["gh pr merge 12 --squash"],
     not_match = ["gh pr view 12"],
 )
@@ -15,12 +15,12 @@ prefix_rule(
 prefix_rule(
     pattern = ["git", "push", "origin", ["main", "HEAD:main", "HEAD:refs/heads/main"]],
     decision = "forbidden",
-    justification = "Nothing is pushed to main.",
+    justification = "Nothing is pushed to main. Proven work gets there with node factory/cli.mjs merge <id>.",
     match = ["git push origin main"],
     not_match = ["git push origin HEAD:refs/heads/factory/T-001"],
 )
 prefix_rule(
-    pattern = ["git", "push", ["--force", "-f", "--mirror"]],
+    pattern = ["git", "push", ["--force", "-f", "--force-with-lease", "--delete", "-d", "--mirror"]],
     decision = "forbidden",
     justification = "Do not erase pushed work. Fetch it and build on top.",
     match = ["git push --force origin x"],

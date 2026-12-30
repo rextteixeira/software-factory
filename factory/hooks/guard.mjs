@@ -1,25 +1,54 @@
 import { readFileSync } from "node:fs";
 
-const START = String.raw`(?:^|[;&|\n(]|\b(?:sudo|env|command|exec|time|xargs)\s)\s*(?:[A-Za-z_]+=\S*\s+)*`;
-const GIT = String.raw`git(?:\s+-[cC]\s+\S+|\s+--?[a-z][\w-]*(?:=\S+)?)*\s+`;
+const WORDS = String.raw`(?:sudo|env|command|exec|time|timeout|nohup|xargs|then|do|else|if|elif|while|until|!|\{)\s+(?:[-{A-Z\d]\S*\s+)*`;
+const VALUE = String.raw`(?:"[^"]*"|'[^']*'|\$\([^()]*\)|\$(?!\()|[^\s"'$])*`;
+const START = String.raw`(?:^|[;&|\n(]|\s-exec\s|\b(?:ba|z)?sh(?:\s+-\S+(?:\s+pipefail)?)*?\s+-\w*c\s+\$?["']?)[^\S\n]*(?:${WORDS}|[A-Za-z_]\w*=${VALUE}\s+)*(?:[^\s"';|&()]*\/)?`;
+const GIT = String.raw`git(?:\s+(?:-[cC]|--git-dir|--work-tree)\s+(?:"[^"]*"|'[^']*'|[^\s"']\S*)|\s+--?[a-z][\w-]*(?:=\S+)?)*\s+`;
 
 const FLAGS = String.raw`(?:\s+--?[\w-]+(?:=\S+|\s+(?!(?:pr|api|repo|merge|review)\b)[^\s-]\S*)?)*\s+`;
 const GH = `gh${FLAGS}`;
+const ARGS = String.raw`((?:\$\([^()]*\)|"(?:\\.|[^"\\])*"|'[^']*'|\\.|[^;|&\n"'\\])*)`;
+const API = new RegExp(`${START}${GH}api\\b${ARGS}`, "g");
+const REPO = /^(?:https?:\/\/[^/]+|\$[^/]*)?\/?(?:repositories\/[^/]+|repos\/\$[^/]*(?=\/?$)|(?:repos\/\$[^/]*|\$[^/]*(?:\/[^/]+\/[^/]+)??)(?=\/(?:actions|branches|check-(?:run|suite)s|comments|commits|compare|contents|deployments|dispatches|git|issues|labels|merges|merge-upstream|milestones|pulls|releases|rulesets|statuses)(?:\/|$))|repos\/[^/]+\/[^/]+)\/?/i;
+const PUSH = new RegExp(`${START}${GIT}push\\b${ARGS}`, "g");
+const GRAPHQL = `^(?=[\\s\\S]*${START}${GH}api\\b[^\\n]*\\bgraphql\\b)[\\s\\S]*\\b`;
+
+const MERGE = "Proven work is merged with node factory/cli.mjs merge <id>. It saves a restore point first, so Rex can always go back.";
+const KEEP = "Work on GitHub is never erased or changed around a pull request, so Rex can always go back. Fetch it and build on top.";
+const SETTINGS = "Repo settings are Rex's to change.";
 
 const BLOCKED = [
-  [new RegExp(`${START}${GH}pr${FLAGS}(merge|review\\b.*--approve)`), "Only Rex merges, on GitHub."],
-  [new RegExp(`${START}${GH}api\\b[^;|&\\n]*(/merge\\b|mergePullRequest|/rulesets|/protection|/statuses|/check-runs)`), "Only Rex merges or changes GitHub's merge rules."],
-  [new RegExp(`${START}${GH}(repo\\s+(delete|edit|archive)|ruleset|secret|workflow\\s+disable)`), "Repo settings are Rex's to change."],
+  [new RegExp(`${START}${GH}pr${FLAGS}(merge|review\\b.*--approve)`), MERGE],
+  [new RegExp(`${START}${GH}(pr${FLAGS}close\\b[^;|&\\n]*\\s(-d|--delete-branch)|release\\s+delete\\b[^;|&\\n]*--cleanup-tag)\\b`), KEEP],
+  [new RegExp(`${GRAPHQL}(merge(PullRequest|Branch)|enablePullRequestAutoMerge|enqueuePullRequest)\\b`), MERGE],
+  [new RegExp(`${GRAPHQL}((create|update|delete)(Refs?|BranchProtectionRule)|createCommitOnBranch|(create|update|delete|archive|unarchive)Repository\\w*)\\b`), KEEP],
+  [new RegExp(`${START}${GH}(repo\\s+(delete|edit|archive|unarchive|rename|deploy-key|sync\\b.*--force)|ruleset|secret|workflow\\s+(disable|enable))`), SETTINGS],
   [new RegExp(`${START}${GIT}(commit|push|merge|rebase)\\b[^;|&\\n]*--no-verify`), "The hooks sign and check your work. Fix what they report.", true],
   [new RegExp(`${START}${GIT}commit\\b[^;|&\\n]*\\s-[a-mo-z]*n[a-z]*\\b`), "The hooks sign and check your work. Fix what they report.", true],
   [new RegExp(`${START}git\\b[^;|&\\n]*core\\.hookspath`, "i"), "The hooks stay on."],
-  [new RegExp(`${START}${GIT}push\\b[^;|&\\n]*(\\s|:|/)main\\b`), "Nothing is pushed to main."],
-  [new RegExp(`${START}${GIT}push\\b[^;|&\\n]*\\s(--force|-f|--mirror|--delete|-d)(\\s|=|$)|${START}${GIT}push\\b[^;|&\\n]*\\s:\\S`), "Don't erase pushed work. Fetch it and build on top."],
 ];
 
-export function verdict(command) {
+const ARGUMENTS = [
+  [API, (args) => apiCall(args).some(({ path, writes }) => (writes ? /(^|[^/]\/)(pulls\/[^/]+\/merge|(?<!labels\/)merges|merge-upstream)\/?$|^\/\$[^/]*\/merge$/i : /^(pulls\/[^/]+\/merge|merges|merge-upstream)\/?$/i).test(path)), MERGE],
+  [API, (args) => apiCall(args).some(({ path }) => /^(\/+(orgs|enterprises)\/[^/]+\/rulesets|rulesets|statuses|commits\/.+\/statuses)(\/|$)/i.test(path)), SETTINGS],
+  [API, (args) => apiCall(args).some(({ path, repo, writes }) => repo && writes && !/^(issues|pulls|labels|milestones|releases|comments|commits|deployments|dispatches|check-suites|actions\/(runs|jobs|workflows\/[^/]+\/dispatches))(\/|$)/i.test(path)), `${SETTINGS} ${KEEP}`],
+  [PUSH, (args) => /[\s:/"'+]main(?![\w./-])/.test(args), `Nothing is pushed to main. ${MERGE}`],
+  [PUSH, (args) => /\s["']?(--(force|del|mir|prune)|-[46nquv]*[fd]|[:+]\S)|([\s:"'+]|tags\/)restore\//.test(args), KEEP],
+];
+
+function apiCall(args) {
+  const words = [...args.matchAll(/(?:\$\([^()]*\)|\$\{[^}]*\}|`[^`]*`|\\"(?:[^"\\]|\\[^"])*\\"|"(?:\\.|[^"\\])*"|'[^']*'|\\.|[^\s"'`\\()<>])+/g)].map(([word]) => word.replace(/\$\([^()]*\)|\$\{[^}]*\}|`[^`]*`/g, "$").replace(/["'\\]/g, ""));
+  const paths = words.filter((word, at) => !word.startsWith("-") && !/^(-i*[XfFHqtp]|--(method|(raw-)?field|header|input|jq|template|preview|hostname|cache))$/.test(words[at - 1]));
+  const methods = words.flatMap((word, at) => (/^(-i*X|--method)$/.test(word) ? [words[at + 1]] : /^(?:-i*X|--method)=?(.+)/.exec(word)?.slice(1) ?? []));
+  const writes = methods.length ? methods.some((name) => !/^(GET|HEAD)$/i.test(name)) : words.some((word) => /^(-i*[fF]|--(raw-)?field|--input)/.test(word));
+  return paths.map((word) => word.split(/[?#]/)[0].replace(/(?<!:)\/+/g, "/")).map((word) => ({ path: REPO.test(word) ? word.replace(REPO, "") : `/${word}`, repo: REPO.test(word), writes }));
+}
+
+export function verdict(text) {
+  const command = text.replaceAll("\\\n", " ");
   const bare = command.replace(/"[^"]*"|'[^']*'/g, "QUOTED");
-  return BLOCKED.find(([pattern, , ignoreQuotes]) => pattern.test(ignoreQuotes ? bare : command))?.[1] ?? null;
+  const refused = ([program, refuses]) => [...command.matchAll(program)].some(([, args]) => refuses(args));
+  return BLOCKED.find(([pattern, , ignoreQuotes]) => pattern.test(ignoreQuotes ? bare : command))?.[1] ?? ARGUMENTS.find(refused)?.[2] ?? null;
 }
 
 function commandsIn(value, key = "") {
