@@ -1,0 +1,14 @@
+{
+  "by": "codex",
+  "session": "a69dc71fdb",
+  "fingerprint": "89bc7fb69ace0b7a",
+  "at": "2026-12-30T21:56:03.465Z",
+  "summary": "Both timing findings are fixed. Status and report use the same per-take intervals, counting overlap once and excluding parked gaps on a fresh take. Fast and full lane checks, rechecks and closure behaved as specified.",
+  "tried": [
+    "node --test test/fast-lane.test.mjs test/timing.test.mjs test/status.test.mjs reported 18 passes and 0 failures. The prior cases gave 16 minutes for overlapping work, 5 after an empty check finished and 2 after park or close and a fresh take.",
+    "Compared timing against independent minute counts across 10,584 combinations of verifier and reviewer spans, park or close, and a resumed check without a record. All matched."
+  ],
+  "later": [
+    "factory/lib/timing.mjs assumes check takes are appended in timestamp order. With a reviewer take at minute 10 logged before a verifier take at 4, evidence at 5 and review at 11, the sum is 1 minute instead of 2. Sort spans by start before counting if supporting out-of-order ledgers."
+  ]
+}
