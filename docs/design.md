@@ -24,7 +24,6 @@ Models and effort levels are in `factory.config.json`.
 - **The ticket is the first commit and never changes.** Otherwise a builder could move the finish line.
 - **Tests must fail first.** For features and fixes, the new test runs against the old code and has to fail there.
 - **Small problems don't restart a ticket.** The reviewer approves and leaves a note. The lead gathers notes into a later ticket.
-- **Four tickets at once, never on the same files.** The `touch` lists decide. If two patterns might match the same file, the second ticket waits.
 - **The factory merges proven work, day and night.** `merge` checks everything itself, then saves two tags on GitHub: main just before the merge, and the ticket branch. The tags are never moved or deleted, so Rex can always go back.
 
 ## Changing the GitHub checks

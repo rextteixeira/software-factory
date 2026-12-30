@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { git, Stop } from "./shell.mjs";
 
@@ -20,11 +20,10 @@ export function readLedger(cwd = process.cwd()) {
   return readFileSync(file, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line));
 }
 
-export function lockClaims(cwd) {
-  const file = openSync(join(stateFolder(cwd), "claims.lock"), "a+");
+export function lockLedger(cwd) {
+  const file = openSync(join(stateFolder(cwd), "ledger.lock"), "a+");
   const lock = spawnSync("perl", ["-e", "flock(STDIN, 2) or die $!"], { stdio: [file, "ignore", "pipe"], encoding: "utf8" });
-  if (lock.status !== 0) throw new Stop(`Cannot lock the list of claimed tickets, so nothing was changed: ${lock.error?.message ?? lock.stderr}`);
-  return () => closeSync(file);
+  if (lock.status !== 0) throw new Stop(`Cannot lock the ledger, so nothing was changed: ${lock.error?.message ?? lock.stderr}`);
 }
 
 export function readFlag(name, cwd = process.cwd()) {

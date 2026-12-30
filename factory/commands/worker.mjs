@@ -3,7 +3,7 @@ import { whoAmI } from "../lib/agent.mjs";
 import { buildersOf, leadOf } from "../lib/change.mjs";
 import { independent } from "../lib/gate.mjs";
 import { countMatches, leakRules } from "../lib/rules.mjs";
-import { buildingNow, historyOf, lockClaims, openNotes, readFlag, readLedger, record } from "../lib/ledger.mjs";
+import { buildingNow, historyOf, lockLedger, openNotes, readFlag, readLedger, record } from "../lib/ledger.mjs";
 import { requireClean, saveProof } from "../lib/proof.mjs";
 import { failedSetup, runChecks } from "../lib/runner.mjs";
 import { findPull, gh, pullBody, repoSlug } from "../lib/github.mjs";
@@ -80,8 +80,10 @@ export function take({ cwd, args: [id], flags }) {
   refresh(cwd);
   const before = openTicket(cwd, id);
   const me = whoAmI();
-  const unlock = lockClaims(cwd);
-  if (role === "builder") {
+  const refuseUnlessFree = () => {
+    refuseIfStopped(cwd);
+    refuseIfParked(cwd, id);
+    if (role !== "builder") return requireIndependent(before, me, role === "verifier" ? "prove" : "review");
     const night = readFlag("night", cwd);
     const late = night ? Date.now() - Date.parse(night.until) : -1;
     if (late > 0 && late < NIGHT_IS_OVER_MS) throw new Stop("The night shift is over, so nothing new starts. Run: node factory/cli.mjs report");
@@ -95,12 +97,14 @@ export function take({ cwd, args: [id], flags }) {
     const others = openIds(cwd).filter((other) => other !== id && !historyOf(events, other).parked);
     const blocker = blockerOf(claimOf(id, before, events), others.map((other) => readClaim(cwd, other, events)));
     if (blocker) throw new Stop(`${id} waits for ${blocker.id}, which changes the same files. Start it once ${blocker.id} is merged or parked.`);
-  } else requireIndependent(before, me, role === "verifier" ? "prove" : "review");
-  record({ type: "take", ticket: id, role, by: me.name, session: me.session }, cwd);
-  unlock();
+  };
+  refuseUnlessFree();
   git(["checkout", "-q", "--detach", `origin/${branchOf(id)}`], { cwd });
   const setup = failedSetup(before.config, cwd);
   if (setup) throw new Stop(`${before.config.setup} failed:\n${shorten(setup.output, 2000)}`);
+  lockLedger(cwd);
+  refuseUnlessFree();
+  record({ type: "take", ticket: id, role, by: me.name, session: me.session }, cwd);
   const text = git(["show", `HEAD:tickets/${id}.md`], { cwd });
   return `You are the ${role} for ${id}, working as ${me.name}.\n\n${text}`;
 }

@@ -25,7 +25,7 @@ After a merge, run `git pull --ff-only` in the main folder, then `node factory/c
 - After `stop`, `status` starts with `STOPPED` and `new`, `brief`, `take`, `submit`, `update` and `merge` refuse.
 - `resume` without `--rex-said` is refused with `Only Rex can decide this`.
 - `night` says `locked` until two proven tickets are merged. After that it merges proven tickets one at a time, including those that were waiting for another.
-- `report` lists decisions first, then what is ready to merge, and later the open notes.
+- `report` lists decisions first, then what is ready to merge.
 - `notes` prints `No notes for later.` when none are open. `status` counts them when there are any. `notes --done` with a number that isn't open closes nothing and exits 1.
 - `install <folder>` leaves the target project on a new branch with nothing committed.
 - Installing again updates the factory and keeps rules, exceptions, skills and settings the project changed. If the project changed the factory's own code, it refuses and names the files.

@@ -36,10 +36,8 @@ function alternatives(glob) {
   return list ? list[1].split(",").flatMap((part) => alternatives(glob.replace(list[0], () => part))) : [glob];
 }
 
-function shareCharacter(left, right) {
-  const pair = [left, right];
-  return left === right || pair.includes(ANY) || (pair.some((char) => "*?".includes(char)) && !pair.includes("/"));
-}
+const shareCharacter = (left, right) =>
+  left === right || [left, right].includes(ANY) || (/[*?]/.test(left + right) && ![left, right].includes("/"));
 
 function shareFile(one, other) {
   const repeats = (char) => char === ANY || char === "*";

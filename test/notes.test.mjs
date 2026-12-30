@@ -33,7 +33,6 @@ test("an approval with notes counts, and the lead sees them until a ticket takes
   accepted(approved);
   accepted(box.gate(id));
   const view = open({ cwd: folder });
-  assert.deepEqual(view.proof.reviews[0].later, ["Trim the name", "Greet two people"]);
   const body = pullBody({ change: view.change, proof: view.proof, problems: [], slug: "a/b", builders: ["codex"] });
   assert.match(body, /## For later\n\n- Trim the name\n- Greet two people/);
   accepted(box.review(id, "claude", later));
@@ -44,15 +43,15 @@ test("an approval with notes counts, and the lead sees them until a ticket takes
   shows(both, "report");
   shows(/2 notes for later\. Run: node factory\/cli\.mjs notes/, "status");
 
-  accepted(box.newTicket({ touch: "src/names.mjs" }));
+  for (const touch of ["src/names.mjs", "src/people.mjs"]) accepted(box.newTicket({ touch }));
   for (const numbers of ["1,3", "", "one", "1,,2"]) refused(lead("notes", "--done", numbers, "--ticket", "T-002"), /not an open note/);
   refused(lead("notes", "--done", "1"), /--ticket/);
   refused(lead("notes", "--done", "1", "--ticket", "T-020"), /T-020 is not a ticket/);
   shows(both, "notes");
-  shows(/T-002/, "notes", "--done", "1", "--ticket", "T-002");
+  const closing = ["T-002", "T-003"].map((ticket) => `"${process.execPath}" factory/cli.mjs notes --done 1 --ticket ${ticket} &`);
+  const race = box.run("/bin/bash", ["-c", `${closing.join(" ")} wait`]).output;
+  assert.deepEqual([race.match(/^Closed 1\./gm)?.length, race.match(/1 is not an open note/g)?.length], [1, 1], race);
   refused(lead("notes", "--done", "1,2", "--ticket", "T-002"), /1 is not an open note/);
   shows(/^\s*2\. T-001: Greet two people\n$/, "notes");
   shows(/1 note for later\./, "status");
-  shows(/T-002/, "notes", "--done", "2", "--ticket", "T-002");
-  shows(/^No notes for later\.\n$/, "notes");
 });

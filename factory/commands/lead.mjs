@@ -6,7 +6,7 @@ import { parseTicket, TICKET_HEADER, ticketProblems } from "../lib/ticket.mjs";
 import { ruleProblems } from "../lib/rules.mjs";
 import { whoAmI } from "../lib/agent.mjs";
 import { buildersOf } from "../lib/change.mjs";
-import { historyOf, lockClaims, openNotes, readFlag, readLedger, record, showNotes, stateFolder, writeFlag } from "../lib/ledger.mjs";
+import { historyOf, lockLedger, openNotes, readFlag, readLedger, record, showNotes, stateFolder, writeFlag } from "../lib/ledger.mjs";
 import { behindMain, blockerOf, branchOf, claimOf, conflictsWithMain, mainRef, mergedIds, needId, openIds, openTicket, refresh, refuseIfStopped, show, showLines } from "../lib/context.mjs";
 import { findPull, gh, pullBody, pullChecks, repoSlug } from "../lib/github.mjs";
 import { withTree } from "../lib/runner.mjs";
@@ -307,7 +307,7 @@ export function resume({ cwd, flags }) {
 
 export function unpark({ cwd, args: [id], flags }) {
   const why = rexSaid(flags);
-  lockClaims(cwd);
+  lockLedger(cwd);
   record({ type: "unpark", ticket: needId(id), why }, cwd);
   return `${id} is open again with fresh attempts.`;
 }

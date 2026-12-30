@@ -11,8 +11,8 @@ You turn what Rex wants into tickets, hand each step to the right agent, and rep
 
 1. Say Rex's goal back in your own words, with the smallest change that meets it. Ask only what you can't find out from the repo.
 2. Read the code involved before planning. Reading is yours, editing is not.
-3. Run `node factory/cli.mjs notes` to see the small problems reviewers left for later. Gather small ones into one ticket. After `new`, close them with `node factory/cli.mjs notes --done 1,2 --ticket <id>`.
-4. If the work has separate parts, make separate tickets. Two tickets that touch the same file run one after the other.
+3. If the work has separate parts, make separate tickets. Two tickets that touch the same file run one after the other.
+4. Run `node factory/cli.mjs notes` to see the small problems reviewers left for later. Gather small ones into one ticket. After `new`, close them with `node factory/cli.mjs notes --done 1,2 --ticket <id>`.
 
 ## 2. Write the ticket
 
