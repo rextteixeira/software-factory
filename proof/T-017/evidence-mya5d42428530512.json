@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "b29ebf9c5a",
+  "fingerprint": "b7517beebc560596",
+  "at": "2026-12-30T13:04:32.269Z",
+  "covers": [
+    4
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e '\nimport assert from \"node:assert/strict\";\nimport { makeSandbox } from \"./test/helpers/sandbox.mjs\";\nconst box = makeSandbox();\ntry {\n  const lead = box.factory(\"claude\", \"lead\");\n  box.seedTicket(\"T-001\", { builder: \"claude\" });\n  const st = lead([\"status\"]).output;\n  const br = JSON.parse(lead([\"brief\", \"T-001\"]).output);\n  assert.equal(box.build(\"T-001\", undefined, { agent: \"claude\" }).status, 0);\n  assert.equal(box.prove(\"T-001\", \"antigravity\").status, 0);\n  assert.equal(box.review(\"T-001\", \"codex\").status, 0);\n  const g = box.gate(\"T-001\");\n  console.log(`status=${/to build/.test(st) ? \"to-build\" : \"other\"} brief=${br.agent} gate=${g.status}`);\n} finally { box.close(); }\n'",
+  "expect": [
+    "status=to-build brief=claude gate=0"
+  ],
+  "exit": 0,
+  "seconds": 8.9,
+  "output": "status=to-build brief=claude gate=0\n"
+}
