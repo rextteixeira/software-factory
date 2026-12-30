@@ -1,0 +1,20 @@
+{
+  "by": "antigravity",
+  "session": "904caf173d",
+  "fingerprint": "66703ae20dea8655",
+  "at": "2026-12-30T15:27:47.655Z",
+  "covers": [
+    6
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox, WORK } from \"./test/helpers/sandbox.mjs\"; const box = makeSandbox(); try { box.newTicket(); box.build(\"T-001\"); const c1 = box.take(\"T-001\", \"checker\", \"antigravity\"); box.factory(\"antigravity\", \"checker\")([\"evidence\", \"T-001\", \"--covers\", \"1\", \"--run\", \"node src/main.mjs Ada\", \"--expect\", \"Hello Ada!\"], { cwd: c1.folder }); box.factory(\"antigravity\", \"checker\")([\"bounce\", \"T-001\", \"--class\", \"doc\", \"--why\", \"Unclear\", \"--repro\", \"cat docs/features/greeting.md\", \"--summary\", \"Checked result and read the diff.\", \"--tried\", \"Empty name\"], { cwd: c1.folder }); box.build(\"T-001\", { ...WORK, \"src/greet.mjs\": `${WORK[\"src/greet.mjs\"]}export const payment = 1;\\n` }); console.log(\"TAKE:\", box.take(\"T-001\", \"checker\", \"claude\").output.trim()); box.review(\"T-001\", \"antigravity\"); console.log(\"BEFORE:\", box.gate(\"T-001\").output.trim()); box.prove(\"T-001\", \"claude\"); console.log(\"AFTER:\", box.gate(\"T-001\").output.trim()); } finally { box.close(); }'",
+  "expect": [
+    "It needs a verifier and a reviewer, not one checker.",
+    "Older evidence is for different code.",
+    "[second-agent]",
+    "is proven for code"
+  ],
+  "exit": 0,
+  "seconds": 32.9,
+  "output": "TAKE: T-001 is in the full lane, a changed line matches payments. It needs a verifier and a reviewer, not one checker.\nBEFORE: Not proven, so this can't merge:\n  x [evidence] No current evidence for \"Running the app with Ada prints Hello Ada!\". Older evidence is for different code.\n      A verifier or checker runs: node factory/cli.mjs evidence T-001 --covers 1 ...\n  x [second-agent] The full lane needs every result proven by a different agent than the one that reviewed it.\nAFTER: T-001 is proven for code ab65b62d12f5a10f.\n"
+}
