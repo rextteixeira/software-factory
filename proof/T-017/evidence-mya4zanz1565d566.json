@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "1ea2664d57",
+  "fingerprint": "ffa2437ed7e6a9cd",
+  "at": "2026-12-30T12:53:55.663Z",
+  "covers": [
+    7
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { mkdirSync, writeFileSync } from \"node:fs\"; import { join } from \"node:path\"; import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const box = makeSandbox(); try { const empty = box.factory(\"claude\", \"lead\")([\"report\"]).output.split(\"\\n\").slice(-4).join(\"\\n\"); console.log(\"EMPTY:\\n\" + empty); const now = Date.now(); const recent = (m) => new Date(now - m * 60_000).toISOString(); const old = new Date(now - 10 * 3_600_000).toISOString(); const events = [{ type: \"submit\", ticket: \"T-001\", by: \"codex\", fingerprint: \"oldfp\", at: old }, { type: \"bounce\", ticket: \"T-001\", by: \"claude\", fingerprint: \"oldfp\", at: old }, { type: \"submit\", ticket: \"T-002\", by: \"codex\", fingerprint: \"fp2a\", at: recent(30) }, { type: \"bounce\", ticket: \"T-002\", by: \"claude\", fingerprint: \"fp2a\", at: recent(20) }, { type: \"bounce\", ticket: \"T-002\", by: \"antigravity\", fingerprint: \"fp2a\", at: recent(19) }, { type: \"submit\", ticket: \"T-002\", by: \"codex\", fingerprint: \"fp2b\", at: recent(15) }, { type: \"evidence\", ticket: \"T-002\", by: \"antigravity\", fingerprint: \"fp2b\", at: recent(14) }, { type: \"review\", ticket: \"T-002\", by: \"antigravity\", fingerprint: \"fp2b\", at: recent(13) }, { type: \"submit\", ticket: \"T-003\", by: \"antigravity\", fingerprint: \"fp3\", at: recent(10) }, { type: \"bounce\", ticket: \"T-003\", by: \"codex\", fingerprint: \"fp3\", at: recent(9) }]; mkdirSync(join(box.main, \".git/factory\"), { recursive: true }); writeFileSync(join(box.main, \".git/factory/ledger.jsonl\"), events.map(JSON.stringify).join(\"\\n\") + \"\\n\"); const rep = box.factory(\"claude\", \"lead\")([\"report\", \"--hours\", \"2\"]).output.split(\"\\n\").slice(-4).join(\"\\n\"); console.log(\"SEEDED:\\n\" + rep); } finally { box.close(); }'",
+  "expect": [
+    "codex: 1 built, 1 checked, 1 sent back"
+  ],
+  "exit": 0,
+  "seconds": 0.9,
+  "output": "EMPTY:\n- claude: 0 built, 0 checked, 0 sent back\n- codex: 0 built, 0 checked, 0 sent back\n- antigravity: 0 built, 0 checked, 0 sent back\n\nSEEDED:\n- claude: 0 built, 1 checked, 0 sent back\n- codex: 1 built, 1 checked, 1 sent back\n- antigravity: 1 built, 1 checked, 1 sent back\n\n"
+}
