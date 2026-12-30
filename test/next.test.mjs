@@ -128,3 +128,19 @@ test("submit releases a running checker from the previous version", (t) => {
   record({ type: "submit", ticket: "T-001", by: "codex" }, box.main);
   assert.equal(run("next"), run("brief", "T-001"));
 });
+
+test("Rex committing alongside one builder leaves both full-lane checks available", (t) => {
+  const { box, run } = setup(t);
+  const id = "T-001";
+  accepted(box.newTicket({ risk: "high" }));
+  const built = box.build(id);
+  accepted(built);
+  const cwd = built.folder;
+  box.write(cwd, { "docs/features/greeting.md": "# Greeting\n\nRun with Ada.\n" });
+  box.run("git", ["commit", "--no-verify", "-am", "Update greeting\n\nFactory-Builder: rex none"], { cwd });
+  box.run("git", ["push", "origin", "HEAD:factory/T-001"], { cwd });
+  const plan = run("next");
+  for (const [role, agent] of [["verifier", "antigravity"], ["reviewer", "claude"]]) {
+    assert.ok(plan.includes(run("brief", id, "--as", role, "--agent", agent)), plan);
+  }
+});

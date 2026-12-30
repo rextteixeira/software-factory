@@ -66,6 +66,8 @@ test("a replacement and late evidence preserve the first take and final record",
       put(22, "evidence", undefined, "claude");
       put(20, "review", undefined, "claude");
       put(19, "finish");
+      put(16, "evidence", undefined, "claude");
+      put(14, "bounce", undefined, "antigravity");
       put(10, "merge");
     } else {
       put(45, "take", "reviewer", "claude");

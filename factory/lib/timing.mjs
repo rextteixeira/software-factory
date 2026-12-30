@@ -19,7 +19,6 @@ function timing(id, events, now, merged) {
 
   function closeChecks() {
     if (checkStart !== undefined) checking += lastCheck - checkStart;
-    taken.clear();
     pending.clear();
     checkStart = lastCheck = undefined;
   }
@@ -35,6 +34,7 @@ function timing(id, events, now, merged) {
       if (submitted && buildStart === undefined) continue;
       finished = false;
       closeChecks();
+      taken.clear();
       building += at - buildStart;
       buildStart = undefined;
       submitted = true;

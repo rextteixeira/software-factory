@@ -1,3 +1,4 @@
+import { AGENTS } from "./agent.mjs";
 import { laneOf } from "./lane.mjs";
 import { buildersOf } from "./change.mjs";
 import { Stop } from "./shell.mjs";
@@ -25,7 +26,7 @@ export function builderFor(ticket, config, events) {
 }
 
 export function checkBuilders(view) {
-  const builders = new Set(buildersOf(view.change).map((item) => item.name));
+  const builders = new Set(buildersOf(view.change).map((item) => item.name).filter((name) => AGENTS.includes(name)));
   if (view.lane.name === "full" && builders.size >= 2) {
     throw new Stop("Nobody independent is left for the second check. Park this ticket for Rex.");
   }
