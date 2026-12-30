@@ -37,6 +37,8 @@ export function writeFlag(name, value, cwd = process.cwd()) {
   else writeFileSync(file, JSON.stringify(value));
 }
 
+export const PARKED = { park: "parked", close: "closed" };
+
 export function historyOf(events, id) {
   const own = events.filter((event) => event.ticket === id);
   const restart = own.findLastIndex((event) => event.type === "unpark");
@@ -49,7 +51,7 @@ export function historyOf(events, id) {
     began: current.find((event) => event.type === "take" && event.role === "builder")?.at,
     reopened: own[restart]?.at,
     bounces: new Set(current.filter((event) => event.type === "bounce").map((event) => event.fingerprint ?? event.at)).size,
-    parked: current.findLast((event) => event.type === "park") ?? null,
+    parked: current.findLast((event) => Object.hasOwn(PARKED, event.type)) ?? null,
     finished: current.findLast((event) => event.type === "finish") ?? null,
   };
 }
@@ -58,7 +60,7 @@ export function buildingNow(events) {
   const open = new Set();
   for (const event of events) {
     if (event.type === "take" && event.role === "builder") open.add(event.ticket);
-    if (["submit", "park", "finish"].includes(event.type)) open.delete(event.ticket);
+    if (["submit", "park", "close", "finish"].includes(event.type)) open.delete(event.ticket);
   }
   return [...open];
 }

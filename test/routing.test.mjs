@@ -30,7 +30,7 @@ test("new explains the choice and saves it even when the history changes", (t) =
   record({ type: "submit", ticket: "T-001", by: "codex" }, box.main);
   assert.equal(brief().agent, "codex");
   create(2, small, "antigravity", /antigravity.*small.*fast/i);
-  create(3, { ...small, touch: "src/payments.js" }, "codex", /codex.*small.*full/i);
+  create(3, { ...small, risk: "high" }, "codex", /codex.*small.*full/i);
   create(4, { risk: "high" }, "codex", /codex.*normal/i);
   create(5, { difficulty: "hard" }, "claude", /claude.*hard/i);
   record({ type: "submit", ticket: "T-002", by: "antigravity" }, box.main);

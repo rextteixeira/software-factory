@@ -16,7 +16,7 @@ An undo may bring back old code that today's code rules refuse, such as comments
 
 Run `node factory/cli.mjs next` after creating tickets and after each agent reports. Expect the same JSON as `brief` for every available role, both full-lane checks together, and exact lead commands. Waiting lines explain file conflicts, builder limits and decisions. Active roles show the agent and elapsed minutes. A factory park preserves the other running check after unpark. During a night shift, only queued tickets get new builder slots. After the night deadline, expect a reminder to run `report`. Only new builder handoffs pause for up to two hours. Use `next --all` to include replacement handoffs after a worker stops. Run `node --test test/next.test.mjs` to exercise this loop.
 
-Set `difficulty` in the draft to `small`, `normal` (the default) or `hard`. Run `new` without a builder. It prints its choice and why, then `brief` uses the saved choice. Expect Claude for hard work and Codex for normal work even at high risk. Small jobs go to Codex in the full lane. In the fast lane Codex and Antigravity share them by least recent work. Pending assignments count alongside submissions. Three small fast-lane tickets planned together in a new project go to Codex, Antigravity and Codex.
+Set `difficulty` in the draft to `small`, `normal` (the default) or `hard`. Run `new` without a builder. It prints its choice and why, then `brief` uses the saved choice. Expect Claude for hard work and Codex for normal work even at high risk. Small jobs go to Codex in the full lane. In the fast lane, the default, Codex and Antigravity share them by least recent work. Pending assignments count alongside submissions. Three small fast-lane tickets planned together in a new project go to Codex, Antigravity and Codex.
 
 Try `builder: claude` on a normal draft. Creation fails until you add a reason such as `builder_why: Codex reached its usage limit`. The reason appears in the handoff. After submission, `brief T-001 --agent` followed by the builder’s name must refuse a self-check. Run `node --test test/routing.test.mjs` to exercise these cases.
 
@@ -24,13 +24,19 @@ After a builder takes a ticket, run `node factory/cli.mjs status`. Once the curr
 
 `worth a look` asks the lead to check the builder's thread. It sets no deadline and triggers no automatic cancellation. Progress means the builder keeps going. The lead cancels and parks only after two looks at least `lookInAfterMinutes` apart show nothing new.
 
-After proof and review, run `node factory/cli.mjs finish T-001`, then `node factory/cli.mjs status`. On GitHub, `finish` marks the pull request ready for review. If the branch is behind main, run the command shown by `status`, for example `node factory/cli.mjs update T-001`. Then run `status` again. When it shows `node factory/cli.mjs merge T-001`, run that in the main folder, then `git pull --ff-only`.
+After the check, run `node factory/cli.mjs finish T-001`, then `node factory/cli.mjs status`. On GitHub, `finish` marks the pull request ready for review. If the branch is behind main, run the command shown by `status`, for example `node factory/cli.mjs update T-001`. Then run `status` again. When it shows `node factory/cli.mjs merge T-001`, run that in the main folder, then `git pull --ff-only`.
 
 Builders can work on four tickets at once (`limits.parallel`). Tickets whose `touch` lists could match the same file run one after the other. Run `node --test test/parallel.test.mjs` to check both.
 
-**Lanes.** `status` ends each ticket's first line with `(fast lane)` or, for example, `(full lane, risk: high)`. `brief` shows the lane too. A fast ticket needs one checker, a full one needs a verifier and a reviewer. A ticket is full with `risk: high`, `gates: yes` or `changes_tests: yes`, or when a listed file, changed file or changed line matches `fullLane` in `factory.config.json` on main. No field in the ticket asks for the fast lane, and a header line that is repeated, misspelled or can't be read makes it full.
+**Time.** The last line for each ticket in `status` reads, for example, `building 12 min, checking 4 min`. `report` uses the same sums.
 
-`fullLane` holds one search pattern per topic, and capital letters don't matter. A project that leaves a topic out gets the default from `factory/lib/config.mjs`. `selfcheck` names a pattern that can't be used, and until it is fixed every ticket is full.
+**Closing.** Run `node factory/cli.mjs close T-001 --why "not needed"`. The ticket leaves `status` and `next`, tickets waiting for its files can start, and `take` refuses it. Its branch stays on GitHub. `unpark T-001 --rex-said "..."` brings it back.
+
+**Size.** A ticket may change 1500 lines unless the project's `limits.lines` or the ticket's `lines` says otherwise.
+
+**Lanes.** `status` ends each ticket's first line with `(fast lane)` or, for example, `(full lane, risk: high)`. `brief` shows the lane too. Fast is the default and needs one checker. A full ticket needs a verifier and a reviewer. A ticket is full only with `risk: high`, `gates: yes`, a header line that is repeated, misspelled or can't be read, or a listed or changed file whose path matches `fullLane` in `factory.config.json` on main.
+
+`fullLane` holds one search pattern per topic, for file paths only, and capital letters don't matter. For example, `"payments": "src/billing/"`. It is empty until a project adds one. `selfcheck` names a pattern that can't be used, and until it is fixed every ticket is full.
 
 Use `node --test test/github-green.test.mjs test/update-branch.test.mjs` to exercise these outcomes offline.
 

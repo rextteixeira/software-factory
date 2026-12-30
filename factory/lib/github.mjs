@@ -7,7 +7,7 @@ export function repoSlug(cwd = process.cwd()) {
   return /github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?$/.exec(url)?.[1] ?? null;
 }
 
-const ACTIONS_APP = 15368;
+export const ACTIONS_APP = 15368;
 export const WORKFLOWS = ["factory-checks.yml", "factory-proof.yml"];
 
 export function workflowLink(slug, name, content) {
@@ -67,7 +67,7 @@ function evidenceRow(entry, slug, sha, id) {
 
 function reviewRow(entry) {
   const tried = entry.tried.map((item) => `- ${item}`).join("\n");
-  return `**${entry.by}:** ${entry.summary}\n\nTried to break it with:\n${tried}`;
+  return `**${entry.by}:** ${entry.summary}\n\nWhat was run, and what happened:\n${tried}`;
 }
 
 export function pullBody({ change, proof, lane, problems, slug, builders }) {

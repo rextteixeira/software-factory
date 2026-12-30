@@ -11,7 +11,6 @@ test("only successful GitHub checks on the current pull request unlock merge adv
   const id = "T-001";
   accepted(box.newTicket());
   accepted(box.build(id));
-  accepted(box.prove(id));
   accepted(box.review(id));
   accepted(box.newTicket({ title: "Another greeting" }));
   const git = (...args) => box.run("git", args).output.trim();
@@ -61,6 +60,7 @@ esac
   assert.equal(readFileSync(join(box.root, "ready"), "utf8").trim(), "7");
   assert.doesNotMatch(waiting, /merge/i);
   assert.match(readFileSync(join(box.root, "body"), "utf8"), /cli\.mjs merge T-001.*Rex can always go back/);
+  assert.match(readFileSync(join(box.root, "body"), "utf8"), /What was run, and what happened:\n- empty name prints Hello !/);
   pull.isDraft = false;
   runs = [checks, { ...proof, status: "in_progress", conclusion: null }];
   for (const args of [["status"], ["brief", id]]) {

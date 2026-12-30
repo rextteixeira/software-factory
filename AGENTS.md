@@ -9,15 +9,15 @@ This repo is the factory itself: the script, rules and skills that let Claude Co
 <!-- factory:start -->
 ## How work happens here
 
-Rex decides what to build. Three agents do the rest, `node factory/cli.mjs` decides whether work counts, and the lead merges proven work with its `merge` command. Run it with no arguments to see every command.
+Rex decides what to build. One agent builds a ticket, a different one checks it once, and the lead merges it. Risky tickets get two checks. Three agents share these roles, `node factory/cli.mjs` decides whether work counts, and only its `merge` command merges. Run it with no arguments to see every command.
 
 | Your role | Read this first |
 | --- | --- |
 | Rex is talking to you directly | `.agents/skills/factory-lead/SKILL.md` |
 | Builder | `.agents/skills/factory-build/SKILL.md` |
-| Checker | `.agents/skills/factory-check/SKILL.md` |
-| Verifier | `.agents/skills/factory-prove/SKILL.md` |
-| Reviewer | `.agents/skills/factory-review/SKILL.md` |
+| Checker, the usual single check | `.agents/skills/factory-check/SKILL.md` |
+| Verifier, full lane only | `.agents/skills/factory-prove/SKILL.md` |
+| Reviewer, full lane only | `.agents/skills/factory-review/SKILL.md` |
 | Gardener | `.agents/skills/factory-garden/SKILL.md` |
 | Running a night shift | `.agents/skills/factory-night/SKILL.md` |
 | Driving the real app | `.agents/skills/verify-app/SKILL.md` |
@@ -36,10 +36,10 @@ Rex decides what to build. Three agents do the rest, `node factory/cli.mjs` deci
 
 | Rule | Enforced by |
 | --- | --- |
-| No merge without current evidence and an independent review | GitHub check `proof` |
+| No merge without an independent review of the current code | GitHub check `proof` |
 | Tests pass, and new tests fail on the old code | `submit`, and GitHub check `checks` |
 | Builders can't prove or review their own work | Signed commits, `evidence`, `review`, `proof` |
-| Risky tickets get a separate verifier and reviewer | `gate`, which picks the lane from the ticket, the code and `fullLane` on main |
+| Risky tickets get a separate verifier and reviewer | `gate`, which picks the lane from `risk`, `gates` and file paths that match `fullLane` on main |
 | Any code change cancels older proof | Code fingerprint in `proof` |
 | One ticket, one branch, one worktree | `take`, `submit` |
 | Tickets don't change once work starts | `proof` |

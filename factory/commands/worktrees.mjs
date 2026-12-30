@@ -47,7 +47,7 @@ export function worktrees({ cwd, flags }) {
     const change = readChange({ cwd, base, head });
     const { id } = change;
     if (!id || !leadOf(change).name) continue;
-    const active = historyOf(events, id).parked ? "parked" : open.has(id) ? "open" : null;
+    const active = historyOf(events, id).parked?.type === "park" ? "parked" : open.has(id) ? "open" : null;
     const entry = `${id} ${active ?? (merged.has(id) ? "merged" : "closed")}  ${path}`;
     if (active) {
       keep.push(entry);

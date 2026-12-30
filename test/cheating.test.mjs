@@ -73,7 +73,7 @@ test("honest work with proof and review gets through", () => {
 });
 
 test("work without proof or review is refused", () => {
-  const { id } = built();
+  const { id } = built({ risk: "high" });
   const result = box.gate(id);
   refused(result, /\[evidence\]/);
   refused(result, /\[review\]/);
@@ -94,7 +94,7 @@ test("changing the code after it was proven cancels the proof", () => {
   box.run("git", ["fetch", "-q", "origin"], { cwd: folder });
   box.run("git", ["checkout", "-q", "--detach", `origin/factory/${id}`], { cwd: folder });
   commitAndPush(id, folder, { "src/greet.mjs": "export function greet(name) {\n  return `Hello ${name}!!`;\n}\n" });
-  refused(box.gate(id), /Older evidence is for different code/);
+  refused(box.gate(id), /older review is for different code/);
 });
 
 test("evidence that does not show the result is not saved", () => {
@@ -248,7 +248,7 @@ test("proof survives an unrelated change on main, but not one to the same file",
   land({ "README.md": "# Greeter\n" });
   accepted(box.gate(id));
   land({ "src/greet.mjs": "export function greet(name) {\n  return `Hello ${name}`;\n}\n\nexport const version = 2;\n" });
-  refused(box.gate(id), /Older evidence is for different code/);
+  refused(box.gate(id), /older review is for different code/);
 });
 
 test("code can't hide in the proof folder", () => {

@@ -46,7 +46,7 @@ function project(t) {
   const cancelled = (ticket = id) => {
     const gate = box.gate(ticket);
     assert.equal(gate.status, 1);
-    refused(gate, /Older evidence is for different code/);
+    refused(gate, /older review is for different code/);
     refused(gate, /No current review/);
     const status = box.factory("claude", "lead")(["status"]).output;
     assert.match(status.split("\n").find((line) => line.startsWith(ticket)), /next: checker/);

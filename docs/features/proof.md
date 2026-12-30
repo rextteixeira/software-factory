@@ -1,10 +1,12 @@
 # Proof
 
-**What it does.** Records what the real app did and who checked the code, tied to that exact code.
+**What it does.** Records who checked the code, what they ran and what happened, tied to that exact code.
 
-**How to get to it.** In the fast lane one checker runs `evidence` and `review`. In the full lane a verifier runs `evidence` and a different agent runs `review`. Any of them can run `bounce`. GitHub runs `gate` and `ci-checks` on every pull request.
+**How to get to it.** In the fast lane, which is the default, one checker runs `review`. That is all `gate` asks for. `evidence` is optional there, for a picture that tests can't replace. In the full lane a verifier runs `evidence` and a different agent runs `review`. Any of them can run `bounce`. GitHub runs `gate` and `ci-checks` on every pull request.
 
 **How to drive it.** `node --test test/cheating.test.mjs` walks the whole path with stand-in agents.
+
+**After a send-back.** The builder submits again. `brief` for the checker names the same agent if that agent built no part of it, lists what was sent back and prints one `git diff` command. Run it in the checker's worktree. It shows what changed since that look, without proof files, and includes anything merged in from main. The new code needs a new review.
 
 **Leaving notes for later.** The reviewer adds `--later "small problem"` to `review`, once per note. The approval counts as usual. `finish`, `report` and the pull request show the notes, and `notes` lists them. Run `node --test test/notes.test.mjs`.
 
@@ -14,15 +16,16 @@
 
 **What proves it works.**
 
-- `evidence` prints `Saved. Every result has evidence.` when nothing is missing.
+- Without a review of the current code, `gate` refuses with `[review]`. With one from an agent that neither built nor planned the ticket, a fast ticket passes without evidence. The pull request lists what the checker ran under `What was run, and what happened`.
+- In the full lane, `evidence` prints `Saved. Every result has evidence.` when nothing is missing.
 - `gate` prints `is proven for code` and a fingerprint.
-- After any code change, `gate` refuses with `Older evidence is for different code`.
+- After any code change, `gate` refuses with `The older review is for different code`.
 - A builder who runs `review` is refused with `can't review it`.
 - A `--later` note with a secret or a home folder path is refused with `Not saved`, and so is the review.
 - After `bounce`, only new code or Rex clears the block. Rex's overrule covers the rejections made so far, not later ones.
 - In the full lane, every result needs evidence from a different agent than the reviewer. Otherwise `gate` refuses with `[second-agent]`, also when a ticket became full after a checker approved it.
 - In the full lane, after one of them sends the code back, `status` keeps `sent back` and names the other until it finishes. Then it shows `next: builder`, and `brief` lists every problem. Send-backs of the same code count once towards `limits.bounces`. When that limit parks the ticket, `bounce` still saves the rest of what the check found. Run `node --test test/fast-lane.test.mjs` to check this and the lanes.
 
-**When bringing main in cancels proof.** If main changed a file the ticket's commits also changed, bringing main into the branch cancels the older evidence and review. This holds however the versions were combined, even when a builder keeps only the ticket's version or git merges without a conflict. It happens again each time main changes the file, even when main only puts an earlier version back. If main changed none of the ticket's files, the proof stays valid. Run `node --test test/main-changed.test.mjs` to check both.
+**When bringing main in cancels proof.** If main changed a file the ticket's commits also changed, bringing main into the branch cancels the older review and evidence. This holds however the versions were combined, even when a builder keeps only the ticket's version or git merges without a conflict. It happens again each time main changes the file, even when main only puts an earlier version back. If main changed none of the ticket's files, the proof stays valid. Run `node --test test/main-changed.test.mjs` to check both.
 
 **Traps.** Evidence marked `--local` was not repeated by GitHub. A picture shows one moment, so look at it yourself.

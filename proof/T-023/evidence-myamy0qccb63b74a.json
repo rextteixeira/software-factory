@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "1eb7d0c180",
+  "fingerprint": "34a1f8ab4b07a3f1",
+  "at": "2026-12-30T21:16:39.569Z",
+  "covers": [
+    4
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { makeSandbox } from \\\"./test/helpers/sandbox.mjs\\\"; import { timing } from \\\"./factory/lib/timing.mjs\\\"; const t0 = Date.parse(\\\"2026-12-30T12:00:00Z\\\"); const at = (m) => new Date(t0 + m * 60000).toISOString(); const ev = [{ type: \\\"new\\\", ticket: \\\"T-001\\\", at: at(0) }, { type: \\\"take\\\", ticket: \\\"T-001\\\", role: \\\"builder\\\", by: \\\"codex\\\", at: at(0) }, { type: \\\"submit\\\", ticket: \\\"T-001\\\", by: \\\"codex\\\", at: at(5) }, { type: \\\"take\\\", ticket: \\\"T-001\\\", role: \\\"checker\\\", by: \\\"antigravity\\\", at: at(6) }, { type: \\\"review\\\", ticket: \\\"T-001\\\", by: \\\"antigravity\\\", at: at(10) }, { type: \\\"take\\\", ticket: \\\"T-001\\\", role: \\\"reviewer\\\", by: \\\"claude\\\", at: at(12) }, { type: \\\"park\\\", ticket: \\\"T-001\\\", by: \\\"claude\\\", at: at(15) }]; console.log(\\\"PARKED_SECOND:\\\", timing(ev, false, t0 + 20 * 60000)[0]); console.log(\\\"OPEN_SAME_MIN:\\\", timing(ev.slice(0, 6), false, t0 + 12 * 60000)[0]); const box = makeSandbox(); try { box.newTicket(); const st = box.run(process.execPath, [\\\"factory/cli.mjs\\\", \\\"status\\\"]).output.split(\\\"\\\\n\\\").find(l => l.includes(\\\"building \\\"))?.trim(); const rp = box.run(process.execPath, [\\\"factory/cli.mjs\\\", \\\"report\\\"]).output.split(\\\"\\\\n\\\").find(l => l.startsWith(\\\"- T-001:\\\")); console.log(\\\"MATCH:\\\", Boolean(st && rp && rp.includes(st)), st); } finally { box.close(); }\"",
+  "expect": [
+    "PARKED_SECOND: building 5 min, checking 4 min",
+    "OPEN_SAME_MIN: building 5 min, checking 4 min",
+    "MATCH: true building 0 min, checking 0 min"
+  ],
+  "exit": 0,
+  "seconds": 10.4,
+  "output": "PARKED_SECOND: building 5 min, checking 4 min\nOPEN_SAME_MIN: building 5 min, checking 4 min\nMATCH: true building 0 min, checking 0 min\n"
+}

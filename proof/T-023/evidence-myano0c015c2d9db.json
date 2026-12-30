@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "63521abdb9",
+  "fingerprint": "69d475c00496af44",
+  "at": "2026-12-30T21:36:57.546Z",
+  "covers": [
+    1
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { makeSandbox } from \\\"./test/helpers/sandbox.mjs\\\"; import { openTicket } from \\\"./factory/lib/context.mjs\\\"; import { pullBody } from \\\"./factory/lib/github.mjs\\\"; import { buildersOf } from \\\"./factory/lib/change.mjs\\\"; const box = makeSandbox(); try { box.newTicket(); box.build(\\\"T-001\\\"); const b = box.gate(\\\"T-001\\\"); console.log(\\\"BEFORE:\\\", b.ok, b.output.includes(\\\"[review]\\\")); const c = box.take(\\\"T-001\\\", \\\"checker\\\", \\\"antigravity\\\"); box.factory(\\\"antigravity\\\", \\\"checker\\\")([\\\"review\\\", \\\"T-001\\\", \\\"--summary\\\", \\\"Checked greeting with Ada and empty name.\\\", \\\"--tried\\\", \\\"result 1: node src/main.mjs Ada printed Hello Ada!\\\"], { cwd: c.folder }); const a = box.gate(\\\"T-001\\\"); console.log(\\\"AFTER:\\\", a.ok, a.output.includes(\\\"T-001 is proven for code\\\")); const v = openTicket(box.main, \\\"T-001\\\"); const body = pullBody({ change: v.change, proof: v.proof, lane: v.lane, problems: [], slug: \\\"o/r\\\", builders: buildersOf(v.change).map(x => x.name) }); console.log(\\\"PR_HAS_RUN:\\\", body.includes(\\\"What was run, and what happened:\\\"), \\\"PR_NO_EV:\\\", !body.includes(\\\"## Evidence\\\"), \\\"PR_TRIED:\\\", body.includes(\\\"result 1: node src/main.mjs Ada printed Hello Ada!\\\")); } finally { box.close(); }\"",
+  "expect": [
+    "BEFORE: false true",
+    "AFTER: true true",
+    "PR_HAS_RUN: true PR_NO_EV: true PR_TRIED: true"
+  ],
+  "exit": 0,
+  "seconds": 5.1,
+  "output": "BEFORE: false true\nAFTER: true true\nPR_HAS_RUN: true PR_NO_EV: true PR_TRIED: true\n"
+}
