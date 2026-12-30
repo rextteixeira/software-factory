@@ -30,6 +30,15 @@ export function checkProblem(view, name, commits = view.change.commits) {
   return checkProblem(view, record.follows, earlier.commits.filter((item) => item.commit !== commit));
 }
 
+export function splitRepeated(view) {
+  const { change, proof } = view;
+  const current = proof.evidence.filter((record) => record.fingerprint === change.fingerprint && record.follows !== undefined);
+  const reasons = new Map([...new Set(current.map((record) => record.follows))].map((name) => [name, checkProblem(view, name)]));
+  const lapsed = current.map((record) => ({ ...record, reason: reasons.get(record.follows) })).filter((record) => record.reason);
+  const names = lapsed.map((record) => record.name);
+  return { ...proof, lapsed, evidence: proof.evidence.filter((record) => !names.includes(record.name)) };
+}
+
 function repeatable({ change, proof }, { fingerprint }) {
   const commands = proof.evidence.filter((record) =>
     record.fingerprint === fingerprint && record.kind === "command" && !record.local

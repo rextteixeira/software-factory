@@ -159,7 +159,7 @@ export function proofProblems(change, proof, lane, recheckProblem) {
   if (!ticket) return [];
   const builders = buildersOf(change);
   const found = proof.broken.map((message) => problem("broken-proof", message));
-  for (const record of [...proof.evidence, ...proof.reviews, ...proof.bounces, ...proof.overrules]) {
+  for (const record of [...proof.evidence, ...proof.lapsed, ...proof.reviews, ...proof.bounces, ...proof.overrules]) {
     if (!commitOf(change, record)) {
       found.push(problem("forged-proof", `${record.name} says ${record.by} made it, but its commit is not signed by that agent, or it was edited later.`, "Remove it and record the proof again with the factory command."));
     }
@@ -171,7 +171,8 @@ export function proofProblems(change, proof, lane, recheckProblem) {
   const own = proof.evidence.some((record) => current(record) && !independent(record, builders));
   ticket.doneWhen.forEach((text, index) => {
     if (evidence.some((record) => record.covers.includes(index + 1))) return;
-    const why = own ? " The builder can't prove its own work." : stale ? " Older evidence is for different code." : "";
+    const lapsed = proof.lapsed.find((record) => record.covers.includes(index + 1));
+    const why = own ? " The builder can't prove its own work." : lapsed ? ` What the script repeated after a fix no longer counts, because ${lapsed.reason}.` : stale ? " Older evidence is for different code." : "";
     found.push({ ...problem("evidence", `No current evidence for "${text}".${why}`, `A verifier or checker runs: node factory/cli.mjs evidence ${change.id} --covers ${index + 1} ...`), result: index + 1 });
   });
   const approvals = proof.reviews.filter((record) => current(record) && canReview(change, record));

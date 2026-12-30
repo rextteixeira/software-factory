@@ -6,7 +6,7 @@ import { readProof } from "./proof.mjs";
 import { leakRules } from "./rules.mjs";
 import { proofProblems, staticProblems } from "./gate.mjs";
 import { laneOf } from "./lane.mjs";
-import { checkProblem } from "./recheck.mjs";
+import { checkProblem, splitRepeated } from "./recheck.mjs";
 import { historyOf, readFlag } from "./ledger.mjs";
 import { overlap } from "./glob.mjs";
 
@@ -48,8 +48,9 @@ export function open({ cwd, base = mainRef(cwd), head = "HEAD" }) {
   const code = staticProblems(change, config, book);
   const lane = laneOf(change, config);
   const view = { cwd, base, config, book, change, proof, code, lane };
-  const missing = change.work.length ? proofProblems(change, proof, lane, ({ name }) => checkProblem(view, name)) : [];
-  return { ...view, missing };
+  const counted = splitRepeated(view);
+  const missing = change.work.length ? proofProblems(change, counted, lane, ({ name }) => checkProblem(view, name)) : [];
+  return { ...view, proof: counted, missing };
 }
 
 export function openTicket(cwd, id) {

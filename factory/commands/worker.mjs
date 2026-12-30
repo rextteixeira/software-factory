@@ -116,10 +116,11 @@ export function take({ cwd, args: [id], flags }) {
   return `You are the ${role} for ${id}, working as ${me.name}.\n\n${text}${advice}`;
 }
 
-function runAgain(cwd, id, view, me, { command, expect, covers }) {
+function runAgain(cwd, id, view, me, follows, { command, expect, covers }) {
   console.error(`running again: ${command}`);
   try {
-    saveEvidence(cwd, id, view, me, covers, commandEvidence(cwd, id, { run: command, expect }, view));
+    store(cwd, id, "evidence", view, { ...signature(view, me), covers, follows, ...commandEvidence(cwd, id, { run: command, expect }, view) });
+    record({ type: "evidence", ticket: id, by: me.name, covers }, cwd);
     return null;
   } catch (error) {
     if (!(error instanceof Stop)) throw error;
@@ -136,21 +137,14 @@ function startCheck(cwd, id, me, taken) {
   record({ ...taken, fingerprint, follows: last?.name }, cwd);
   if (refusal) return `Do a full check, because ${refusal}.`;
   const accepted = new Set(overrules.flatMap((item) => item.clears));
-  const failures = [];
-  const unproven = new Set();
-  for (const entry of commands) {
-    const failure = runAgain(cwd, id, view, me, entry);
-    if (!failure) continue;
-    failures.push(failure);
-    entry.covers.forEach((result) => unproven.add(result));
-  }
-  for (const { result } of confirmCurrent(cwd, view).missing) if (result) unproven.add(result);
+  const failures = commands.map((entry) => ({ ...entry, why: runAgain(cwd, id, view, me, last.name, entry) })).filter((entry) => entry.why);
+  const unproven = new Set([...failures.flatMap((entry) => entry.covers), ...confirmCurrent(cwd, view).missing.map((item) => item.result)]);
   const list = (title, items) => items.length > 0 && `${title}\n${items.map((item) => `- ${item}`).join("\n")}`;
   return [
     `This checks a fix. It builds on the whole check ${last.by} saved as ${last.name}. Commands run again and saved as your evidence: ${commands.length - failures.length} of ${commands.length}.`,
     list("First repeat each problem that was sent back:", bounces.map((item) => `${item.why}${accepted.has(item.name) ? " (Rex accepted this one)" : ""}`)),
     `Then read exactly what changed since that check, and follow the callers:\ngit diff ${commit} HEAD -- . ":(exclude)proof"`,
-    list("These commands could not be saved as evidence again:", failures),
+    list("These commands could not be saved as evidence again:", failures.map((entry) => entry.why)),
     list("These results still need proof by hand:", ticket.doneWhen.map((text, index) => `${index + 1}. ${text}`).filter((_, index) => unproven.has(index + 1))),
     "When in doubt, do a full check.",
   ].filter(Boolean).join("\n\n");
@@ -244,16 +238,13 @@ function commandEvidence(cwd, id, flags, view) {
   return { kind: "command", command: flags.run, expect: flags.expect, exit: 0, seconds: result.seconds, output, ...local };
 }
 
-function saveEvidence(cwd, id, view, me, covers, shown, picture) {
-  store(cwd, id, "evidence", view, { ...signature(view, me), covers, ...shown }, picture);
-  record({ type: "evidence", ticket: id, by: me.name, covers }, cwd);
-}
-
 export function evidence({ cwd, args: [id], flags }) {
   const { view, me } = openToJudge(cwd, id, "prove");
   const covers = parseCovers(flags.covers, view.change.ticket.doneWhen.length);
+  const signed = { ...signature(view, me), covers };
   const shown = flags.picture ? pictureEvidence(flags) : commandEvidence(cwd, id, flags, view);
-  saveEvidence(cwd, id, view, me, covers, shown, flags.picture);
+  store(cwd, id, "evidence", view, { ...signed, ...shown }, flags.picture);
+  record({ type: "evidence", ticket: id, by: me.name, covers }, cwd);
   const left = confirmCurrent(cwd, view).missing.filter((item) => item.code === "evidence").map((item) => item.message);
   return left.length ? `Saved. Still missing:\n${left.map((item) => `  - ${item}`).join("\n")}` : "Saved. Every result has evidence.";
 }

@@ -25,10 +25,10 @@ const fixed = { [greet]: 'export function greet(name) {\n  return `Hello ${name 
 const whole = ["--summary", "Ran every result and read the whole change.", "--tried", "an empty name prints Hello !"];
 const ada = ["--covers", "1", "--run", "node src/main.mjs Ada", "--expect", "Hello Ada!"];
 
-function project(t, work = WORK) {
+function project(t, work = WORK, fields = { body }) {
   const box = makeSandbox();
   t.after(() => box.close());
-  accepted(box.newTicket({ body }));
+  accepted(box.newTicket(fields));
   accepted(box.build(id, work));
   const picture = join(box.root, "shot.png");
   writeFileSync(picture, Buffer.from("89504e47", "hex"));
@@ -44,11 +44,12 @@ function project(t, work = WORK) {
   const greets = (word) => ["--covers", "2", "--run", "node src/main.mjs", "--expect", `Hello ${word}!`];
   const records = (folder, type) => readdirSync(join(folder, `proof/${id}`)).filter((name) => name.startsWith(type) && name.endsWith(".json"))
     .map((name) => ({ name, ...readJson(join(folder, `proof/${id}/${name}`)) }));
+  const setLane = (fullLane) => box.seedProject({ [CONFIG_FILE]: JSON.stringify({ ...readJson(join(box.main, CONFIG_FILE)), ...fullLane }) });
   const tip = () => {
     box.run("git", ["fetch", "-q", "origin"]);
     return box.run("git", ["rev-parse", `origin/factory/${id}`]).output.trim();
   };
-  return { box, checker, byHand, greets, records, tip };
+  return { box, checker, byHand, greets, records, tip, setLane };
 }
 
 function sentBack(t) {
@@ -63,7 +64,7 @@ function sentBack(t) {
 }
 
 test("after a fix the checker proves again only what the script could not repeat", (t) => {
-  const { box, checker, byHand, greets, records, tip } = sentBack(t);
+  const { box, checker, byHand, greets, records, tip, setLane } = sentBack(t);
   const second = checker("claude");
   const [reason, check] = records(second.folder, "bounce").sort((a) => (a.summary ? 1 : -1));
   assert.deepEqual([reason.summary, check.role, check.tried], [undefined, "checker", [whole[3]]]);
@@ -74,7 +75,7 @@ test("after a fix the checker proves again only what the script could not repeat
   const difference = box.run("/bin/bash", ["-c", /^git diff .*$/m.exec(second.says)[0]], { cwd: second.folder }).output;
   assert.deepEqual(difference.match(/^diff .*$/gm), [`diff --git a/${greet} b/${greet}`]);
   const mine = records(second.folder, "evidence").filter((item) => item.by === "claude");
-  assert.deepEqual(mine.map((item) => [item.command, item.covers]), [[ada[3], [1]]]);
+  assert.deepEqual(mine.map((item) => [item.command, item.covers, item.follows]), [[ada[3], [1], check.name]]);
 
   accepted(second.command("review", ...whole));
   const early = box.gate(id);
@@ -88,13 +89,12 @@ test("after a fix the checker proves again only what the script could not repeat
   const proof = { evidence: [], reviews: [review], overrules: [] };
   assert.ok(pullBody({ change, proof, lane: { name: "fast" }, problems: [], slug: "a/b", builders: [] }).includes(`builds on the whole check in \`${check.name}\``));
 
-  const config = readJson(join(box.main, CONFIG_FILE));
-  box.seedProject({ [CONFIG_FILE]: JSON.stringify({ ...config, fullLane: { greetings: "hello" } }) });
+  setLane({ fullLane: { greetings: "hello" } });
   accepted(second.command("review", ...whole));
   assert.deepEqual(records(second.folder, "review").map((item) => item.follows), [check.name, check.name]);
   refused(box.gate(id), /the ticket is in the full lane now\. A full check is needed/);
   refused(box.take(id, "checker", "claude"), /full lane/);
-  box.seedProject({ [CONFIG_FILE]: JSON.stringify(config) });
+  setLane();
   accepted(box.gate(id));
   const approved = tip();
   box.seedProject({ [page]: "# Another greeting\n" });
@@ -103,6 +103,8 @@ test("after a fix the checker proves again only what the script could not repeat
   const third = checker("claude");
   assert.match(third.says, /Do a full check, because main changed the ticket's files since bounce-/);
   accepted(third.command("review", ...whole));
+  refused(box.gate(id), /"Running the app with Ada prints Hello Ada!"\. What the script repeated after a fix no longer counts, because main changed/);
+  third.proves(ada);
   accepted(box.gate(id));
 });
 
@@ -205,6 +207,23 @@ test("a builder's own command is never repeated as somebody else's evidence", (t
   const { says } = checker("claude");
   assert.doesNotMatch(says, /Easy/);
   assert.match(says, /: 0 of 1\.[\s\S]*Not saved, because it contains something the home-path rule blocks[\s\S]*by hand:\n- 1\. .*\n- 2\. /);
+});
+
+test("what the script repeated after a fix is no proof once main moves the ticket to the full lane", (t) => {
+  const { box, checker, setLane } = project(t, WORK, {});
+  const first = checker("antigravity");
+  first.proves(ada);
+  accepted(first.bounce("Odd page", ...whole));
+  accepted(box.build(id, { [page]: "# Hello Ada!\n" }));
+  assert.match(checker("claude").says, /: 1 of 1\./);
+  setLane({ fullLane: { greetings: "hello" } });
+  accepted(box.review(id, "antigravity"));
+  refused(box.gate(id), /\[evidence\] No current evidence for "Running the app with Ada.*because the ticket is in the full lane now/);
+  accepted(box.prove(id, "antigravity"));
+  refused(box.gate(id), /\[second-agent\]/);
+  assert.match(box.factory("claude", "lead")(["brief", id, "--as", "reviewer"]).output, /"agent": ?"claude"/);
+  accepted(box.review(id, "claude"));
+  accepted(box.gate(id));
 });
 
 test("nothing carries over from a check in the full lane", (t) => {
