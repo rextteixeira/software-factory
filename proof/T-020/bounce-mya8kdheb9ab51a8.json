@@ -1,0 +1,9 @@
+{
+  "by": "claude",
+  "session": "592c6e1781",
+  "fingerprint": "c22327d9b4f11919",
+  "at": "2026-12-30T14:34:18.806Z",
+  "role": "reviewer",
+  "class": "wrong-builder-count",
+  "why": "A commit by Rex counts as one of the two agents, so a full-lane ticket built by one agent plus Rex is refused both checks. next and brief say nobody independent is left and to park, though two agents are free. docs/design.md tells Rex to make exactly this commit on workflow tickets. On main both handoffs print, and the gate accepts the resulting proof on this branch too. checkBuilders in factory/lib/routing.mjs should count only names in AGENTS, with a test. Shown by: In a sandbox: new ticket with risk: high, codex takes, builds and submits. Then push a commit to factory/T-001 that edits docs/features/greeting.md, with the message line 'Factory-Builder: rex none'. Run next and brief T-001. Both print 'Nobody independent is left for the second check', instead of verifier antigravity and reviewer claude."
+}

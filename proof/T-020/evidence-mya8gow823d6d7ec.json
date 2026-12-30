@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "8f162ad26d",
+  "fingerprint": "c22327d9b4f11919",
+  "at": "2026-12-30T14:31:23.314Z",
+  "covers": [
+    1
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const box = makeSandbox(); try { for (let i = 1; i <= 3; i++) { const r = box.newTicket({ difficulty: \"small\" }); console.log(i, r.output.split(\"\\n\")[1]); } } finally { box.close(); }'",
+  "expect": [
+    "1 Builder: codex (small job in the fast lane, codex has had no work here).",
+    "2 Builder: antigravity (small job in the fast lane, antigravity has had no work here).",
+    "3 Builder: codex (small job in the fast lane, codex had work least recently)."
+  ],
+  "exit": 0,
+  "seconds": 3.6,
+  "output": "1 Builder: codex (small job in the fast lane, codex has had no work here).\n2 Builder: antigravity (small job in the fast lane, antigravity has had no work here).\n3 Builder: codex (small job in the fast lane, codex had work least recently).\n"
+}

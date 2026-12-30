@@ -1,5 +1,5 @@
 import { AGENTS } from "../lib/agent.mjs";
-import { buildersOf } from "../lib/change.mjs";
+import { checkBuilders } from "../lib/routing.mjs";
 import { refresh, refuseIfStopped } from "../lib/context.mjs";
 import { buildingNow, readFlag, readLedger } from "../lib/ledger.mjs";
 import { allTickets, handoff, progress } from "./lead.mjs";
@@ -28,6 +28,7 @@ function actions(row, events, busy, all, cutoff) {
     if (busy.size >= view.config.limits.parallel) return [`${id} next: waiting  Builder limit reached by ${[...busy].join(", ")}.`];
     busy.add(id);
   }
+  const builders = next === "builder" ? null : checkBuilders(view);
   const roles = [next];
   if (next === "verifier" && row.state !== "sent back" && view.missing.some((item) => item.code === "review")) roles.push("reviewer");
   return roles.flatMap((role) => {
@@ -37,8 +38,7 @@ function actions(row, events, busy, all, cutoff) {
     const other = active.get(roles.find((item) => item !== role));
     const flags = { as: role, replace: !!take };
     if (other) {
-      const builders = buildersOf(view.change);
-      flags.agent = AGENTS.find((name) => name !== other.by && !builders.some((builder) => builder.name === name));
+      flags.agent = AGENTS.find((name) => name !== other.by && !builders.has(name));
       if (!flags.agent) return [...lines, `${id} next: rex  No independent ${role} available.`];
     }
     lines.push(handoff(row, view, events, flags));
@@ -56,6 +56,9 @@ export function next({ cwd, flags }) {
   const rows = allTickets(cwd, { events });
   const lines = rows.flatMap((row) => {
     try {
+      if (late <= 0 && night?.queue.length && !night.queue.includes(row.id) && row.next === "builder" && !busy.has(row.id)) {
+        return [`${row.id} next: waiting  Outside the night queue.`];
+      }
       return actions(row, events, busy, flags.all, late > 0 && late < 2 * 3600000);
     } catch (error) {
       return [`${row.id} next: lead  ${error.message}`];

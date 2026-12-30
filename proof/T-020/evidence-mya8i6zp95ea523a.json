@@ -1,0 +1,18 @@
+{
+  "by": "antigravity",
+  "session": "8f162ad26d",
+  "fingerprint": "c22327d9b4f11919",
+  "at": "2026-12-30T14:32:34.164Z",
+  "covers": [
+    7
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const box = makeSandbox(); try { for (const [i, val] of [[1, \"\\u00a0\"], [2, \" \\t\\u00a0\\u2003\\u3000\"]]) { box.newTicket({ difficulty: \"hard\", builder: val, touch: `src/f${i}.mjs` }); const id = `T-00${i}`; const line = box.run(\"git\", [\"show\", `origin/factory/${id}:tickets/${id}.md`]).output.match(/^builder:.*$/gm); console.log(id, JSON.stringify(line)); } } finally { box.close(); }'",
+  "expect": [
+    "T-001 [\"builder: claude\"]",
+    "T-002 [\"builder: claude\"]"
+  ],
+  "exit": 0,
+  "seconds": 2.9,
+  "output": "T-001 [\"builder: claude\"]\nT-002 [\"builder: claude\"]\n"
+}

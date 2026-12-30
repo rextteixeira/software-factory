@@ -113,7 +113,7 @@ export function report({ cwd, flags }) {
     `\nSince ${new Date(since).toLocaleString()}: ${count("submit")} submitted, ${count("submit-failed")} failed attempts, ${split.bounces} sent back, ${count("park")} parked.`,
     ...split.lines,
     "\n## Time by ticket",
-    ...timings(events, since, mergedIds(cwd)),
+    ...timings(events, since, mergedIds(cwd), rows.map((row) => row.id)),
   ].join("\n");
 }
 

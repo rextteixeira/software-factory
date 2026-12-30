@@ -123,3 +123,26 @@ for (const [name, versions, expected] of [
     assert.ok(result.output.includes(`claude: 1 built, 0 checked, ${expected} sent back`), result.output);
   });
 }
+
+test("new shares three planned small jobs before anyone submits", (t) => {
+  const { box } = project(t);
+  for (const agent of ["codex", "antigravity", "codex"]) {
+    const result = box.newTicket({ difficulty: "small" });
+    accepted(result);
+    assert.ok(result.output.includes(`Builder: ${agent} `), result.output);
+  }
+});
+
+test("new saves its pick over Unicode whitespace", (t) => {
+  const { box, brief } = project(t);
+  accepted(box.newTicket({ difficulty: "hard", builder: "\t\u00a0\u2003" }));
+  assert.equal(brief().agent, "claude");
+});
+
+test("brief refuses the verifier as the full-lane reviewer", (t) => {
+  const { box, lead } = project(t);
+  accepted(box.newTicket({ risk: "high" }));
+  accepted(box.build("T-001"));
+  accepted(box.prove("T-001"));
+  refused(lead(["brief", "T-001", "--as", "reviewer", "--agent", "antigravity"]), /other check/);
+});

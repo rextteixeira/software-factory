@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "8f162ad26d",
+  "fingerprint": "c22327d9b4f11919",
+  "at": "2026-12-30T14:32:10.120Z",
+  "covers": [
+    4
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; import { record } from \"./factory/lib/ledger.mjs\"; const box = makeSandbox(); try { box.seedTicket(\"T-001\"); const put = (m, type, role) => record({ ticket: \"T-001\", type, role }, box.main, new Date(Date.now() - m * 60000)); put(90, \"new\"); put(80, \"take\", \"builder\"); put(70, \"submit\"); put(60, \"take\", \"reviewer\"); put(55, \"review\"); put(50, \"finish\"); put(20, \"take\", \"reviewer\"); put(15, \"review\"); put(10, \"finish\"); const out = box.factory(\"claude\")([\"report\"]).output; console.log(out.slice(out.indexOf(\"## Time by ticket\"))); } finally { box.close(); }'",
+  "expect": [
+    "T-001: building 10 min, checking 10 min, waiting 70 min, total 90 min, 1 round"
+  ],
+  "exit": 0,
+  "seconds": 3.4,
+  "output": "## Time by ticket\n- T-001: building 10 min, checking 10 min, waiting 70 min, total 90 min, 1 round\n\n"
+}

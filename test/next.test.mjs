@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { record, writeFlag } from "../factory/lib/ledger.mjs";
-import { accepted } from "./helpers/expect.mjs";
+import { accepted, refused } from "./helpers/expect.mjs";
 import { makeSandbox } from "./helpers/sandbox.mjs";
 
 function setup(t) {
@@ -96,4 +96,51 @@ test("a limit park keeps the other check running after unpark", (t) => {
   run("unpark", "T-001", "--rex-said", "continue");
   assert.match(run("next"), /T-001 verifier antigravity started/);
   assert.doesNotMatch(run("next"), /"role": "verifier"/);
+});
+
+test("two full-lane builders leave no independent second check", (t) => {
+  const { box, run } = setup(t);
+  accepted(box.newTicket({ risk: "high" }));
+  accepted(box.build("T-001"));
+  accepted(box.build("T-001", { "docs/features/greeting.md": "# Greeting\n\nRun with Ada.\n" }, { agent: "claude" }));
+  const reason = /nobody independent.*second check.*park/i;
+  const plan = run("next");
+  assert.match(plan, reason);
+  assert.doesNotMatch(plan, /"task"/);
+  refused(box.factory("claude", "lead")(["brief", "T-001"]), reason);
+});
+
+test("a queued builder gets the last slot ahead of an earlier unqueued ticket", (t) => {
+  const { box, run } = setup(t);
+  accepted(box.newTicket());
+  accepted(box.newTicket({ touch: "src/free.mjs" }));
+  writeFlag("night", { queue: ["T-002"], until: new Date(Date.now() + 3600000) }, box.main);
+  const plan = run("next");
+  assert.ok(plan.includes(run("brief", "T-002")), plan);
+  assert.ok(!plan.includes(run("brief", "T-001")));
+});
+
+test("submit releases a running checker from the previous version", (t) => {
+  const { box, run } = setup(t);
+  accepted(box.newTicket());
+  accepted(box.build("T-001"));
+  record({ type: "take", ticket: "T-001", role: "checker", by: "claude" }, box.main);
+  record({ type: "submit", ticket: "T-001", by: "codex" }, box.main);
+  assert.equal(run("next"), run("brief", "T-001"));
+});
+
+test("Rex committing alongside one builder leaves both full-lane checks available", (t) => {
+  const { box, run } = setup(t);
+  const id = "T-001";
+  accepted(box.newTicket({ risk: "high" }));
+  const built = box.build(id);
+  accepted(built);
+  const cwd = built.folder;
+  box.write(cwd, { "docs/features/greeting.md": "# Greeting\n\nRun with Ada.\n" });
+  box.run("git", ["commit", "--no-verify", "-am", "Update greeting\n\nFactory-Builder: rex none"], { cwd });
+  box.run("git", ["push", "origin", "HEAD:factory/T-001"], { cwd });
+  const plan = run("next");
+  for (const [role, agent] of [["verifier", "antigravity"], ["reviewer", "claude"]]) {
+    assert.ok(plan.includes(run("brief", id, "--as", role, "--agent", agent)), plan);
+  }
 });

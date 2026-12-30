@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "8f162ad26d",
+  "fingerprint": "c22327d9b4f11919",
+  "at": "2026-12-30T14:32:17.903Z",
+  "covers": [
+    5
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; import { record } from \"./factory/lib/ledger.mjs\"; const box = makeSandbox(); try { box.seedTicket(\"T-002\"); const put = (m, type, role) => record({ ticket: \"T-002\", type, role }, box.main, new Date(Date.now() - m * 60000)); put(90, \"new\"); put(80, \"take\", \"builder\"); put(70, \"park\"); put(60, \"unpark\"); put(50, \"take\", \"builder\"); put(40, \"submit\"); put(35, \"submit\"); const out = box.factory(\"claude\")([\"report\"]).output; console.log(out.slice(out.indexOf(\"## Time by ticket\"))); } finally { box.close(); }'",
+  "expect": [
+    "T-002: building 20 min, checking 0 min, waiting 70 min, total 90 min, 1 round"
+  ],
+  "exit": 0,
+  "seconds": 3.3,
+  "output": "## Time by ticket\n- T-002: building 20 min, checking 0 min, waiting 70 min, total 90 min, 1 round\n\n"
+}
