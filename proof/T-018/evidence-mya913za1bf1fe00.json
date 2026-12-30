@@ -1,0 +1,24 @@
+{
+  "by": "antigravity",
+  "session": "127d1d4e80",
+  "fingerprint": "57a0917a3045d21c",
+  "at": "2026-12-30T14:47:19.644Z",
+  "covers": [
+    2,
+    3,
+    5
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { readdirSync, writeFileSync } from 'node:fs'; import { join } from 'node:path'; import { readJson } from './factory/lib/config.mjs'; import { makeSandbox, WORK } from './test/helpers/sandbox.mjs'; const NL = String.fromCharCode(10); const b = makeSandbox(); try { const pic = join(b.root, 's.png'); writeFileSync(pic, Buffer.from('89504e47', 'hex')); const body = ['## Outcome','','Greeting ends politely.','','## Done when','','1. Ada prints Hello Ada!','2. Default prints greeting','3. Terminal looks right','4. Works on this Mac'].join(NL)+NL; b.newTicket({ body }); b.build('T-001', WORK); const t1 = b.take('T-001', 'checker', 'antigravity'); const f = (a, args, cwd) => b.factory(a, 'checker')(args, { cwd }); f('antigravity', ['evidence','T-001','--covers','1','--run','node src/main.mjs Ada','--expect','Hello Ada!'], t1.folder); f('antigravity', ['evidence','T-001','--covers','2','--run','node src/main.mjs','--expect','Hello you!'], t1.folder); f('antigravity', ['evidence','T-001','--covers','3','--picture', pic, '--note','Looks good'], t1.folder); f('antigravity', ['evidence','T-001','--covers','4','--run','node src/main.mjs Mac','--expect','Hello Mac!','--local','needs a Mac'], t1.folder); f('antigravity', ['bounce','T-001','--class','greeting','--why','Odd default','--repro','node src/main.mjs','--summary','Checked every result and read the whole change.','--tried','no args'], t1.folder); b.build('T-001', { 'src/greet.mjs': 'export function greet(n){ return (n === String.fromCharCode(121,111,117) ? String.fromCharCode(72,101,108,108,111,32,102,114,105,101,110,100,33) : String.fromCharCode(72,101,108,108,111,32) + n + String.fromCharCode(33)); }'+NL }); const t2 = b.take('T-001', 'checker', 'claude'); console.log(t2.output); const d = /^git diff .*$/m.exec(t2.output)[0]; console.log('DIFF=' + b.run('/bin/bash', ['-c', d], { cwd: t2.folder }).output.match(/^diff .*$/gm).join(',')); console.log('SAVED_COVERS=' + readdirSync(join(t2.folder, 'proof/T-001')).filter(n => n.startsWith('evidence-') && n.endsWith('.json')).map(n => readJson(join(t2.folder, 'proof/T-001', n))).filter(r => r.by === 'claude').map(r => r.covers.join()).join(',')); f('claude', ['review','T-001','--summary','Checked fix and read changed code thoroughly.','--tried','no args'], t2.folder); console.log(b.gate('T-001').output); } finally { b.close(); }\"",
+  "expect": [
+    "Commands run again and saved as your evidence: 1 of 2.",
+    "Odd default Shown by: node src/main.mjs",
+    "DIFF=diff --git a/src/greet.mjs b/src/greet.mjs",
+    "SAVED_COVERS=1",
+    "These results still need proof by hand:",
+    "No current evidence for \"Default prints greeting\""
+  ],
+  "exit": 0,
+  "seconds": 19.2,
+  "output": "You are the checker for T-001, working as claude.\n\n---\nid: T-001\ntitle: Greet people politely\nkind: feature\ntouch: src/greet.mjs, test/polite.test.mjs, docs/features/**\nverify: node --test test/polite.test.mjs\nbuilder: codex\n---\n\n## Outcome\n\nGreeting ends politely.\n\n## Done when\n\n1. Ada prints Hello Ada!\n2. Default prints greeting\n3. Terminal looks right\n4. Works on this Mac\n\nThis checks a fix. It builds on the whole check antigravity saved as bounce-mya90x36c171d1db.json. Commands run again and saved as your evidence: 1 of 2.\n\nFirst repeat each problem that was sent back:\n- Odd default Shown by: node src/main.mjs\n\nThen read exactly what changed since that check, and follow the callers:\ngit diff e85180f73e7ca80b3a2bc12102e21eca7a325069 HEAD -- . \":(exclude)proof\"\n\nThese commands could not be saved as evidence again:\n- node src/main.mjs\n  Not saved as evidence. It did not print: Hello you!. Hello friend!\n\nThese results still need proof by hand:\n- 2. Default prints greeting\n- 3. Terminal looks right\n- 4. Works on this Mac\n\nWhen in doubt, do a full check.\nrunning again: node src/main.mjs Ada\nrunning again: node src/main.mjs\n\nDIFF=diff --git a/src/greet.mjs b/src/greet.mjs\nSAVED_COVERS=1\nNot proven, so this can't merge:\n  x [evidence] No current evidence for \"Default prints greeting\". Older evidence is for different code.\n      A verifier or checker runs: node factory/cli.mjs evidence T-001 --covers 2 ...\n  x [evidence] No current evidence for \"Terminal looks right\". Older evidence is for different code.\n      A verifier or checker runs: node factory/cli.mjs evidence T-001 --covers 3 ...\n  x [evidence] No current evidence for \"Works on this Mac\". Older evidence is for different code.\n      A verifier or checker runs: node factory/cli.mjs evidence T-001 --covers 4 ...\n\n"
+}
