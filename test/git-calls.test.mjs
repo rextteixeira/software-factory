@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { buildersOf, readChange } from "../factory/lib/change.mjs";
 import { git } from "../factory/lib/shell.mjs";
 
-function repo(t) {
+function repo(t, base = { edit: "base", gone: "delete", old: "move" }) {
   const cwd = mkdtempSync(join(tmpdir(), "git-calls-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   for (const [key, value] of Object.entries({
@@ -26,7 +26,7 @@ function repo(t) {
     return run("rev-parse", "HEAD");
   };
   run("init", "-qb", "main", "--object-format=sha1");
-  commit({ edit: "base", gone: "delete", old: "move" });
+  commit(base);
   run("switch", "-qc", "work");
   return { cwd, run, commit, read: () => readChange({ cwd, base: "main" }) };
 }
@@ -149,4 +149,21 @@ test("a missing blob stops the read", (t) => {
   const oid = run("rev-parse", "HEAD:lost");
   rmSync(join(cwd, ".git/objects", oid.slice(0, 2), oid.slice(2)));
   assert.throws(read, /failed|missing/);
+});
+
+test("local diff algorithms cannot turn a clean merge into builder work", (t) => {
+  const lines = text => text.replaceAll(" ", "\n") + "\n";
+  const { run, commit, read } = repo(t, { f: lines("x b x b y y y y y y y b { {") });
+  commit({ t: "t" });
+  commit({ f: lines("x b x b  r y y y y y y y b { {") }, "edit\n\nFactory-Builder: codex s");
+  run("switch", "-q", "main");
+  commit({ f: lines("b y b x b x y y y y y y b { {") });
+  run("switch", "-q", "work");
+  run("merge", "-m", "up\n\nFactory-Builder: claude lead", "main");
+  const expected = read();
+  assert.deepEqual(buildersOf(expected).map(item => item.name), ["codex"]);
+  for (const algorithm of ["myers", "histogram", "minimal", "patience"]) {
+    run("config", "diff.algorithm", algorithm);
+    assert.deepEqual(read(), expected, algorithm);
+  }
 });

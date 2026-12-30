@@ -14,7 +14,7 @@ export function isProofFile(path, id) {
 }
 
 function rawDiff(cwd, base, head) {
-  const parts = git(["diff", "--raw", "-O/dev/null", "-z", "--no-renames", "--abbrev=64", base, head], { cwd }).split("\0");
+  const parts = git(["diff", "--raw", "-O/dev/null", "--ignore-submodules=none", "-z", "--no-renames", "--abbrev=64", base, head], { cwd }).split("\0");
   const files = [];
   for (let i = 0; i + 1 < parts.length; i += 2) {
     const [oldMode, mode, oldOid, newOid, status] = parts[i].slice(1).split(" ");
@@ -25,13 +25,9 @@ function rawDiff(cwd, base, head) {
 
 function readBlobs(cwd, work, ticketFile) {
   const ids = new Set();
-  function include(oid, mode) {
-    if (!EMPTY.test(oid) && mode !== SUBMODULE) ids.add(oid);
-  }
-  if (ticketFile) include(ticketFile.newOid, ticketFile.mode);
-  for (const file of work) {
-    include(file.oldOid, file.oldMode);
-    include(file.newOid, file.mode);
+  for (const file of ticketFile ? [...work, ticketFile] : work) {
+    if (!EMPTY.test(file.oldOid) && file.oldMode !== SUBMODULE) ids.add(file.oldOid);
+    if (!EMPTY.test(file.newOid) && file.mode !== SUBMODULE) ids.add(file.newOid);
   }
   const data = git(["cat-file", "--batch"], { cwd, binary: true, input: [...ids].map(id => id + "\n").join("") });
   const blobs = new Map();
@@ -51,7 +47,7 @@ function readBlobs(cwd, work, ticketFile) {
 
 function numstat(cwd, base, head) {
   const counts = new Map();
-  for (const row of git(["diff", "--text", "--numstat", "-O/dev/null", "-z", "--no-renames", base, head], { cwd }).split("\0")) {
+  for (const row of git(["diff", "--text", "--numstat", "-O/dev/null", "--diff-algorithm=myers", "--ignore-submodules=none", "-z", "--no-renames", base, head], { cwd }).split("\0")) {
     const match = /^(\d+)\t(\d+)\t([\s\S]+)$/.exec(row);
     if (match) counts.set(match[3], Number(match[1]) + Number(match[2]));
   }
@@ -59,13 +55,14 @@ function numstat(cwd, base, head) {
 }
 
 function commitFacts(cwd, range) {
+  const commits = new Map();
   function log(...options) {
     const format = "--format=%x00%H%x00%(trailers:key=Factory-Builder,valueonly)";
     const fields = git([
-      "-c", "diff.renames=true", "-c", "merge.renames=true", "-c", "merge.directoryRenames=conflict",
-      "log", "-O/dev/null", "--no-show-signature", "--no-color", "--name-only", "-z", format, ...options, range,
+      "-c", "diff.renames=true", "-c", "merge.renames=true", "-c", "diff.renameLimit=1000", "-c", "merge.renameLimit=7000",
+      "-c", "merge.directoryRenames=conflict", "-c", "merge.renormalize=false", "-c", "diff.algorithm=histogram", "-c", "trailer.separators=:",
+      "log", "-O/dev/null", "--ignore-submodules=none", "--no-show-signature", "--no-color", "--name-only", "-z", format, ...options, range,
     ], { cwd }).split("\0");
-    const records = new Map();
     for (let i = 0; i < fields.length - 1;) {
       if (fields[i++] !== "") throw new Stop("Invalid git log record");
       const commit = fields[i++];
@@ -74,12 +71,11 @@ function commitFacts(cwd, range) {
       const paths = [];
       if (fields[i]) paths.push(fields[i++].replace(/^\n/, ""));
       while (fields[i]) paths.push(fields[i++]);
-      records.set(commit, { commit, name, session, paths });
+      commits.set(commit, { commit, name, session, paths });
     }
-    return records;
   }
-  const commits = log("--root", "--no-diff-merges", "--no-renames");
-  for (const [commit, facts] of log("--merges", "--remerge-diff", "--find-renames")) commits.set(commit, facts);
+  log("--root", "--no-diff-merges", "--no-renames");
+  log("--merges", "--remerge-diff", "--find-renames");
   return [...commits.values()];
 }
 
