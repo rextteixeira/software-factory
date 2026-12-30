@@ -1,0 +1,9 @@
+{
+  "by": "codex",
+  "session": "4a6939310f",
+  "fingerprint": "15f12cd7ca517f4d",
+  "at": "2026-12-30T16:16:07.525Z",
+  "role": "reviewer",
+  "class": "incomplete-bounce",
+  "why": "lastCheck searches all records with the same fingerprint for any whole check. A newer checker bounce without summary or attempts is ignored when an earlier checker reviewed that code. Result 1 requires a full check after the incomplete bounce. Shown by: Using test/recheck.test.mjs helpers: const {box,checker}=project(t,WORK,{}); const first=checker(\"antigravity\"); first.proves(ada); accepted(first.command(\"review\",...whole)); accepted(checker(\"claude\").bounce(\"not done\")); accepted(box.build(id,fixed)); console.log(checker(\"claude\").says). It prints This checks a fix and saves 1 of 1 against the earlier review."
+}
