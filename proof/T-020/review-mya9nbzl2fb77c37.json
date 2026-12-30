@@ -1,0 +1,19 @@
+{
+  "by": "claude",
+  "session": "813e7168c2",
+  "fingerprint": "d0d79283d82c6e40",
+  "at": "2026-12-30T15:04:36.456Z",
+  "summary": "Read every changed line against the eight results and followed the callers. Ran the full suite (169 pass), drove new, next, brief and night in sandboxes, and fed 18 event histories to the time report. All eight results hold, and both earlier send-backs are fixed. What is left needs a rare order of events and only affects a displayed time or an overnight wait.",
+  "tried": [
+    "Broke 14 lines one at a time in a copy, covering results 1 to 7 and every case in result 8: the matching test file failed all 14 times.",
+    "Six small fast-lane tickets, with codex submitting T-001 before the sixth: codex, antigravity, codex, antigravity, codex, antigravity.",
+    "Full-lane ticket built by codex, then antigravity: next, next --all, and brief for verifier, reviewer and --agent claude all say nobody independent is left and to park. The same history in the fast lane still offers claude as checker.",
+    "Night queue T-003 and T-004 with one slot and T-001 and T-002 outside it: only T-003 was offered. An outside ticket already being built keeps its slot, and the behaviour one and three hours after the deadline is right.",
+    "Builder line holding a line separator, byte order mark, tab plus non-breaking space, or carriage return: claude was saved for a hard ticket each time. A zero-width space is refused with a clear message, so nothing wrong is saved.",
+    "Report histories with a second check after finish, finish twice, park twice, and a repeated submit during a check and after finish: the times were right, and the gap after finish counted as waiting. Only a second check parked before it recorded anything came out wrong, see the first note."
+  ],
+  "later": [
+    "report can show a wrong checking time when a ticket is checked again after finish and that second check is parked before it records anything. It shows unknown, or a negative number such as -33 min if evidence was also saved after finish without a new take. In factory/lib/timing.mjs, closeChecks subtracts a missing or older lastCheck from the new checkStart. Count a span only when its last record is later than its start.",
+    "If Rex unparks a ticket during a night shift and a queued ticket touches the same files, neither is built that night. next says the unparked one is outside the night queue and the queued one waits for it. Outside tickets nobody has started could stop blocking queued ones. See next in factory/commands/next.mjs and blockerOf in factory/lib/context.mjs."
+  ]
+}
