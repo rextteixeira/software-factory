@@ -1,5 +1,5 @@
-import { buildersOf, readChange } from "./change.mjs";
-import { canReview, commitOf, independent } from "./gate.mjs";
+import { readChange } from "./change.mjs";
+import { canReview, commitOf } from "./gate.mjs";
 import { laneOf } from "./lane.mjs";
 import { reviewProblem } from "./proof.mjs";
 import { git } from "./shell.mjs";
@@ -31,10 +31,9 @@ export function checkProblem(view, name, commits = view.change.commits) {
 }
 
 function repeatable({ change, proof }, { fingerprint }) {
-  const builders = buildersOf(change);
   const commands = proof.evidence.filter((record) =>
     record.fingerprint === fingerprint && record.kind === "command" && !record.local
-    && commitOf(change, record) && independent(record, builders));
+    && commitOf(change, record) && canReview(change, record));
   return [...new Map(commands.map((record) => [JSON.stringify([record.command, record.expect, record.covers]), record])).values()];
 }
 
@@ -49,5 +48,5 @@ export function lastCheck(view) {
   const refusals = round.map((record) => checkProblem(view, record.name));
   const record = round[refusals.indexOf(null)];
   if (!record) return { refusal: refusals[0] };
-  return { record, commit: commitOf(change, record), commands: repeatable(view, record), problems: proof.bounces };
+  return { record, commit: commitOf(change, record), commands: repeatable(view, record) };
 }

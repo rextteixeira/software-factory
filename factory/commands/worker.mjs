@@ -107,50 +107,53 @@ export function take({ cwd, args: [id], flags }) {
   git(["checkout", "-q", "--detach", `origin/${branchOf(id)}`], { cwd });
   const setup = failedSetup(before.config, cwd);
   if (setup) throw new Stop(`${before.config.setup} failed:\n${shorten(setup.output, 2000)}`);
-  const start = role === "checker" ? startCheck(cwd, id, me) : {};
-  lockLedger(cwd);
+  if (role !== "checker") lockLedger(cwd);
   refuseUnlessFree();
-  record({ type: "take", ticket: id, role, by: me.name, session: me.session, ...start.loaded }, cwd);
   const text = git(["show", `HEAD:tickets/${id}.md`], { cwd });
-  return [`You are the ${role} for ${id}, working as ${me.name}.`, text, start.advice].filter(Boolean).join("\n\n");
+  const taken = { type: "take", ticket: id, role, by: me.name, session: me.session };
+  if (role !== "checker") record(taken, cwd);
+  const advice = role === "checker" ? `\n\n${startCheck(cwd, id, me, taken)}` : "";
+  return `You are the ${role} for ${id}, working as ${me.name}.\n\n${text}${advice}`;
 }
 
-function runAgain(cwd, id, view, { command, expect }) {
+function runAgain(cwd, id, view, me, { command, expect, covers }) {
   console.error(`running again: ${command}`);
   try {
-    return { shown: commandEvidence(cwd, id, { run: command, expect }, view) };
+    saveEvidence(cwd, id, view, me, covers, commandEvidence(cwd, id, { run: command, expect }, view));
+    return null;
   } catch (error) {
-    if (error instanceof Stop) return { failure: `${command}\n  ${error.message.split("\n")[0]}` };
-    throw error;
+    if (!(error instanceof Stop)) throw error;
+    git(["reset", "-q", "--hard"], { cwd });
+    return `${command}\n  ${error.message.split("\n").slice(0, 2).join(" ")}`;
   }
 }
 
-function startCheck(cwd, id, me) {
+function startCheck(cwd, id, me, taken) {
   const view = open({ cwd });
   const { fingerprint, ticket } = view.change;
-  const { refusal, record: last, commit, commands, problems } = lastCheck(view);
-  if (refusal) return { loaded: { fingerprint }, advice: `Do a full check, because ${refusal}.` };
+  const { bounces, overrules } = view.proof;
+  const { refusal, record: last, commit, commands } = lastCheck(view);
+  record({ ...taken, fingerprint, follows: last?.name }, cwd);
+  if (refusal) return `Do a full check, because ${refusal}.`;
+  const accepted = new Set(overrules.flatMap((item) => item.clears));
   const failures = [];
   const unproven = new Set();
   for (const entry of commands) {
-    const { shown, failure } = runAgain(cwd, id, view, entry);
-    if (shown) saveEvidence(cwd, id, view, me, entry.covers, shown);
-    else {
-      failures.push(failure);
-      entry.covers.forEach((result) => unproven.add(result));
-    }
+    const failure = runAgain(cwd, id, view, me, entry);
+    if (!failure) continue;
+    failures.push(failure);
+    entry.covers.forEach((result) => unproven.add(result));
   }
   for (const { result } of confirmCurrent(cwd, view).missing) if (result) unproven.add(result);
   const list = (title, items) => items.length > 0 && `${title}\n${items.map((item) => `- ${item}`).join("\n")}`;
-  const advice = [
+  return [
     `This checks a fix. It builds on the whole check ${last.by} saved as ${last.name}. Commands run again and saved as your evidence: ${commands.length - failures.length} of ${commands.length}.`,
-    list("First repeat each problem that was sent back:", problems.map((item) => item.why)),
+    list("First repeat each problem that was sent back:", bounces.map((item) => `${item.why}${accepted.has(item.name) ? " (Rex accepted this one)" : ""}`)),
     `Then read exactly what changed since that check, and follow the callers:\ngit diff ${commit} HEAD -- . ":(exclude)proof"`,
-    list("These commands no longer give their recorded result:", failures),
+    list("These commands could not be saved as evidence again:", failures),
     list("These results still need proof by hand:", ticket.doneWhen.map((text, index) => `${index + 1}. ${text}`).filter((_, index) => unproven.has(index + 1))),
     "When in doubt, do a full check.",
-  ];
-  return { loaded: { fingerprint, follows: last.name }, advice: advice.filter(Boolean).join("\n\n") };
+  ].filter(Boolean).join("\n\n");
 }
 
 export function check({ cwd, args: [id] }) {
@@ -261,9 +264,9 @@ function lastTake(cwd, id, me) {
 
 function wholeCheck({ summary, tried }, view, taken) {
   if ((summary ?? "").trim().length < 20) throw new Stop('Add --summary "what you checked and why it holds".');
-  if (!tried?.length) throw new Stop('Add --tried "input you used to try to break it, and what happened", once per attempt.');
+  if (!tried?.length || tried.some((item) => !item.trim())) throw new Stop('Add --tried "input you used to try to break it, and what happened", once per attempt.');
   if (taken?.role !== "checker") return { summary, tried };
-  if (taken.fingerprint !== view.change.fingerprint) throw new Stop("Not saved. This is not the code you took. Run take again, so the script can tell you what to check.");
+  if (taken.fingerprint !== view.change.fingerprint) throw new Stop("Not saved. Take did not load this code for you. Run take again, so the script can tell you what to check.");
   return { summary, tried, ...(view.lane.name === "fast" && { role: "checker" }), ...(taken.follows && { follows: taken.follows }) };
 }
 

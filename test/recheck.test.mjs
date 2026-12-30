@@ -69,7 +69,7 @@ test("after a fix the checker proves again only what the script could not repeat
   assert.deepEqual([reason.summary, check.role, check.tried], [undefined, "checker", [whole[3]]]);
   assert.match(second.says, new RegExp(`builds on the whole check antigravity saved as ${check.name}\\..*: 1 of 2\\.`));
   assert.match(second.says, /First repeat each problem[\s\S]*Missing name Shown by: node src\/main\.mjs 'Missing name'[\s\S]*Then read/);
-  assert.match(second.says, /no longer give their recorded result:\n- node src\/main\.mjs\n {2}Not saved as evidence\. It did not print: Hello you!/);
+  assert.match(second.says, /could not be saved as evidence again:\n- node src\/main\.mjs\n {2}Not saved as evidence\. It did not print: Hello you!/);
   assert.match(second.says, /still need proof by hand:\n- 2\. Running.*\n- 3\. The.*\n- 4\. The/);
   const difference = box.run("/bin/bash", ["-c", /^git diff .*$/m.exec(second.says)[0]], { cwd: second.folder }).output;
   assert.deepEqual(difference.match(/^diff .*$/gm), [`diff --git a/${greet} b/${greet}`]);
@@ -107,10 +107,10 @@ test("after a fix the checker proves again only what the script could not repeat
 });
 
 test("a check of a fix can be built on again, but only for the code that was taken", (t) => {
-  const { box, checker, byHand, greets, records } = sentBack(t);
+  const { box, checker, byHand, greets } = sentBack(t);
   const second = checker("claude");
   second.proves(greets("friend"), ...byHand);
-  refused(second.bounce("Half a story", "--summary", whole[1]), /Add --tried/);
+  for (const half of [[], ["--tried", ""]]) refused(second.bounce("Half a story", "--summary", whole[1], ...half), /Add --tried/);
   accepted(second.bounce("Still odd", ...whole));
   accepted(box.build(id, { [page]: "# Greeting\n\nIt greets.\n" }));
   const third = checker("antigravity");
@@ -122,7 +122,7 @@ test("a check of a fix can be built on again, but only for the code that was tak
   box.write(third.folder, { [page]: "# Greeting\n\nIt greets everyone.\n" });
   fix("commit", "-qam", "fix");
   fix("push", "-q", "origin", `HEAD:refs/heads/factory/${id}`);
-  refused(third.command("review", ...whole), /not the code you took\. Run take again/);
+  refused(third.command("review", ...whole), /did not load this code for you\. Run take again/);
   assert.match(checker("claude").says, /whole check antigravity saved as review-/);
 });
 
@@ -175,21 +175,36 @@ test("the gate refuses a review that builds on a check it can't trust", (t) => {
   assert.match(checker("claude").says, /Do a full check, because bounce-made.json does not say that a checker checked the whole ticket/);
 });
 
+test("a take that is cut off, and a command that changes files, leave nothing wrongly counted", (t) => {
+  const { box, checker, records } = project(t);
+  const first = checker("antigravity");
+  const afterFix = (action, name) => ["--covers", "1", "--run", `if grep -q friend ${greet}; then ${action}; fi; node src/main.mjs ${name}`, "--expect", `Hello ${name}!`];
+  first.proves(afterFix(`echo more >> ${page}`, "Cy"), ada, afterFix("kill -9 $PPID", "Di"));
+  accepted(first.bounce("Odd greeting", ...whole));
+  accepted(box.build(id, fixed));
+  const { folder, ok } = box.take(id, "checker", "claude");
+  assert.equal(ok, false);
+  assert.deepEqual(records(folder, "evidence").filter((item) => item.by === "claude").map((item) => item.command), [ada[3]]);
+  accepted(box.factory("claude", "checker")(["review", id, ...whole], { cwd: folder }));
+  assert.equal(records(folder, "review")[0].follows, records(folder, "bounce")[0].name);
+});
+
 test("a builder's own command is never repeated as somebody else's evidence", (t) => {
   const { box, checker, records } = project(t);
   const first = checker("antigravity");
   first.proves(ada);
   accepted(first.bounce("Odd greeting", ...whole));
   const [real] = records(first.folder, "evidence");
+  const leaky = { [greet]: fixed[greet].replace("}!`", "}! /Users/${\"someone\"}/notes`") };
   const { folder } = box.take(id, "builder", "codex");
   const codex = (...args) => box.as("codex", "builder")("git", args, { cwd: folder });
-  box.write(folder, { ...fixed, [`proof/${id}/evidence-easy.json`]: JSON.stringify({ ...real, covers: [2], command: "node src/main.mjs Easy", expect: ["Hello"], output: "Hello" }) });
+  box.write(folder, { ...leaky, [`proof/${id}/evidence-easy.json`]: JSON.stringify({ ...real, covers: [2], command: "node src/main.mjs Easy", expect: ["Hello"], output: "Hello" }) });
   codex("add", "-A");
   codex("commit", "-qm", "fix");
   codex("push", "-q", "origin", `HEAD:refs/heads/factory/${id}`);
   const { says } = checker("claude");
   assert.doesNotMatch(says, /Easy/);
-  assert.match(says, /: 1 of 1\.[\s\S]*by hand:\n- 2\. /);
+  assert.match(says, /: 0 of 1\.[\s\S]*Not saved, because it contains something the home-path rule blocks[\s\S]*by hand:\n- 1\. .*\n- 2\. /);
 });
 
 test("nothing carries over from a check in the full lane", (t) => {
