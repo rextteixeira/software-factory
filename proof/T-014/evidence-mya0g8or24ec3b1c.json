@@ -1,0 +1,25 @@
+{
+  "by": "antigravity",
+  "session": "1cd78768a9",
+  "fingerprint": "263f12d19b7e0c57",
+  "at": "2026-12-30T10:46:54.526Z",
+  "covers": [
+    9
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { join } from \"node:path\"; import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const b = makeSandbox({ limits: {} }); try { const lead = (...a) => b.factory(\"claude\", \"lead\")(a); const row = (id) => lead(\"status\").output.split(/\\n(?=T-)/).find(r => r.startsWith(id + \"  \")).replace(/\\n\\s+/g, \" \"); b.seedTicket(\"T-001\", { touch: \"src/**\" }); b.seedTicket(\"T-002\", { touch: \"src/greet.mjs\" }); console.log(\"INIT_1:\", row(\"T-001\")); console.log(\"INIT_2:\", row(\"T-002\")); console.log(\"BRIEF_2:\", lead(\"brief\", \"T-002\").output.trim()); b.write(b.main, { \".git/factory/night.json\": JSON.stringify({ queue: [\"T-001\", \"T-002\"], started: new Date().toISOString(), until: new Date(Date.now() + 600000).toISOString() }) }); console.log(\"NIGHT:\\n\" + lead(\"night\").output.trim()); lead(\"park\", \"T-001\", \"--why\", \"pause\"); console.log(\"AFTER_PARK_2:\", row(\"T-002\")); const w = b.worktree(\"T-002\"); b.factory(\"codex\", \"s2\")([\"take\", \"T-002\", \"--as\", \"builder\"], { cwd: w }); lead(\"unpark\", \"T-001\", \"--rex-said\", \"resume\"); console.log(\"UNPARKED_1:\", row(\"T-001\")); b.run(\"git\", [\"--git-dir\", join(b.root, \"origin.git\"), \"update-ref\", \"refs/heads/main\", \"refs/heads/factory/T-002\"]); console.log(\"AFTER_MERGE_1:\", row(\"T-001\")); } finally { b.close(); }'",
+  "expect": [
+    "INIT_1: T-001  to build       next: builder",
+    "INIT_2: T-002  to build       next: waiting",
+    "Waiting for T-001, which changes the same files.",
+    "BRIEF_2: T-002 is to build, next: waiting.",
+    "T-002 next: waiting  to build, Waiting for T-001",
+    "AFTER_PARK_2: T-002  to build       next: builder",
+    "UNPARKED_1: T-001  to build       next: waiting",
+    "Waiting for T-002, which changes the same files.",
+    "AFTER_MERGE_1: T-001  to build       next: builder"
+  ],
+  "exit": 0,
+  "seconds": 14.5,
+  "output": "INIT_1: T-001  to build       next: builder   Greet people politely not started\nINIT_2: T-002  to build       next: waiting   Greet people politely Waiting for T-001, which changes the same files.\n0 tickets merged so far.\n\nBRIEF_2: T-002 is to build, next: waiting. Waiting for T-001, which changes the same files.\nNIGHT:\nT-001 next: builder  to build, not started\nT-002 next: waiting  to build, Waiting for T-001, which changes the same files.\nAFTER_PARK_2: T-002  to build       next: builder   Greet people politely not started\n0 tickets merged so far.\n\nUNPARKED_1: T-001  to build       next: waiting   Greet people politely Waiting for T-002, which changes the same files.\nAFTER_MERGE_1: T-001  to build       next: builder   Greet people politely not started\n1 ticket merged so far.\n\n"
+}
