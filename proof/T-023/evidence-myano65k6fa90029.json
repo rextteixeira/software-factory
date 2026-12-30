@@ -1,0 +1,23 @@
+{
+  "by": "antigravity",
+  "session": "63521abdb9",
+  "fingerprint": "69d475c00496af44",
+  "at": "2026-12-30T21:37:06.259Z",
+  "covers": [
+    4
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { makeSandbox } from \\\"./test/helpers/sandbox.mjs\\\"; import { record } from \\\"./factory/lib/ledger.mjs\\\"; import { timing } from \\\"./factory/lib/timing.mjs\\\"; const mk = (rows) => rows.map(([at, type, role, by]) => ({ at: new Date(at * 60000).toISOString(), type, role, by })); const base = [[0, \\\"new\\\"], [1, \\\"take\\\", \\\"builder\\\", \\\"codex\\\"], [3, \\\"submit\\\"]]; const ver = [[4, \\\"take\\\", \\\"verifier\\\", \\\"antigravity\\\"], [5, \\\"evidence\\\", undefined, \\\"antigravity\\\"], [10, \\\"take\\\", \\\"reviewer\\\", \\\"claude\\\"], [11, \\\"review\\\", undefined, \\\"claude\\\"], [20, \\\"evidence\\\", undefined, \\\"antigravity\\\"], [21, \\\"finish\\\"]]; const chk = [[4, \\\"take\\\", \\\"checker\\\", \\\"claude\\\"], [9, \\\"review\\\", undefined, \\\"claude\\\"], [15, \\\"take\\\", \\\"checker\\\", \\\"antigravity\\\"]]; console.log(\\\"VER_WORKING:\\\", timing(mk([...base, ...ver]), false, 22 * 60000)[0]); console.log(\\\"CHK2_FINISHED:\\\", timing(mk([...base, ...chk, [21, \\\"finish\\\"]]), false, 22 * 60000)[0]); console.log(\\\"CHK2_OPEN:\\\", timing(mk([...base, ...chk]), false, 18 * 60000)[0]); console.log(\\\"CHK1_UNREC:\\\", timing(mk([...base, [4, \\\"take\\\", \\\"checker\\\", \\\"claude\\\"], [21, \\\"finish\\\"]]), false, 22 * 60000)[0]); const box = makeSandbox(); try { const put = (ticket, m, type, role, by) => record({ ticket, type, role, by }, box.main, new Date(Date.now() - m * 60000)); box.seedTicket(\\\"T-001\\\"); for (const ev of [[22, \\\"new\\\"], [21, \\\"take\\\", \\\"builder\\\", \\\"codex\\\"], [19, \\\"submit\\\"], [18, \\\"take\\\", \\\"verifier\\\", \\\"antigravity\\\"], [17, \\\"evidence\\\", undefined, \\\"antigravity\\\"], [12, \\\"take\\\", \\\"reviewer\\\", \\\"claude\\\"], [11, \\\"review\\\", undefined, \\\"claude\\\"], [2, \\\"evidence\\\", undefined, \\\"antigravity\\\"], [1, \\\"finish\\\"]]) put(\\\"T-001\\\", ...ev); box.seedTicket(\\\"T-002\\\"); for (const ev of [[22, \\\"new\\\"], [21, \\\"take\\\", \\\"builder\\\", \\\"codex\\\"], [19, \\\"submit\\\"], [18, \\\"take\\\", \\\"checker\\\", \\\"claude\\\"], [13, \\\"review\\\", undefined, \\\"claude\\\"], [7, \\\"take\\\", \\\"checker\\\", \\\"antigravity\\\"], [1, \\\"finish\\\"]]) put(\\\"T-002\\\", ...ev); box.seedTicket(\\\"T-003\\\"); for (const ev of [[18, \\\"new\\\"], [17, \\\"take\\\", \\\"builder\\\", \\\"codex\\\"], [15, \\\"submit\\\"], [14, \\\"take\\\", \\\"checker\\\", \\\"claude\\\"], [9, \\\"review\\\", undefined, \\\"claude\\\"], [3, \\\"take\\\", \\\"checker\\\", \\\"antigravity\\\"]]) put(\\\"T-003\\\", ...ev); const st = box.factory(\\\"claude\\\")([\\\"status\\\"]).output; const rp = box.factory(\\\"claude\\\")([\\\"report\\\"]).output; for (const id of [\\\"T-001\\\", \\\"T-002\\\", \\\"T-003\\\"]) { const sl = st.split(\\\"\\\\n\\\"); const i = sl.findIndex(l => l.startsWith(id + \\\" \\\")); const t = sl[i + 2]?.trim(); const r = rp.split(\\\"\\\\n\\\").find(l => l.startsWith(\\\"- \\\" + id + \\\":\\\")); console.log(id + \\\":\\\", t, \\\"MATCH=\\\" + Boolean(t && r && r.includes(t))); } } finally { box.close(); }\"",
+  "expect": [
+    "VER_WORKING: building 2 min, checking 16 min",
+    "CHK2_FINISHED: building 2 min, checking 5 min",
+    "CHK2_OPEN: building 2 min, checking 8 min",
+    "CHK1_UNREC: building 2 min, checking unknown",
+    "T-001: building 2 min, checking 16 min MATCH=true",
+    "T-002: building 2 min, checking 5 min MATCH=true",
+    "T-003: building 2 min, checking 8 min MATCH=true"
+  ],
+  "exit": 0,
+  "seconds": 3.9,
+  "output": "VER_WORKING: building 2 min, checking 16 min\nCHK2_FINISHED: building 2 min, checking 5 min\nCHK2_OPEN: building 2 min, checking 8 min\nCHK1_UNREC: building 2 min, checking unknown\nT-001: building 2 min, checking 16 min MATCH=true\nT-002: building 2 min, checking 5 min MATCH=true\nT-003: building 2 min, checking 8 min MATCH=true\n"
+}
