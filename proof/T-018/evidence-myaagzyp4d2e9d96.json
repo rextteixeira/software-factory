@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "904caf173d",
+  "fingerprint": "66703ae20dea8655",
+  "at": "2026-12-30T15:26:58.326Z",
+  "covers": [
+    5
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const box = makeSandbox(); try { box.newTicket({ body: \"## Outcome\\n\\nThe greeting ends with an exclamation mark for everyone.\\n\\n## Done when\\n\\n1. Ada prints greeting\\n2. Default prints greeting\\n\" }); box.build(\"T-001\"); const c1 = box.take(\"T-001\", \"checker\", \"antigravity\"); box.factory(\"antigravity\", \"checker\")([\"evidence\", \"T-001\", \"--covers\", \"1\", \"--run\", \"node src/main.mjs Ada\", \"--expect\", \"Hello Ada!\"], { cwd: c1.folder }); box.factory(\"antigravity\", \"checker\")([\"evidence\", \"T-001\", \"--covers\", \"2\", \"--run\", \"node src/main.mjs\", \"--expect\", \"Hello you!\"], { cwd: c1.folder }); box.factory(\"antigravity\", \"checker\")([\"bounce\", \"T-001\", \"--class\", \"greet\", \"--why\", \"Default says you\", \"--repro\", \"node src/main.mjs\", \"--summary\", \"Checked both results and read the diff.\", \"--tried\", \"Empty name\"], { cwd: c1.folder }); box.build(\"T-001\", { \"src/greet.mjs\": \"export function greet(name) {\\n  return `Hello ${name === \\\"you\\\" ? \\\"friend\\\" : name}!`;\\n}\\n\" }); const c2 = box.take(\"T-001\", \"checker\", \"claude\"); console.log(c2.output.split(\"\\n\").find((l) => l.startsWith(\"This checks\"))); box.factory(\"claude\", \"checker\")([\"review\", \"T-001\", \"--summary\", \"Read the fix diff and repeated the repro.\", \"--tried\", \"Empty name\"], { cwd: c2.folder }); console.log(box.gate(\"T-001\").output.trim()); } finally { box.close(); }'",
+  "expect": [
+    "Commands run again and saved as your evidence: 1 of 2.",
+    "[evidence] No current evidence for",
+    "Older evidence is for different code."
+  ],
+  "exit": 0,
+  "seconds": 42.2,
+  "output": "This checks a fix. It builds on the whole check antigravity saved as bounce-myaaghnr4db925f8.json. Commands run again and saved as your evidence: 1 of 2.\nNot proven, so this can't merge:\n  x [evidence] No current evidence for \"Default prints greeting\". Older evidence is for different code.\n      A verifier or checker runs: node factory/cli.mjs evidence T-001 --covers 2 ...\n"
+}
