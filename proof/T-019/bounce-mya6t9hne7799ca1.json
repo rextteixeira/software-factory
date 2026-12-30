@@ -1,0 +1,9 @@
+{
+  "by": "claude",
+  "session": "0049137c7e",
+  "fingerprint": "5873a4da0dfd9eb5",
+  "at": "2026-12-30T13:45:14.307Z",
+  "role": "reviewer",
+  "class": "hidden-state",
+  "why": "While the night flag is on, next replaces the real line with 'next: waiting  Outside the night shift.' for every ticket outside the queue, and for every ticket once the deadline passes. The flag stays on until someone runs report. So if a night lead dies, the next morning next hides a parked ticket's question for Rex, a running builder and tickets that are ready, and never names report as the way out. The lead skill says to leave waiting tickets alone, so the factory stalls with no reason shown. That breaks results 1, 2 and 3. take accepts builders again two hours after the deadline and accepts checkers at any time. Only new builder handoffs that take would refuse should be held back. Keep Rex, GitHub, lead and already-running lines, and tell the lead to run report when the shift is over. Shown by: Sandbox with 3 tickets: take T-001 as builder, park T-002 --why 'pick a name', leave T-003 free. Write the night flag with until 9 hours ago and queue T-001, T-002. Run next: all three lines say 'next: waiting  Outside the night shift.' Run status: T-001 started 0 min ago, T-002 next: rex pick a name, T-003 next: builder. Then take T-003 --as builder is accepted."
+}

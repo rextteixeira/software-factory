@@ -1,0 +1,23 @@
+{
+  "by": "antigravity",
+  "session": "b825cae2d4",
+  "fingerprint": "d0529384372a269a",
+  "at": "2026-12-30T14:01:51.296Z",
+  "covers": [
+    2
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { makeSandbox } from \\\"./test/helpers/sandbox.mjs\\\"; const b = makeSandbox({ limits: { parallel: 3, bounces: 0 } }); try { const lead = b.factory(\\\"claude\\\", \\\"lead\\\"); b.newTicket({ touch: \\\"src/a.mjs\\\" }); b.newTicket(); b.newTicket({ risk: \\\"high\\\" }); const r2 = b.build(\\\"T-002\\\"); if (!r2.ok) throw new Error(r2.output); const r3 = b.build(\\\"T-003\\\"); if (!r3.ok) throw new Error(r3.output); b.take(\\\"T-001\\\", \\\"builder\\\", \\\"codex\\\"); const c2 = b.take(\\\"T-002\\\", \\\"checker\\\", \\\"antigravity\\\"); const ev = b.factory(\\\"antigravity\\\", \\\"checker\\\")([\\\"evidence\\\", \\\"T-002\\\", \\\"--covers\\\", \\\"1\\\", \\\"--run\\\", \\\"node src/main.mjs Ada\\\", \\\"--expect\\\", \\\"Hello Ada!\\\"], { cwd: c2.folder }); if (!ev.ok) throw new Error(ev.output); b.take(\\\"T-003\\\", \\\"verifier\\\", \\\"antigravity\\\"); const rev = b.take(\\\"T-003\\\", \\\"reviewer\\\", \\\"claude\\\"); const bn = b.factory(\\\"claude\\\", \\\"reviewer\\\")([\\\"bounce\\\", \\\"T-003\\\", \\\"--class\\\", \\\"name\\\", \\\"--why\\\", \\\"Empty name\\\", \\\"--repro\\\", \\\"node src/main.mjs\\\"], { cwd: rev.folder }); if (!bn.ok) throw new Error(bn.output); lead([\\\"unpark\\\", \\\"T-003\\\", \\\"--rex-said\\\", \\\"continue\\\"]); const n = lead([\\\"next\\\"]).output.trim(); const a = lead([\\\"next\\\", \\\"--all\\\"]).output.trim(); console.log(\\\"HAS_TASK:\\\", n.includes(\\\"\\\\\\\"task\\\\\\\"\\\")); console.log(n); console.log(\\\"ALL_T001:\\\", a.includes(\\\"take T-001 --as builder --replace\\\")); console.log(\\\"ALL_T002:\\\", a.includes(\\\"take T-002 --as checker --replace\\\")); console.log(\\\"ALL_T003:\\\", a.includes(\\\"take T-003 --as verifier --replace\\\")); } finally { b.close(); }\"",
+  "expect": [
+    "HAS_TASK: false",
+    "T-001 builder codex started",
+    "T-002 checker antigravity started",
+    "T-003 verifier antigravity started",
+    "ALL_T001: true",
+    "ALL_T002: true",
+    "ALL_T003: true"
+  ],
+  "exit": 0,
+  "seconds": 22.7,
+  "output": "HAS_TASK: false\nT-001 builder codex started 0 min ago\nT-002 checker antigravity started 0 min ago\nT-003 verifier antigravity started 0 min ago\nALL_T001: true\nALL_T002: true\nALL_T003: true\n"
+}

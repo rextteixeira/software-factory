@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "b825cae2d4",
+  "fingerprint": "d0529384372a269a",
+  "at": "2026-12-30T14:02:57.327Z",
+  "covers": [
+    5
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { makeSandbox } from \\\"./test/helpers/sandbox.mjs\\\"; import { record } from \\\"./factory/lib/ledger.mjs\\\"; const b = makeSandbox(); try { const add = (ticket, mins, type, role, by) => record({ ticket, type, role, by }, b.main, new Date(Date.now() - mins * 60000)); add(\\\"T-001\\\", 75, \\\"new\\\"); add(\\\"T-001\\\", 70, \\\"take\\\", \\\"builder\\\", \\\"codex\\\"); add(\\\"T-001\\\", 60, \\\"submit\\\", undefined, \\\"codex\\\"); add(\\\"T-001\\\", 55, \\\"take\\\", \\\"checker\\\", \\\"antigravity\\\"); add(\\\"T-001\\\", 35, \\\"bounce\\\", undefined, \\\"antigravity\\\"); add(\\\"T-001\\\", 30, \\\"take\\\", \\\"builder\\\", \\\"codex\\\"); add(\\\"T-001\\\", 15, \\\"submit\\\", undefined, \\\"codex\\\"); add(\\\"T-001\\\", 15, \\\"take\\\", \\\"checker\\\", \\\"antigravity\\\"); add(\\\"T-001\\\", 10, \\\"evidence\\\", undefined, \\\"antigravity\\\"); add(\\\"T-001\\\", 5, \\\"review\\\", undefined, \\\"antigravity\\\"); add(\\\"T-001\\\", 5, \\\"merge\\\", undefined, \\\"claude\\\"); add(\\\"T-002\\\", 610, \\\"new\\\"); add(\\\"T-002\\\", 600, \\\"take\\\", \\\"builder\\\", \\\"codex\\\"); add(\\\"T-002\\\", 580, \\\"submit\\\", undefined, \\\"codex\\\"); add(\\\"T-002\\\", 20, \\\"take\\\", \\\"checker\\\", \\\"antigravity\\\"); add(\\\"T-002\\\", 15, \\\"evidence\\\", undefined, \\\"antigravity\\\"); add(\\\"T-002\\\", 12, \\\"review\\\", undefined, \\\"antigravity\\\"); add(\\\"T-002\\\", 10, \\\"merge\\\", undefined, \\\"claude\\\"); add(\\\"T-003\\\", 1860, \\\"new\\\"); add(\\\"T-003\\\", 1800, \\\"merge\\\", undefined, \\\"claude\\\"); const out = b.factory(\\\"claude\\\", \\\"lead\\\")([\\\"report\\\", \\\"--hours\\\", \\\"8\\\"]).output; const sec = out.split(\\\"## Time by ticket\\\")[1].trim(); console.log(sec); console.log(\\\"NO_T003:\\\", !sec.includes(\\\"T-003\\\")); } finally { b.close(); }\"",
+  "expect": [
+    "T-001: building 25 min, checking 30 min, waiting 15 min, total 70 min, 2 rounds",
+    "T-002: building 20 min, checking 8 min, waiting 572 min, total 600 min, 1 round",
+    "NO_T003: true"
+  ],
+  "exit": 0,
+  "seconds": 1.7,
+  "output": "- T-001: building 25 min, checking 30 min, waiting 15 min, total 70 min, 2 rounds\n- T-002: building 20 min, checking 8 min, waiting 572 min, total 600 min, 1 round\nNO_T003: true\n"
+}

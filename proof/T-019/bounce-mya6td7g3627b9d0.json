@@ -1,0 +1,9 @@
+{
+  "by": "claude",
+  "session": "0049137c7e",
+  "fingerprint": "5873a4da0dfd9eb5",
+  "at": "2026-12-30T13:45:19.121Z",
+  "role": "reviewer",
+  "class": "unknown-time",
+  "why": "report prints 'checking unknown, waiting unknown' for tickets whose history has every event result 5 needs. Checking is defined as the first check's take to the last check record for that code, but timing.mjs turns it into NaN when any agent that took a check left no record before the code moved on (pending.size), or when a record arrives after a park, unpark or builder take cleared the takes. That is what happens when a stopped checker is replaced by another agent, when one checker sends back and the other never reports, and when the other checker finishes after a limit park. A late record after a builder take also turns building and rounds unknown. These are the slow tickets the report exists to show. Unknown is only for a missing event. Shown by: node factory/cli.mjs report --hours 24 on the real ledger: T-014 has every event from new to merge and prints 'checking unknown, waiting unknown, total 166 min'. Its round 3 is take 09:56, bounce 09:58, park, unpark, last evidence 10:00, so 4 minutes. Also: new -60, builder take -60, submit -50, checker take by antigravity -50, checker take by claude -30, evidence -22 and review -20 by claude, finish -19, merge -10 prints checking unknown. It should be 30 min, with waiting 10 of 50."
+}

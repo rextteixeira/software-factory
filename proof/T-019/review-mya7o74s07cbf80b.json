@@ -1,0 +1,22 @@
+{
+  "by": "claude",
+  "session": "c4d9448cb9",
+  "fingerprint": "d0529384372a269a",
+  "at": "2026-12-30T14:09:17.586Z",
+  "summary": "Read every rule in the ticket against next.mjs, timing.mjs, the skills and the callers in take, brief, night and merge. next and take use the same builder limit, file claims, parks and night cutoff, so its handoffs are accepted. The three earlier send-backs are fixed. I recomputed report times for T-003, T-010, T-015 and T-016 from the real ledger's events and they agree. All 161 tests pass.",
+  "tried": [
+    "Sandbox, limit 3, six tickets with chained shared files: next printed three builder handoffs and gave a reason for the other three. Real take accepted all three. The next run printed only started lines, and take accepted every next --all handoff with --replace.",
+    "Full lane, both checks running, reviewer sends back: next kept the verifier's started line, then printed one builder handoff after the evidence, then two fresh check handoffs after the second submit.",
+    "Overrule after a send-back, review, finish, then stop: next printed the reviewer handoff, the exact finish command, the wait for Rex, then refused because the factory is stopped.",
+    "Ledger histories with a reviewer slower than the verifier, a park during building, two submits in a row and a second check after finish: overlap counted once, gaps gave unknown. Only the second check after finish gave a number that is too high, see the notes.",
+    "Broke nine lines one at a time and ran the two new test files: five were caught, four were not, see the notes."
+  ],
+  "later": [
+    "report counts too much checking when a ticket is checked again after finish without a new submit, as when update brings in a main change to the same file. factory/lib/timing.mjs keeps the first check's start, so the wait between the two checks counts as checking: 80 min shown for 18 real. Close the check span at finish.",
+    "report shows building and waiting as unknown for good once a builder parks before submitting, or submits twice in a row without a new take. The times are in the ledger, so factory/lib/timing.mjs could end building at the park and ignore a repeated submit.",
+    "report counts a ticket whose branch was deleted without a merge as waiting until now, so its total grows forever. T-001 shows 3015 min with report --hours 72. See timings in factory/lib/timing.mjs.",
+    "During a night shift, next gives builder slots to tickets outside the approved queue, which the night lead won't start. A queued ticket can then wait for a slot nobody uses. See the busy set in factory/commands/next.mjs.",
+    "If two different agents built a full-lane ticket, next prints the verifier and reviewer handoffs for the same remaining agent, though the lane needs two different ones. brief does the same. Say at once that nobody independent is left. See actions in factory/commands/next.mjs and pickAgent in factory/lib/routing.mjs.",
+    "No test in test/next.test.mjs or test/timing.test.mjs fails when these lines break: clearing running agents on submit in factory/commands/next.mjs, and in factory/lib/timing.mjs the first builder take, the unknown end of a merged ticket without a merge event, and unknown building for a check without a submit."
+  ]
+}
