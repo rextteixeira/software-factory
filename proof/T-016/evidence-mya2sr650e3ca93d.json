@@ -1,0 +1,20 @@
+{
+  "by": "antigravity",
+  "session": "afa1b20196",
+  "fingerprint": "6e763b36090cb3e1",
+  "at": "2026-12-30T11:52:40.325Z",
+  "covers": [
+    5
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox, WORK } from \"./test/helpers/sandbox.mjs\"; for (const risk of [\"normal\", \"high\"]) { const box = makeSandbox({ limits: { parallel: 4 } }); try { box.seedTicket(\"T-001\", { title: \"Multi builder \" + risk, risk, touch: \"src/greet.mjs, test/polite.test.mjs, docs/features/**\" }); box.build(\"T-001\", WORK, { agent: \"codex\", session: \"b1\" }); const wt = box.worktree(\"T-001-b2\", \"origin/factory/T-001\"); box.write(wt, { \"docs/features/greeting.md\": \"# Greeting\\n\\nExtra line.\\n\" }); box.as(\"claude\", \"b2\")(\"git\", [\"add\", \"-A\"], { cwd: wt }); box.as(\"claude\", \"b2\")(\"git\", [\"commit\", \"-q\", \"-m\", \"second builder\"], { cwd: wt }); box.factory(\"claude\", \"b2\")([\"submit\", \"T-001\"], { cwd: wt }); const fp = JSON.parse(box.run(\"node\", [\"-e\", \"import(\\\"./factory/lib/context.mjs\\\").then((m) => console.log(JSON.stringify(m.openTicket(process.cwd(), \\\"T-001\\\").change.fingerprint)))\"]).output); const p = box.worktree(\"T-001-p\", \"origin/factory/T-001\"); box.write(p, { \"proof/T-001/evidence-a1.json\": JSON.stringify({ by: \"codex\", session: \"b1\", fingerprint: fp, at: new Date().toISOString(), covers: [1], kind: \"command\", command: \"node src/main.mjs Ada\", expect: [\"Hello Ada!\"], exit: 0, seconds: 0.1, output: \"Hello Ada!\" }) }); box.as(\"codex\", \"b1\")(\"git\", [\"add\", \"-A\"], { cwd: p }); box.as(\"codex\", \"b1\")(\"git\", [\"commit\", \"-q\", \"-m\", \"e\"], { cwd: p }); box.write(p, { \"proof/T-001/review-a1.json\": JSON.stringify({ by: \"claude\", session: \"b2\", fingerprint: fp, at: new Date().toISOString(), summary: \"Self review by second builder agent here.\", tried: [\"x\"] }) }); box.as(\"claude\", \"b2\")(\"git\", [\"add\", \"-A\"], { cwd: p }); box.as(\"claude\", \"b2\")(\"git\", [\"commit\", \"-q\", \"-m\", \"r\"], { cwd: p }); box.run(\"git\", [\"push\", \"-q\", \"origin\", \"HEAD:refs/heads/factory/T-001\"], { cwd: p }); console.log(risk + \":\", box.gate(\"T-001\").output.trim()); } finally { box.close(); } }'",
+  "expect": [
+    "The builder can't prove its own work.",
+    "No current review by an agent that did not build or plan it.",
+    "normal:",
+    "high:"
+  ],
+  "exit": 0,
+  "seconds": 11.8,
+  "output": "normal: Not proven, so this can't merge:\n  x [forged-proof] evidence-a1.json says codex made it, but its commit is not signed by that agent, or it was edited later.\n      Remove it and record the proof again with the factory command.\n  x [forged-proof] review-a1.json says claude made it, but its commit is not signed by that agent, or it was edited later.\n      Remove it and record the proof again with the factory command.\n  x [evidence] No current evidence for \"Running the app with Ada prints Hello Ada!\". The builder can't prove its own work.\n      A verifier or checker runs: node factory/cli.mjs evidence T-001 --covers 1 ...\n  x [review] No current review by an agent that did not build or plan it.\n      A reviewer or checker runs: node factory/cli.mjs review T-001 ...\nhigh: Not proven, so this can't merge:\n  x [forged-proof] evidence-a1.json says codex made it, but its commit is not signed by that agent, or it was edited later.\n      Remove it and record the proof again with the factory command.\n  x [forged-proof] review-a1.json says claude made it, but its commit is not signed by that agent, or it was edited later.\n      Remove it and record the proof again with the factory command.\n  x [evidence] No current evidence for \"Running the app with Ada prints Hello Ada!\". The builder can't prove its own work.\n      A verifier or checker runs: node factory/cli.mjs evidence T-001 --covers 1 ...\n  x [review] No current review by an agent that did not build or plan it.\n      A reviewer or checker runs: node factory/cli.mjs review T-001 ...\n"
+}
