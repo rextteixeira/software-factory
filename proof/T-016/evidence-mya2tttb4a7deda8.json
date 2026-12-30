@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "afa1b20196",
+  "fingerprint": "6e763b36090cb3e1",
+  "at": "2026-12-30T11:53:29.352Z",
+  "covers": [
+    7
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox, WORK } from \"./test/helpers/sandbox.mjs\"; const box = makeSandbox({ limits: { parallel: 4, bounces: 1 } }); try { box.seedTicket(\"T-001\", { title: \"Bounce limit ticket\", risk: \"high\", touch: \"src/greet.mjs, test/polite.test.mjs, docs/features/**\" }); box.build(\"T-001\", WORK, { agent: \"claude\", session: \"b\" }); const v = box.take(\"T-001\", \"verifier\", \"antigravity\"); const r = box.take(\"T-001\", \"reviewer\", \"codex\"); box.factory(\"antigravity\", \"verifier\")([\"bounce\", \"T-001\", \"--class\", \"aa\", \"--why\", \"P1\", \"--repro\", \"r1\"], { cwd: v.folder }); box.factory(\"antigravity\", \"verifier\")([\"bounce\", \"T-001\", \"--class\", \"bb\", \"--why\", \"P2\", \"--repro\", \"r2\"], { cwd: v.folder }); box.factory(\"codex\", \"reviewer\")([\"bounce\", \"T-001\", \"--class\", \"cc\", \"--why\", \"P3\", \"--repro\", \"r3\"], { cwd: r.folder }); console.log(\"round1:\", box.factory(\"claude\", \"lead\")([\"status\"]).output.split(\"\\n\").find((l) => l.startsWith(\"T-001\"))); const bw = box.worktree(\"T-001-r2\", \"origin/factory/T-001\"); box.write(bw, { \"src/greet.mjs\": \"export function greet(name) { return `Hello ${name}!!`; }\\n\" }); box.as(\"claude\", \"b\")(\"git\", [\"add\", \"-A\"], { cwd: bw }); box.as(\"claude\", \"b\")(\"git\", [\"commit\", \"-q\", \"-m\", \"r2\"], { cwd: bw }); box.factory(\"claude\", \"b\")([\"submit\", \"T-001\"], { cwd: bw }); const v2 = box.take(\"T-001\", \"verifier\", \"antigravity\"); const r2 = box.take(\"T-001\", \"reviewer\", \"codex\"); console.log(\"round2v:\", box.factory(\"antigravity\", \"verifier\")([\"bounce\", \"T-001\", \"--class\", \"dd\", \"--why\", \"P4\", \"--repro\", \"r4\"], { cwd: v2.folder }).output.trim()); console.log(\"round2r:\", box.factory(\"codex\", \"reviewer\")([\"bounce\", \"T-001\", \"--class\", \"ee\", \"--why\", \"P5\", \"--repro\", \"r5\"], { cwd: r2.folder }).output.trim()); console.log(\"round2:\", box.factory(\"claude\", \"lead\")([\"status\"]).output.split(\"\\n\").find((l) => l.startsWith(\"T-001\"))); } finally { box.close(); }'",
+  "expect": [
+    "T-001  sent back      next: builder",
+    "2 times, so it is parked",
+    "T-001  parked         next: rex"
+  ],
+  "exit": 0,
+  "seconds": 12.8,
+  "output": "round1: T-001  sent back      next: builder   Bounce limit ticket (full lane, risk: high)\nround2v: T-001 was sent back 2 times, so it is parked for Rex.\nround2r: T-001 was sent back 2 times, so it is parked for Rex.\nround2: T-001  parked         next: rex       Bounce limit ticket (full lane, risk: high)\n"
+}
