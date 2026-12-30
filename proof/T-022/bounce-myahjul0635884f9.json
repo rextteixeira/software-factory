@@ -1,0 +1,9 @@
+{
+  "by": "codex",
+  "session": "a87a08ee18",
+  "fingerprint": "9e022dd53ad25d1e",
+  "at": "2026-12-30T18:45:50.854Z",
+  "role": "reviewer",
+  "class": "undo-home-path",
+  "why": "leaksIn compares only the home directory prefix. Replacing one absolute path with another under the same home lets undo restore the removed path and submit it, violating result 5. Shown by: In the undo sandbox seedUnchecked src/a.mjs exporting the string formed by joining ['','home','someone','old'] with slash. Merge T-001 changing old to new. Undo T-001 creates T-002 and following its steps and submitting both exit 0."
+}
