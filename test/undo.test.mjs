@@ -56,7 +56,9 @@ test("the printed steps submit a reversal, keep later work and allow undoing the
     }
   }
   assert.equal(origin("diff", before, "main", "--", ...Object.keys(WORK)), "");
-  assert.match(lead("report").output, /T-001 Greet people politely.*undo T-001 --rex-said/);
+  const report = lead("report").output;
+  assert.match(report, /T-001 Greet people politely.*undo T-001 --rex-said/);
+  assert.doesNotMatch(report, /undo T-002/);
 });
 
 test("refusals leave no new branch and conflicts name the later ticket", (t) => {

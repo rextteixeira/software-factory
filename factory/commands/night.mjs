@@ -91,7 +91,8 @@ function mergedSince(cwd, events, since) {
   for (const { id, commit, at, pull } of mergeHistory(cwd, mainRef(cwd))) {
     const merged = events.findLast((event) => event.type === "merge" && event.ticket === id && event.commit === commit);
     if ((merged ? Date.parse(merged.at) : at) < since) continue;
-    const title = parseTicket(git(["show", `${commit}:tickets/${id}.md`], { cwd }))?.title ?? "Unknown title";
+    const title = parseTicket(git(["show", `${commit}:tickets/${id}.md`], { cwd }))?.title;
+    if (!title) continue;
     const finished = events.findLast((event) => event.type === "finish" && event.ticket === id && event.url);
     let url = finished?.url;
     if (!url && slug) {
