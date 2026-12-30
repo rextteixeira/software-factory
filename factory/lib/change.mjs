@@ -23,11 +23,30 @@ function rawDiff(cwd, base, head) {
   return files;
 }
 
-function readBlob(cwd, oid, mode) {
-  if (EMPTY.test(oid)) return "";
-  if (mode === SUBMODULE) return null;
-  const data = git(["cat-file", "blob", oid], { cwd, binary: true });
-  return data.includes(0) ? null : data.toString("utf8");
+function readBlobs(cwd, work, ticketFile) {
+  const ids = new Set();
+  function include(oid, mode) {
+    if (!EMPTY.test(oid) && mode !== SUBMODULE) ids.add(oid);
+  }
+  if (ticketFile) include(ticketFile.newOid, ticketFile.mode);
+  for (const file of work) {
+    include(file.oldOid, file.oldMode);
+    include(file.newOid, file.mode);
+  }
+  const data = git(["cat-file", "--batch"], { cwd, binary: true, input: [...ids].map(id => id + "\n").join("") });
+  const blobs = new Map();
+  let offset = 0;
+  for (const id of ids) {
+    const end = data.indexOf(10, offset);
+    const [oid, type, size] = data.toString("ascii", offset, end).split(" ");
+    if (end < 0 || oid !== id || type !== "blob" || !/^\d+$/.test(size)) throw new Stop(`Invalid or missing blob ${id}`);
+    offset = end + 1 + Number(size);
+    if (data[offset] !== 10) throw new Stop(`Incomplete blob ${id}`);
+    const bytes = data.subarray(end + 1, offset);
+    offset++;
+    blobs.set(id, bytes.includes(0) ? null : bytes.toString("utf8"));
+  }
+  return (oid, mode) => EMPTY.test(oid) ? "" : mode === SUBMODULE ? null : blobs.get(oid);
 }
 
 function numstat(cwd, base, head) {
@@ -39,17 +58,26 @@ function numstat(cwd, base, head) {
   return counts;
 }
 
-function commitFacts(cwd, commit) {
-  const [parents, trailers] = git(
-    ["show", "-s", "--format=%P%x00%(trailers:key=Factory-Builder,valueonly)", commit],
-    { cwd },
-  ).split("\0");
-  const merge = parents.split(" ").length > 1;
-  const listing = merge
-    ? ["show", "--remerge-diff", "--name-only", "-z", "--format=", commit]
-    : ["diff-tree", "--root", "-r", "-z", "--no-commit-id", "--name-only", commit];
-  const [name = "", session = ""] = trailers.trim().split("\n").at(-1).trim().split(/\s+/);
-  return { commit, name, session, paths: git(listing, { cwd }).split("\0").filter(Boolean) };
+function commitFacts(cwd, range) {
+  function log(...options) {
+    const format = "--format=%x00%H%x00%(trailers:key=Factory-Builder,valueonly)";
+    const fields = git(["log", "--no-show-signature", "--no-color", "--name-only", "-z", format, ...options, range], { cwd }).split("\0");
+    const records = new Map();
+    for (let i = 0; i < fields.length - 1;) {
+      if (fields[i++] !== "") throw new Stop("Invalid git log record");
+      const commit = fields[i++];
+      const trailers = fields[i++];
+      const [name = "", session = ""] = trailers.trim().split("\n").at(-1).trim().split(/\s+/);
+      const paths = [];
+      if (fields[i]) paths.push(fields[i++].replace(/^\n/, ""));
+      while (fields[i]) paths.push(fields[i++]);
+      records.set(commit, { commit, name, session, paths });
+    }
+    return records;
+  }
+  const commits = log("--root", "--no-diff-merges", "--no-renames");
+  for (const [commit, facts] of log("--merges", "--remerge-diff", "--find-renames")) commits.set(commit, facts);
+  return [...commits.values()];
 }
 
 function sharedMainCommits(cwd, start, end, paths) {
@@ -73,17 +101,18 @@ export function readChange({ cwd = process.cwd(), base, head = "HEAD" }) {
   const tickets = files.filter((file) => TICKET.test(file.path) && file.status === "A");
   const ticketFile = tickets.length === 1 ? tickets[0] : null;
   const id = ticketFile ? TICKET.exec(ticketFile.path)[1] : null;
-  const ticket = ticketFile ? parseTicket(readBlob(cwd, ticketFile.newOid, ticketFile.mode) ?? "") : null;
-  const counts = numstat(cwd, mergeBase, headSha);
   const work = files.filter((file) => file.path !== ticketFile?.path && !isProofFile(file.path, id));
+  const readBlob = readBlobs(cwd, work, ticketFile);
+  const ticket = ticketFile ? parseTicket(readBlob(ticketFile.newOid, ticketFile.mode) ?? "") : null;
+  const counts = numstat(cwd, mergeBase, headSha);
   for (const file of work) {
-    file.before = readBlob(cwd, file.oldOid, file.oldMode);
-    file.after = readBlob(cwd, file.newOid, file.mode);
+    file.before = readBlob(file.oldOid, file.oldMode);
+    file.after = readBlob(file.newOid, file.mode);
     file.changed = counts.get(file.path) ?? 0;
   }
-  const newCommits = (...order) => git(["rev-list", ...order, `${mergeBase}..${headSha}`], { cwd }).split("\n").filter(Boolean);
-  const [firstCommit = null] = newCommits("--first-parent", "--reverse");
-  const commits = newCommits().map((commit) => commitFacts(cwd, commit));
+  const range = `${mergeBase}..${headSha}`;
+  const [firstCommit = null] = git(["rev-list", "--first-parent", "--reverse", range], { cwd }).split("\n").filter(Boolean);
+  const commits = commitFacts(cwd, range);
   const ticketPaths = [...files.map((file) => file.path), ...commits.flatMap((commit) => commit.paths)];
   const mainCommits = ticketPaths.length ? sharedMainCommits(cwd, `${firstCommit}^`, mergeBase, ticketPaths) : [];
   return {

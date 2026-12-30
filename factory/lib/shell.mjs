@@ -15,7 +15,7 @@ export function git(args, { cwd = process.cwd(), input, binary = false, allowFai
   const invoke = () => spawnSync("git", args, {
     cwd,
     input,
-    encoding: binary ? "buffer" : "utf8",
+    encoding: binary ? null : "utf8",
     maxBuffer: 256 * 1024 * 1024,
     env: insideHook ? process.env : cleanEnv(index ? { GIT_INDEX_FILE: index } : {}),
   });
