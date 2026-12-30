@@ -1,0 +1,9 @@
+{
+  "by": "codex",
+  "session": "60a3ef4eba",
+  "fingerprint": "7f9daf55807d8f60",
+  "at": "2026-12-30T19:19:53.042Z",
+  "role": "reviewer",
+  "class": "undo-leak",
+  "why": "returningLeaks in rules.mjs carries ordinary exclusions into the undo safety check. It ignores factory/rules.json entirely and honors dated exceptions. Both let undo create a ticket and submit restore a removed home path despite result 5. Shown by: In project(t) seedUnchecked the current factory/rules.json with an extra note field equal to [\"\",\"Users\",\"someone\",\"private\"].join(\"/\"). Build and land a gates yes refactor restoring the standard rules JSON. undo(\"T-001\") returns 0 and followSteps submit succeeds. Independently seed the same path as a string in src/a.mjs with a home-path exception for that file, reason fixture, expires 2099-01-01. Land a refactor replacing the string with empty text. Undo and submit again succeed."
+}
