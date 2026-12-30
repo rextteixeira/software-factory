@@ -2,6 +2,7 @@
 title: Short name for the change
 kind: feature
 risk: normal
+difficulty: normal
 touch: src/example.js, test/example.test.js, docs/features/example.md
 verify: node --test test/example.test.js
 lines: 200

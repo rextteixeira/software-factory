@@ -3,9 +3,11 @@
 Claude, Codex and Antigravity build and check each other's work. You decide what gets built. The factory merges only what's proven, and saves a restore point on GitHub first, so you can always go back.
 
 ```text
-You describe it → Claude writes a ticket → Codex builds it → another agent uses the app and reviews the code
+You describe it → Claude writes a ticket → an agent builds it → another agent uses the app and reviews the code
                                                            → Claude looks at the proof and merges
 ```
+
+Claude builds hard changes. Codex handles well-defined work and shares quick fast-lane jobs with Antigravity. The least recent builder wins a tie. Run `node factory/cli.mjs report` to see the split and send-backs.
 
 Risky work takes the full lane: one agent uses the app and records proof, and a different one reviews the code. That means sign-in, payments, saved or deleted data, secrets, database changes, existing tests and the factory's own rules. The script decides, never the ticket. `status` shows the lane and why.
 

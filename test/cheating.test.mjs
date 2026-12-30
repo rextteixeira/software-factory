@@ -320,6 +320,7 @@ test("the next agent is always one that did not build any part", () => {
   box.as("antigravity", "builder")("git", ["commit", "-qam", "docs"], { cwd: again });
   accepted(box.factory("antigravity", "builder")(["submit", id], { cwd: again }));
   const lead = box.factory("claude", "lead");
+  for (const agent of ["codex", "antigravity"]) refused(lead(["brief", id, "--agent", agent]), /built/);
   assert.equal(JSON.parse(lead(["brief", id, "--as", "verifier"]).output).agent, "claude");
   assert.equal(JSON.parse(lead(["brief", id, "--as", "reviewer"]).output).agent, "claude");
 });

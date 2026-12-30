@@ -82,12 +82,12 @@ test("one agent that built nothing checks a fast ticket", (t) => {
   accepted(box.build(id));
   shows(/T-001.*next: checker.*\(fast lane\)/, "status");
   const handoff = brief();
-  assert.deepEqual([handoff.role, handoff.agent, handoff.lane], ["checker", "claude", "fast lane"]);
+  assert.deepEqual([handoff.role, handoff.agent, handoff.lane], ["checker", "antigravity", "fast lane"]);
   assert.match(handoff.task, /factory-check\/SKILL\.md[\s\S]*take T-001 --as checker/);
   refused(box.take(id, "checker", "codex"), /codex built this, so it can't check it/);
-  const { folder, ...taken } = box.take(id, "checker", "claude");
+  const { folder, ...taken } = box.take(id, "checker", handoff.agent);
   accepted(taken);
-  const checker = (...args) => box.factory("claude", "checker")(args, { cwd: folder });
+  const checker = (...args) => box.factory(handoff.agent, "checker")(args, { cwd: folder });
   accepted(checker("evidence", id, "--covers", "1", "--run", "node src/main.mjs Ada", "--expect", "Hello Ada!"));
   shows(/T-001.*next: checker/, "status");
   refused(box.gate(id), /\[review\]/);

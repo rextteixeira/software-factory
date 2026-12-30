@@ -10,6 +10,10 @@
 node test/helpers/sandbox.mjs "node factory/cli.mjs status" "node factory/cli.mjs new tickets/TEMPLATE.md" "node factory/cli.mjs status" "node factory/cli.mjs brief T-001"
 ```
 
+Set `difficulty` in the draft to `small`, `normal` (the default) or `hard`. Run `new` without a builder. It prints its choice and why, then `brief` uses the saved choice. Expect Claude for hard work and Codex for normal work even at high risk. Small jobs go to Codex in the full lane. In the fast lane Codex and Antigravity share them by least recent submission.
+
+Try `builder: claude` on a normal draft. Creation fails until you add a reason such as `builder_why: Codex reached its usage limit`. The reason appears in the handoff. After submission, `brief T-001 --agent` followed by the builder’s name must refuse a self-check. Run `node --test test/routing.test.mjs` to exercise these cases.
+
 After a builder takes a ticket, run `node factory/cli.mjs status`. Once the current builder has worked longer than `lookInAfterMinutes` (60 by default), the row reads, for example, `started 61 min ago, worth a look`. A sent-back ticket also keeps its reason.
 
 `worth a look` asks the lead to check the builder's thread. It sets no deadline and triggers no automatic cancellation. Progress means the builder keeps going. The lead cancels and parks only after two looks at least `lookInAfterMinutes` apart show nothing new.

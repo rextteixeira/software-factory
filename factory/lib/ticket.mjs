@@ -6,7 +6,7 @@ const VAGUE =
   /\b(better|improved?|nicer|cleaner|faster|properly|correctly|as expected|robust|user[- ]friendly|etc)\b/i;
 const YES = /^(yes|true)$/i;
 const CLEAR =
-  /^(risk:[ \t]*(normal|high)?|(gates|changes_tests):[ \t]*([Yy]es|[Tt]rue|[Nn]o|[Ff]alse)?|(id|title|kind|builder|touch|verify|lines):.*)[ \t]*$/;
+  /^(risk:[ \t]*(normal|high)?|(gates|changes_tests):[ \t]*([Yy]es|[Tt]rue|[Nn]o|[Ff]alse)?|(id|title|kind|difficulty|builder|builder_why|touch|verify|lines):.*)[ \t]*$/;
 
 function unclearLine(lines) {
   const filled = lines.filter((line) => line.trim());
@@ -36,7 +36,10 @@ export function parseTicket(text) {
     title: fields.title ?? "",
     kind: fields.kind ?? "",
     risk,
-    builder: fields.builder || (risk === "high" ? "claude" : "codex"),
+    difficulty: fields.difficulty ?? "normal",
+    namedBuilder: fields.builder,
+    builderWhy: fields.builder_why,
+    builder: fields.builder || (fields.difficulty === undefined && risk === "high" ? "claude" : "codex"),
     touch: (fields.touch ?? "").split(/,\s*(?![^{]*\})/).map((item) => item.trim()).filter(Boolean),
     gates: YES.test(fields.gates ?? ""),
     unclear: unclearLine(match[1].split("\n")),
@@ -101,6 +104,7 @@ function restriction(entry, ticket, config) {
 
 export function ticketProblems(ticket, config) {
   const problems = existingTicketProblems(ticket, config);
+  if (ticket && !["small", "normal", "hard"].includes(ticket.difficulty)) problems.push("difficulty: use small, normal or hard");
   for (const entry of ticket?.touch ?? []) {
     const reason = restriction(entry, ticket, config);
     if (reason === "reserved") {
