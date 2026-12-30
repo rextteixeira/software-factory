@@ -1,0 +1,9 @@
+{
+  "by": "codex",
+  "session": "c61d512607",
+  "fingerprint": "6e763b36090cb3e1",
+  "at": "2026-12-30T11:47:03.520Z",
+  "role": "reviewer",
+  "class": "lane-selection",
+  "why": "A repeated touch field hides a listed payment file. parseTicket keeps only the last field and unclearField ignores touch, so status chooses fast and gate accepts one agent for both checks. Result 1 requires full for any listed match. Reject duplicate touch fields or classify them as full. Shown by: In test/helpers/sandbox.mjs makeSandbox(), use b.newTicket({touch:\"src/payments.mjs\\ntouch: \"+TICKET.touch}), then b.build(\"T-001\"), b.prove(\"T-001\",\"claude\"), b.review(\"T-001\",\"claude\"), b.gate(\"T-001\"). All succeed, including gate."
+}
