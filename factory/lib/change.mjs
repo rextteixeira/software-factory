@@ -57,20 +57,18 @@ function numstat(cwd, base, head) {
 function commitFacts(cwd, range) {
   const commits = new Map();
   function log(...options) {
-    const format = "--format=%x00%H%x00%(trailers:key=Factory-Builder,valueonly)";
-    const fields = git([
+    const format = "--format=%x00%x00commit %H%x00%(trailers:key=Factory-Builder,valueonly)%x00";
+    const output = git([
       "-c", "diff.renames=true", "-c", "merge.renames=true", "-c", "diff.renameLimit=1000", "-c", "merge.renameLimit=7000",
       "-c", "merge.directoryRenames=conflict", "-c", "merge.renormalize=false", "-c", "diff.algorithm=histogram", "-c", "trailer.separators=:",
       "log", "-O/dev/null", "--ignore-submodules=none", "--no-show-signature", "--no-color", "--name-only", "-z", format, ...options, range,
-    ], { cwd }).split("\0");
-    for (let i = 0; i < fields.length - 1;) {
-      if (fields[i++] !== "") throw new Stop("Invalid git log record");
-      const commit = fields[i++];
-      const trailers = fields[i++];
+    ], { cwd });
+    for (const record of output.split("\0\0commit ").slice(1)) {
+      const match = /^([0-9a-f]+)\0([^\0]*)\0([\s\S]*)$/.exec(record);
+      if (!match) throw new Stop("Invalid git log record");
+      const [, commit, trailers, listing] = match;
       const [name = "", session = ""] = trailers.trim().split("\n").at(-1).trim().split(/\s+/);
-      const paths = [];
-      if (fields[i]) paths.push(fields[i++].replace(/^\n/, ""));
-      while (fields[i]) paths.push(fields[i++]);
+      const paths = listing.replace(/^\0?\n/, "").replace(/\n$/, "").split("\0").filter(Boolean);
       commits.set(commit, { commit, name, session, paths });
     }
   }
@@ -100,10 +98,10 @@ export function readChange({ cwd = process.cwd(), base, head = "HEAD" }) {
   const tickets = files.filter((file) => TICKET.test(file.path) && file.status === "A");
   const ticketFile = tickets.length === 1 ? tickets[0] : null;
   const id = ticketFile ? TICKET.exec(ticketFile.path)[1] : null;
+  const counts = numstat(cwd, mergeBase, headSha);
   const work = files.filter((file) => file.path !== ticketFile?.path && !isProofFile(file.path, id));
   const readBlob = readBlobs(cwd, work, ticketFile);
   const ticket = ticketFile ? parseTicket(readBlob(ticketFile.newOid, ticketFile.mode) ?? "") : null;
-  const counts = numstat(cwd, mergeBase, headSha);
   for (const file of work) {
     file.before = readBlob(file.oldOid, file.oldMode);
     file.after = readBlob(file.newOid, file.mode);

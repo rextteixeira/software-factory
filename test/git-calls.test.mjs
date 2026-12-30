@@ -10,14 +10,12 @@ import { git } from "../factory/lib/shell.mjs";
 function repo(t, base = { edit: "base", gone: "delete", old: "move" }) {
   const cwd = mkdtempSync(join(tmpdir(), "git-calls-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
-  for (const [key, value] of Object.entries({
+  const env = process.env;
+  t.after(() => { process.env = env; });
+  process.env = { ...env,
     GIT_CONFIG_GLOBAL: "/dev/null", GIT_AUTHOR_DATE: "2001-01-01T00:00:00Z", GIT_COMMITTER_DATE: "2001-01-01T00:00:00Z",
     GIT_AUTHOR_NAME: "A", GIT_COMMITTER_NAME: "A", GIT_AUTHOR_EMAIL: "a@example.org", GIT_COMMITTER_EMAIL: "a@example.org",
-  })) {
-    const old = process.env[key];
-    process.env[key] = value;
-    t.after(() => old === undefined ? delete process.env[key] : process.env[key] = old);
-  }
+  };
   const run = (...args) => git(args, { cwd });
   const commit = (files, message = "edit") => {
     for (const [path, content] of Object.entries(files)) writeFileSync(join(cwd, path), content);
@@ -28,57 +26,57 @@ function repo(t, base = { edit: "base", gone: "delete", old: "move" }) {
   run("init", "-qb", "main", "--object-format=sha1");
   commit(base);
   run("switch", "-qc", "work");
-  return { cwd, run, commit, read: () => readChange({ cwd, base: "main" }) };
+  function upstream(files, ...action) {
+    run("switch", "main");
+    if (action.length) run(...action);
+    const sha = commit(files);
+    run("switch", "work");
+    return sha;
+  }
+  function read(key, value) {
+    if (key) run("config", key, value);
+    const change = readChange({ cwd, base: "main" });
+    if (key) run("config", "--unset", key);
+    return change;
+  }
+  return { cwd, run, commit, upstream, read };
 }
 
 function count({ cwd, read }) {
   const trace = join(cwd, ".git", "trace");
   writeFileSync(trace, "");
-  const old = process.env.GIT_TRACE2_EVENT;
   process.env.GIT_TRACE2_EVENT = trace;
-  try {
-    read();
-  } finally {
-    if (old === undefined) delete process.env.GIT_TRACE2_EVENT;
-    else process.env.GIT_TRACE2_EVENT = old;
-  }
+  read();
+  delete process.env.GIT_TRACE2_EVENT;
   const starts = readFileSync(trace, "utf8").trim().split("\n").map(JSON.parse).filter(row => row.event === "start");
   assert.ok(starts.length > 0);
   return starts.length;
 }
 
-test("three and thirty commits with one new file each start equally many git processes", (t) => {
-  const box = repo(t);
-  for (let i = 0; i < 3; i++) box.commit({ [i]: "file " + i });
-  const small = count(box);
-  for (let i = 3; i < 30; i++) box.commit({ [i]: "file " + i });
-  assert.equal(count(box), small);
-});
-
-test("one and four merges start equally many git processes", (t) => {
-  const box = repo(t);
-  box.commit({ work: "work" });
-  function merge(i) {
-    box.run("switch", "-q", "main");
-    box.commit({ upstream: String(i) });
-    box.run("switch", "-q", "work");
-    box.run("merge", "--no-edit", "main");
-  }
-  merge(1);
-  const small = count(box);
-  for (let i = 2; i <= 4; i++) merge(i);
-  assert.equal(count(box), small);
-  assert.deepEqual(box.read().commits.map(item => item.paths), [[], [], [], [], ["work"]]);
-});
+for (const [kind, small, large] of [["commits", 3, 30], ["merges", 1, 4]]) {
+  test(`${small} and ${large} ${kind} start equally many git processes`, t => {
+    const box = repo(t);
+    if (kind === "merges") box.commit({ work: "work" });
+    let starts;
+    for (let i = 1; i <= large; i++) {
+      if (kind === "commits") box.commit({ [i]: "file " + i });
+      else {
+        box.upstream({ upstream: String(i) });
+        box.run("merge", "--no-edit", "main");
+      }
+      if (i === small) starts = count(box);
+    }
+    assert.equal(count(box), starts);
+    if (kind === "merges") assert.deepEqual(box.read().commits.map(item => item.paths), [[], [], [], [], ["work"]]);
+  });
+}
 
 test("commit paths, signatures, file contents and fingerprint survive a conflict", (t) => {
-  const { cwd, run, commit, read } = repo(t);
+  const { cwd, run, commit, upstream, read } = repo(t);
   run("rm", "gone");
   run("mv", "old", "new");
   const firstCommit = commit({ "a ñ": "café\n", bin: "a\0b", empty: "", edit: "work" });
-  run("switch", "-q", "main");
-  const mergeBase = commit({ edit: "main" });
-  run("switch", "-q", "work");
+  const mergeBase = upstream({ edit: "main" });
   assert.throws(() => run("merge", "main"), /failed/);
   assert.equal(run("diff", "--name-only", "--diff-filter=U"), "edit");
   run("mv", "new", "renamed");
@@ -101,46 +99,34 @@ test("commit paths, signatures, file contents and fingerprint survive a conflict
     ],
   };
   assert.deepEqual(read(), expected);
-  run("config", "diff.renames", "false");
-  assert.deepEqual(read(), expected);
-  run("config", "diff.renames", "true");
-  assert.deepEqual(read(), expected);
+  assert.deepEqual(read("diff.renames", "false"), expected);
+  assert.deepEqual(read("diff.renames", "true"), expected);
 });
 
 test("merging a main rename of an edited file never credits the merger as a builder", (t) => {
-  const { cwd, run, commit, read } = repo(t);
+  const { cwd, run, commit, upstream, read } = repo(t);
   commit({ ticket: "start" });
   commit({ edit: "work", extra: "added" }, "edit\n\nFactory-Builder: codex abc");
-  run("switch", "-q", "main");
-  run("mv", "edit", "moved");
-  commit({}, "rename");
-  run("switch", "-q", "work");
+  upstream({}, "mv", "edit", "moved");
   run("merge", "-m", "sync\n\nFactory-Builder: claude lead", "main");
   const expected = read();
   assert.deepEqual(expected.commits[0].paths, []);
   assert.deepEqual(buildersOf(expected).map(item => item.name), ["codex"]);
   writeFileSync(join(cwd, ".git/order"), "extra\n");
-  for (const key of ["diff.renames", "merge.renames", "diff.orderFile"]) {
-    run("config", key, key === "diff.orderFile" ? ".git/order" : "false");
-    assert.deepEqual(read(), expected, key);
-    run("config", "--unset", key);
-  }
+  for (const key of ["diff.renames", "merge.renames"]) assert.deepEqual(read(key, "false"), expected, key);
+  assert.deepEqual(read("diff.orderFile", ".git/order"), expected);
 });
 
 test("a directory rename on main is replayed consistently", (t) => {
-  const { cwd, run, commit, read } = repo(t);
+  const { cwd, run, commit, upstream, read } = repo(t);
   mkdirSync(join(cwd, "dir"));
   commit({ "dir/base": "base" });
   run("branch", "-f", "main");
   commit({ "dir/new": "new" });
-  run("switch", "-q", "main");
-  run("mv", "dir", "moved");
-  commit({}, "rename");
-  run("switch", "-q", "work");
+  upstream({}, "mv", "dir", "moved");
   run("-c", "merge.directoryRenames=true", "merge", "--no-edit", "main");
   const expected = read();
-  run("config", "merge.directoryRenames", "false");
-  assert.deepEqual(read(), expected);
+  assert.deepEqual(read("merge.directoryRenames", "false"), expected);
 });
 
 test("a missing blob stops the read", (t) => {
@@ -153,17 +139,35 @@ test("a missing blob stops the read", (t) => {
 
 test("local diff algorithms cannot turn a clean merge into builder work", (t) => {
   const lines = text => text.replaceAll(" ", "\n") + "\n";
-  const { run, commit, read } = repo(t, { f: lines("x b x b y y y y y y y b { {") });
+  const { run, commit, upstream, read } = repo(t, { f: lines("x b x b y y y y y y y b { {") });
   commit({ t: "t" });
   commit({ f: lines("x b x b  r y y y y y y y b { {") }, "edit\n\nFactory-Builder: codex s");
-  run("switch", "-q", "main");
-  commit({ f: lines("b y b x b x y y y y y y b { {") });
-  run("switch", "-q", "work");
+  upstream({ f: lines("b y b x b x y y y y y y b { {") });
   run("merge", "-m", "up\n\nFactory-Builder: claude lead", "main");
   const expected = read();
   assert.deepEqual(buildersOf(expected).map(item => item.name), ["codex"]);
   for (const algorithm of ["myers", "histogram", "minimal", "patience"]) {
-    run("config", "diff.algorithm", algorithm);
-    assert.deepEqual(read(), expected, algorithm);
+    assert.deepEqual(read("diff.algorithm", algorithm), expected, algorithm);
   }
+});
+
+for (const kind of ["modify/delete", "octopus"]) test(`${kind} merge preserves the older merge's builder`, t => {
+  const { run, commit, upstream, read } = repo(t);
+  commit({ edit: "work" });
+  upstream({ upstream: "main" });
+  run("merge", "--no-commit", "main");
+  const older = commit({ added: "extra" }, "sync\n\nFactory-Builder: codex abc");
+  if (kind === "modify/delete") {
+    upstream({}, "rm", "edit");
+    assert.throws(() => run("merge", "main"), /failed/);
+    commit({}, "keep ours");
+  } else {
+    run("switch", "-c", "side", "main");
+    commit({ side: "side" });
+    upstream({ next: "next" });
+    run("merge", "--no-edit", "main", "side");
+  }
+  const change = read();
+  assert.deepEqual(change.commits[0].paths, run("show", "--remerge-diff", "--name-only", "-z", "--format=", "HEAD").split("\0").filter(Boolean));
+  assert.deepEqual(buildersOf(change).find(item => item.commit === older), { commit: older, name: "codex", session: "abc", paths: ["added"] });
 });
