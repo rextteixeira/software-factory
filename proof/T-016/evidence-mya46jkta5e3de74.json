@@ -1,0 +1,20 @@
+{
+  "by": "antigravity",
+  "session": "403a79fc37",
+  "fingerprint": "54ef4696399e478b",
+  "at": "2026-12-30T12:31:16.354Z",
+  "covers": [
+    7
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const box = makeSandbox({ limits: { bounces: 2 } }); try { const mk = (v) => ({ \"src/x.mjs\": \"export const v = \" + v + \";\\n\", \"test/x.test.mjs\": \"import t from \\\"node:test\\\"; import a from \\\"node:assert/strict\\\"; import { v } from \\\"../src/x.mjs\\\"; t(\\\"v\\\", () => a.ok(v > 0));\\n\", \"docs/features/g.md\": \"# G\\n\" }); box.newTicket({ title: \"Bounce limit\", risk: \"high\", touch: \"src/x.mjs, test/x.test.mjs, docs/features/**\", verify: \"node --test test/x.test.mjs\" }); box.build(\"T-001\", mk(1)); const v1 = box.take(\"T-001\", \"verifier\", \"antigravity\"); const r1 = box.take(\"T-001\", \"reviewer\", \"claude\"); const o1 = box.factory(\"antigravity\", \"verifier\")([\"bounce\", \"T-001\", \"--class\", \"c-a\", \"--why\", \"v1 a\", \"--repro\", \"r\"], { cwd: v1.folder }).output; const o2 = box.factory(\"antigravity\", \"verifier\")([\"bounce\", \"T-001\", \"--class\", \"c-b\", \"--why\", \"v1 b\", \"--repro\", \"r\"], { cwd: v1.folder }).output; const o3 = box.factory(\"claude\", \"reviewer\")([\"bounce\", \"T-001\", \"--class\", \"c-c\", \"--why\", \"v1 c\", \"--repro\", \"r\"], { cwd: r1.folder }).output; console.log(\"v1_parked=\" + /parked/.test(o1 + o2 + o3)); const f2 = box.take(\"T-001\", \"builder\", \"codex\"); box.write(f2.folder, { \"src/x.mjs\": \"export const v = 2;\\n\" }); box.as(\"codex\", \"builder\")(\"git\", [\"add\", \"-A\"], { cwd: f2.folder }); box.as(\"codex\", \"builder\")(\"git\", [\"commit\", \"-qm\", \"v2\"], { cwd: f2.folder }); box.factory(\"codex\", \"builder\")([\"submit\", \"T-001\"], { cwd: f2.folder }); const v2 = box.take(\"T-001\", \"verifier\", \"antigravity\"); const r2 = box.take(\"T-001\", \"reviewer\", \"claude\"); const o4 = box.factory(\"antigravity\", \"verifier\")([\"bounce\", \"T-001\", \"--class\", \"c-d\", \"--why\", \"v2 a\", \"--repro\", \"r\"], { cwd: v2.folder }).output; const o5 = box.factory(\"claude\", \"reviewer\")([\"bounce\", \"T-001\", \"--class\", \"c-e\", \"--why\", \"v2 b\", \"--repro\", \"r\"], { cwd: r2.folder }).output; console.log(\"v2_parked=\" + /parked/.test(o4 + o5)); const f3 = box.take(\"T-001\", \"builder\", \"codex\"); box.write(f3.folder, { \"src/x.mjs\": \"export const v = 3;\\n\" }); box.as(\"codex\", \"builder\")(\"git\", [\"add\", \"-A\"], { cwd: f3.folder }); box.as(\"codex\", \"builder\")(\"git\", [\"commit\", \"-qm\", \"v3\"], { cwd: f3.folder }); box.factory(\"codex\", \"builder\")([\"submit\", \"T-001\"], { cwd: f3.folder }); const v3 = box.take(\"T-001\", \"verifier\", \"antigravity\"); const r3 = box.take(\"T-001\", \"reviewer\", \"claude\"); console.log(\"V3_A:\", box.factory(\"antigravity\", \"verifier\")([\"bounce\", \"T-001\", \"--class\", \"c-f\", \"--why\", \"v3 a\", \"--repro\", \"r\"], { cwd: v3.folder }).output.trim()); const last = box.factory(\"claude\", \"reviewer\")([\"bounce\", \"T-001\", \"--class\", \"c-g\", \"--why\", \"v3 b\", \"--repro\", \"r\"], { cwd: r3.folder }); console.log(\"v3_second_saved=\" + last.ok); } finally { box.close(); }'",
+  "expect": [
+    "v1_parked=false",
+    "v2_parked=false",
+    "sent back 3 times, so it is parked for Rex",
+    "v3_second_saved=true"
+  ],
+  "exit": 0,
+  "seconds": 18.7,
+  "output": "v1_parked=false\nv2_parked=false\nV3_A: T-001 was sent back 3 times, so it is parked for Rex.\nv3_second_saved=true\n"
+}
