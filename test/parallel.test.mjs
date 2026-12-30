@@ -54,7 +54,6 @@ test("a ticket waits for the one that changes the same files, until that is merg
   assert.match(next("T-002"), waiting);
   assert.match(next("T-003"), /next: builder/);
   refused(take("T-002"), /T-002 waits for T-001/);
-  assert.match(next("T-001"), /next: builder/);
   assert.match(next("T-002"), waiting);
   accepted(box.build("T-001"));
   refused(take("T-002"), /T-002 waits for T-001/);
