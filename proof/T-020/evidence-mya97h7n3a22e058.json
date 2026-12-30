@@ -1,0 +1,20 @@
+{
+  "by": "antigravity",
+  "session": "d221f00e24",
+  "fingerprint": "d0d79283d82c6e40",
+  "at": "2026-12-30T14:52:06.074Z",
+  "covers": [
+    2
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; const box = makeSandbox(); try { const lead = box.factory(\"claude\", \"lead\"); box.newTicket({ risk: \"high\" }); const b1 = box.build(\"T-001\"); box.write(b1.folder, { \"docs/features/greeting.md\": \"# G\\n\\nRex.\\n\" }); box.run(\"git\", [\"commit\", \"--no-verify\", \"-am\", \"Rex\\n\\nFactory-Builder: rex none\"], { cwd: b1.folder }); box.run(\"git\", [\"push\", \"origin\", \"HEAD:factory/T-001\"], { cwd: b1.folder }); const n1 = lead([\"next\"]).output; console.log(\"REX_ONE_AGENT_BOTH_CHECKS=\" + (n1.includes(\"\\\"role\\\": \\\"verifier\\\"\") && n1.includes(\"\\\"role\\\": \\\"reviewer\\\"\"))); box.build(\"T-001\", { \"docs/features/greeting.md\": \"# G\\n\\nHi Ada.\\n\" }, { agent: \"claude\" }); const n2 = lead([\"next\"]); const b2 = lead([\"brief\", \"T-001\"]); console.log(\"NEXT_EXIT=\" + n2.status, n2.output.trim()); console.log(\"BRIEF_EXIT=\" + b2.status, b2.output.trim()); console.log(\"HAS_HANDOFF=\" + (n2.output.includes(\"\\\"task\\\"\") || b2.output.includes(\"\\\"task\\\"\"))); } finally { box.close(); }'",
+  "expect": [
+    "REX_ONE_AGENT_BOTH_CHECKS=true",
+    "next: lead  Nobody independent is left for the second check. Park this ticket for Rex.",
+    "BRIEF_EXIT=1 Nobody independent is left for the second check. Park this ticket for Rex.",
+    "HAS_HANDOFF=false"
+  ],
+  "exit": 0,
+  "seconds": 10.6,
+  "output": "REX_ONE_AGENT_BOTH_CHECKS=true\nNEXT_EXIT=0 T-001 next: lead  Nobody independent is left for the second check. Park this ticket for Rex.\nBRIEF_EXIT=1 Nobody independent is left for the second check. Park this ticket for Rex.\nHAS_HANDOFF=false\n"
+}
