@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "c5a74036ac",
+  "fingerprint": "6dd7a76fa80e23b4",
+  "at": "2026-12-30T09:55:01.671Z",
+  "covers": [
+    4
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e '\nimport assert from \"node:assert/strict\";\nimport { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from \"node:fs\";\nimport { tmpdir } from \"node:os\";\nimport { join } from \"node:path\";\nimport { readChange } from \"./factory/lib/change.mjs\";\nimport { git } from \"./factory/lib/shell.mjs\";\nconst cwd = mkdtempSync(join(tmpdir(), \"ev4-\"));\ntry {\n  const g = (...a) => git(a, { cwd });\n  g(\"init\", \"-qb\", \"main\", \"--object-format=sha1\");\n  g(\"config\", \"user.name\", \"T\"); g(\"config\", \"user.email\", \"t@e.org\");\n  writeFileSync(join(cwd, \"a.txt\"), \"old\\n\"); g(\"add\", \"-A\"); g(\"commit\", \"-qm\", \"init\");\n  const oldOid = g(\"rev-parse\", \"HEAD:a.txt\");\n  g(\"switch\", \"-qc\", \"work\");\n  writeFileSync(join(cwd, \"a.txt\"), \"new\\n\");\n  mkdirSync(join(cwd, \"tickets\"));\n  writeFileSync(join(cwd, \"tickets/T-001.md\"), \"---\\nid: T-001\\ntitle: X\\nkind: fix\\nrisk: low\\nbuilder: codex\\ntouch: a.txt\\nverify: true\\nlines: 10\\n---\\n\");\n  g(\"add\", \"-A\"); g(\"commit\", \"-qm\", \"edit\");\n  const newOid = g(\"rev-parse\", \"HEAD:a.txt\");\n  const ticketOid = g(\"rev-parse\", \"HEAD:tickets/T-001.md\");\n  const p = (oid) => join(cwd, \".git/objects\", oid.slice(0, 2), oid.slice(2));\n  for (const [label, oid] of [[\"oldOid\", oldOid], [\"newOid\", newOid], [\"ticketOid\", ticketOid]]) {\n    const bak = readFileSync(p(oid));\n    rmSync(p(oid));\n    let msg = \"\";\n    assert.throws(() => { try { readChange({ cwd, base: \"main\" }); } catch (e) { msg = e.message; throw e; } });\n    writeFileSync(p(oid), bak);\n    console.log(label + \":\", msg);\n  }\n} finally { rmSync(cwd, { recursive: true, force: true }); }\n'",
+  "expect": [
+    "Invalid or missing blob"
+  ],
+  "exit": 0,
+  "seconds": 0.4,
+  "output": "oldOid: Invalid or missing blob 3367afdbbf91e638efe983616377c60477cc6612\nnewOid: Invalid or missing blob 3e757656cf36eca53338e520d134963a44f793f8\nticketOid: Invalid or missing blob 2a6be4813fd792a1d979266d0bd2dd78b400e59d\n"
+}

@@ -1,0 +1,18 @@
+{
+  "by": "antigravity",
+  "session": "39adfb8606",
+  "fingerprint": "eb623479e821f2b2",
+  "at": "2026-12-30T18:02:55.966Z",
+  "covers": [
+    2
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"\nimport { mkdtempSync, readFileSync, rmSync, writeFileSync } from \\\"node:fs\\\";\nimport { tmpdir } from \\\"node:os\\\";\nimport { join } from \\\"node:path\\\";\nimport { buildersOf, readChange } from \\\"./factory/lib/change.mjs\\\";\nimport { git } from \\\"./factory/lib/shell.mjs\\\";\nconst cwd = mkdtempSync(join(tmpdir(), \\\"ev2-\\\"));\nconst trace = join(cwd, \\\".git\\\", \\\"t\\\");\ntry {\n  const g = (...a) => git(a, { cwd });\n  g(\\\"init\\\", \\\"-qb\\\", \\\"main\\\", \\\"--object-format=sha1\\\");\n  g(\\\"config\\\", \\\"user.name\\\", \\\"A\\\");\n  g(\\\"config\\\", \\\"user.email\\\", \\\"a@example.org\\\");\n  writeFileSync(join(cwd, \\\"base\\\"), \\\"0\\\");\n  g(\\\"add\\\", \\\"-A\\\"); g(\\\"commit\\\", \\\"-qm\\\", \\\"init\\\");\n  g(\\\"switch\\\", \\\"-qc\\\", \\\"work\\\");\n  writeFileSync(join(cwd, \\\"ticket\\\"), \\\"start\\\");\n  g(\\\"add\\\", \\\"-A\\\"); g(\\\"commit\\\", \\\"-qm\\\", \\\"lead\\\\n\\\\nFactory-Lead: claude l1\\\");\n  writeFileSync(join(cwd, \\\"w\\\"), \\\"ticket\\\");\n  g(\\\"add\\\", \\\"-A\\\"); g(\\\"commit\\\", \\\"-qm\\\", \\\"work\\\\n\\\\nFactory-Builder: codex s1\\\");\n  const measure = () => {\n    writeFileSync(trace, \\\"\\\");\n    process.env.GIT_TRACE2_EVENT = trace;\n    const ch = readChange({ cwd, base: \\\"main\\\" });\n    delete process.env.GIT_TRACE2_EVENT;\n    const n = readFileSync(trace, \\\"utf8\\\").trim().split(\\\"\\\\n\\\").map(JSON.parse).filter(x => x.event === \\\"start\\\").length;\n    return { n, commits: ch.commits.length, builders: buildersOf(ch).map(b => b.name).join(\\\",\\\"), mergePaths: ch.commits.slice(0, -2).flatMap(c => c.paths).length };\n  };\n  let m1;\n  for (let i = 1; i <= 4; i++) {\n    g(\\\"switch\\\", \\\"main\\\");\n    writeFileSync(join(cwd, \\\"u\\\" + i), String(i));\n    g(\\\"add\\\", \\\"-A\\\"); g(\\\"commit\\\", \\\"-qm\\\", \\\"u\\\" + i);\n    g(\\\"switch\\\", \\\"work\\\");\n    g(\\\"merge\\\", \\\"--no-edit\\\", \\\"main\\\");\n    if (i === 1) m1 = measure();\n  }\n  const m4 = measure();\n  if (m1.n !== m4.n) process.exit(1);\n  console.log(\\\"one=\\\" + m1.n + \\\" four=\\\" + m4.n + \\\" commits=\\\" + m4.commits + \\\" builders=\\\" + m4.builders + \\\" mergePaths=\\\" + m4.mergePaths);\n} finally { rmSync(cwd, { recursive: true, force: true }); }\n\"",
+  "expect": [
+    "one=9 four=9",
+    "commits=6 builders=codex mergePaths=0"
+  ],
+  "exit": 0,
+  "seconds": 1.8,
+  "output": "one=9 four=9 commits=6 builders=codex mergePaths=0\n"
+}

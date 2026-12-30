@@ -1,0 +1,16 @@
+{
+  "by": "claude",
+  "session": "5e6dcccfb0",
+  "fingerprint": "eb623479e821f2b2",
+  "at": "2026-12-30T18:53:51.147Z",
+  "summary": "All five results hold. readChange returns the same as the version before this change on random histories and real branches, uses 9 git processes however many commits, files or merges there are, and stops on every unreadable object I tried. The build skill has all three required statements, and submit does run the configured checks once. The three earlier bounces are fixed. The code also merges cleanly with main at 90765c9, where the full suite passes 183 of 183. Small problems for later, none blocking: (1) factory/lib/change.mjs readBlobs reads all contents in one git call with a 256 MB cap, so a ticket whose changed files total more than that stops with a blank reason; it worked before. (2) commitFacts in the same file still depends on two unusual git settings, core.commentChar=F and merge.default=union. (3) test/git-calls.test.mjs does not catch reading the first Factory-Builder line instead of the last, or removing the pins for numstat's diff algorithm, trailer.separators or ignored submodules. (4) When a git call starts with -c options, the error from factory/lib/shell.mjs does not say which git command failed.",
+  "tried": [
+    "450 random histories with 1477 merges, including conflicts, renames, three-parent merges, amended merges, odd file names, symlinks and binary files: old and new readChange were identical every time",
+    "4 random picks from 38 git settings on each of those histories: only core.commentChar=F and merge.default=union changed a result",
+    "Missing, truncated, unreadable and garbage versions of new, old, ticket and binary blobs, trees and a commit, plus a mode-only change with a broken blob: readChange stopped with an error every time",
+    "Real branches T-015, T-018 and T-022: same fingerprints, 9 git processes instead of up to 74, and about 0.1 seconds instead of 0.7 on the two larger ones",
+    "Three changed files of 100 MB each: the old code read them, the new code stops with 'git cat-file --batch failed:' and no reason",
+    "The same 11 tests from merge.test.mjs and main-changed.test.mjs with only change.mjs and shell.mjs swapped, two rounds: 192 and 144 seconds before, 124 and 115 after. I did not get a clean timing of the full suite, because other work was running",
+    "14 deliberate faults put into change.mjs: the ticket's tests caught 6. The other 8 are not caught by test/git-calls.test.mjs, though my comparison runs found no wrong result in the real code"
+  ]
+}

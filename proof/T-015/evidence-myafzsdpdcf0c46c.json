@@ -1,0 +1,18 @@
+{
+  "by": "antigravity",
+  "session": "39adfb8606",
+  "fingerprint": "eb623479e821f2b2",
+  "at": "2026-12-30T18:02:11.760Z",
+  "covers": [
+    1
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"\nimport { mkdtempSync, readFileSync, rmSync, writeFileSync } from \\\"node:fs\\\";\nimport { tmpdir } from \\\"node:os\\\";\nimport { join } from \\\"node:path\\\";\nimport { readChange } from \\\"./factory/lib/change.mjs\\\";\nimport { git } from \\\"./factory/lib/shell.mjs\\\";\nconst cwd = mkdtempSync(join(tmpdir(), \\\"ev1-\\\"));\nconst trace = join(cwd, \\\".git\\\", \\\"t\\\");\ntry {\n  const g = (...a) => git(a, { cwd });\n  g(\\\"init\\\", \\\"-qb\\\", \\\"main\\\", \\\"--object-format=sha1\\\");\n  g(\\\"config\\\", \\\"user.name\\\", \\\"A\\\");\n  g(\\\"config\\\", \\\"user.email\\\", \\\"a@example.org\\\");\n  writeFileSync(join(cwd, \\\"base\\\"), \\\"0\\\");\n  g(\\\"add\\\", \\\"-A\\\"); g(\\\"commit\\\", \\\"-qm\\\", \\\"init\\\");\n  g(\\\"switch\\\", \\\"-qc\\\", \\\"work\\\");\n  const measure = () => {\n    writeFileSync(trace, \\\"\\\");\n    process.env.GIT_TRACE2_EVENT = trace;\n    const ch = readChange({ cwd, base: \\\"main\\\" });\n    delete process.env.GIT_TRACE2_EVENT;\n    const n = readFileSync(trace, \\\"utf8\\\").trim().split(\\\"\\\\n\\\").map(JSON.parse).filter(x => x.event === \\\"start\\\").length;\n    return { n, files: ch.work.length, commits: ch.commits.length };\n  };\n  let s3;\n  for (let i = 1; i <= 30; i++) {\n    writeFileSync(join(cwd, \\\"f\\\" + i), \\\"v\\\" + i);\n    g(\\\"add\\\", \\\"-A\\\"); g(\\\"commit\\\", \\\"-qm\\\", \\\"c\\\" + i);\n    if (i === 3) s3 = measure();\n  }\n  const s30 = measure();\n  if (s3.n !== s30.n) process.exit(1);\n  console.log(\\\"three=\\\" + s3.n + \\\" thirty=\\\" + s30.n + \\\" diff=\\\" + (s30.n - s3.n) + \\\" work=\\\" + s30.files + \\\" commits=\\\" + s30.commits);\n} finally { rmSync(cwd, { recursive: true, force: true }); }\n\"",
+  "expect": [
+    "three=9 thirty=9",
+    "work=30 commits=30"
+  ],
+  "exit": 0,
+  "seconds": 3.5,
+  "output": "three=9 thirty=9 diff=0 work=30 commits=30\n"
+}
