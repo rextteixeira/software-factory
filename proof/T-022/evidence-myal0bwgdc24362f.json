@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "b6663c9057",
+  "fingerprint": "16bc8a95640bec98",
+  "at": "2026-12-30T20:22:29.660Z",
+  "covers": [
+    1
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { join } from \\\"node:path\\\"; import { makeSandbox } from \\\"./test/helpers/sandbox.mjs\\\"; const box = makeSandbox(); try { const lead = (...a) => box.factory(\\\"claude\\\", \\\"lead\\\")(a); const origin = (...a) => box.run(\\\"git\\\", [\\\"--git-dir\\\", join(box.root, \\\"origin.git\\\"), ...a]).output.trim(); const old = { \\\"src/old.mjs\\\": \\\"// old note\\\\nexport const f = (cb) => setTimeout(cb, 50);\\\\n\\\", \\\"test/old.test.mjs\\\": \\\"import test from \\\\\\\"node:test\\\\\\\";\\\\ntest.skip(\\\\\\\"old\\\\\\\", () => {});\\\\n\\\" }; const clean = { \\\"src/old.mjs\\\": \\\"export const f = (cb) => cb();\\\\n\\\", \\\"test/old.test.mjs\\\": \\\"import test from \\\\\\\"node:test\\\\\\\";\\\\ntest(\\\\\\\"old\\\\\\\", () => {});\\\\n\\\" }; box.seedProject(old); box.newTicket({ kind: \\\"refactor\\\", verify: \\\"\\\", changes_tests: \\\"yes\\\", touch: \\\"src/old.mjs, test/old.test.mjs\\\" }); box.build(\\\"T-001\\\", clean); const c = origin(\\\"commit-tree\\\", \\\"factory/T-001^{tree}\\\", \\\"-p\\\", \\\"main\\\", \\\"-m\\\", \\\"Merge (#1)\\\"); origin(\\\"update-ref\\\", \\\"refs/heads/main\\\", c); box.run(\\\"git\\\", [\\\"fetch\\\", \\\"-q\\\", \\\"origin\\\"]); console.log(\\\"UNDO:\\\", lead(\\\"undo\\\", \\\"T-001\\\", \\\"--rex-said\\\", \\\"undo it\\\").output.trim().split(\\\"\\\\n\\\")[0]); const src = origin(\\\"show\\\", \\\"factory/T-002:tickets/T-002.md\\\"); const t = box.take(\\\"T-002\\\", \\\"builder\\\", \\\"codex\\\"); const sh = src.split(\\\"\\`\\`\\`sh\\\\n\\\")[1].split(\\\"\\`\\`\\`\\\")[0]; box.as(\\\"codex\\\", \\\"builder\\\")(\\\"/bin/bash\\\", [\\\"-ec\\\", sh], { cwd: t.folder }); console.log(\\\"SUBMIT:\\\", box.factory(\\\"codex\\\", \\\"builder\\\")([\\\"submit\\\", \\\"T-002\\\"], { cwd: t.folder }).status); const v = box.take(\\\"T-002\\\", \\\"verifier\\\", \\\"antigravity\\\"); box.factory(\\\"antigravity\\\", \\\"verifier\\\")([\\\"evidence\\\", \\\"T-002\\\", \\\"--covers\\\", \\\"1,2\\\", \\\"--run\\\", \\\"node src/main.mjs Ada\\\", \\\"--expect\\\", \\\"Hello Ada\\\"], { cwd: v.folder }); box.review(\\\"T-002\\\"); console.log(\\\"GATE:\\\", box.gate(\\\"T-002\\\").output.trim()); } finally { box.close(); }\"",
+  "expect": [
+    "T-002 is proven for code"
+  ],
+  "exit": 0,
+  "seconds": 9,
+  "output": "UNDO: Created T-002 \"Undo T-001\" on branch factory/T-002.\nSUBMIT: 0\nGATE: T-002 is proven for code 39973ed0e406d729.\n"
+}
