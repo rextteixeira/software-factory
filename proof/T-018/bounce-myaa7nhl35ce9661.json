@@ -1,0 +1,9 @@
+{
+  "by": "codex",
+  "session": "d9911d2e48",
+  "fingerprint": "66703ae20dea8655",
+  "at": "2026-12-30T15:20:24.451Z",
+  "role": "reviewer",
+  "class": "replay-data-loss",
+  "why": "runAgain resets the entire checker worktree with git reset --hard on any Stop. A failed replay silently erases unrelated edits made while take runs, even staged work. Isolate replay in a disposable tree or stop safely on dirty files. Shown by: In the recheck sandbox record --run 'if grep -q revised docs/features/greeting.md; then cat ../ready; exit 1; fi; node src/main.mjs Ada' --expect 'Hello Ada!' and bounce with summary and tried. Fix the page to say revised. In a fresh checker worktree run mkfifo ../ready then take --as checker. While cat waits, in a second shell in that worktree run { echo draft >> src/main.mjs; git add src/main.mjs; git diff --cached --stat >&2; echo ready; } > ../ready . I saw 1 insertion before release. After take returned 0 of 1, git status --short was empty and draft was gone."
+}
