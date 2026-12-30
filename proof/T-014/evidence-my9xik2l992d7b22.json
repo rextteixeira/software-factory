@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "60246fa3a3",
+  "fingerprint": "a19bccfe17ee7677",
+  "at": "2026-12-30T09:24:58.225Z",
+  "covers": [
+    5
+  ],
+  "kind": "command",
+  "command": "node -e \"const fs = require(\\\"node:fs\\\"); for (const p of [\\\".agents/skills/factory-review/SKILL.md\\\", \\\".agents/skills/factory-prove/SKILL.md\\\"]) { console.log(\\\"== \\\" + p); console.log(fs.readFileSync(p, \\\"utf8\\\").split(\\\"## \\\").slice(1).filter(s => s.startsWith(\\\"Send\\\") || s.startsWith(\\\"When\\\")).join(\\\"\\\").trim()); }\"",
+  "expect": [
+    "could realistically lose someone's work, let unproven code merge, break normal use, or leave a result of the ticket untrue",
+    "goes in `--later` when you approve",
+    "last message, so the lead can plan it for later"
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": "== .agents/skills/factory-review/SKILL.md\nSend it back\n\nOnly for a problem you can show with a command or an exact input, and that could realistically lose someone's work, let unproven code merge, break normal use, or leave a result of the ticket untrue:\n\n```sh\nnode factory/cli.mjs bounce <id> --class short-name --why \"what goes wrong\" --repro \"command or input\"\n```\n\nReuse a class name from `node factory/cli.mjs mistakes` when it fits, so repeats get noticed. Everything less likely or less harmful goes in `--later` when you approve. It must not restart the ticket.\n== .agents/skills/factory-prove/SKILL.md\nWhen it doesn't work\n\nReproduce it twice. Send it back only if it could realistically lose someone's work, let unproven code merge, break normal use, or leave a result of the ticket untrue:\n\n```sh\nnode factory/cli.mjs bounce <id> --class short-name --why \"what goes wrong\" --repro \"command that shows it\"\n```\n\nPut anything less likely or less harmful in your last message, so the lead can plan it for later.\n\nIf you can't tell, don't record evidence. Say what you couldn't check and why. A missing result is safe. A wrong one isn't.\n\nYour last message: each result with how you proved it, what else you tried, and the last line the script printed.\n"
+}
