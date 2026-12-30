@@ -1,0 +1,24 @@
+{
+  "by": "antigravity",
+  "session": "1cd78768a9",
+  "fingerprint": "263f12d19b7e0c57",
+  "at": "2026-12-30T10:43:37.717Z",
+  "covers": [
+    2
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; import { readLedger } from \"./factory/lib/ledger.mjs\"; const b = makeSandbox({ limits: {} }); try { const lead = (...a) => b.factory(\"claude\", \"lead\")(a); console.log(\"EMPTY:\", lead(\"notes\").output.trim()); b.newTicket(); b.build(\"T-001\"); b.prove(\"T-001\"); b.review(\"T-001\", \"claude\", [\"--later\", \"Trim name\", \"--later\", \"Handle empty\"]); b.newTicket({ touch: \"src/n2.mjs\" }); b.newTicket({ touch: \"src/n3.mjs\" }); console.log(\"OPEN:\\n\" + lead(\"notes\").output.trim()); const bad = lead(\"notes\", \"--done\", \"1,99\", \"--ticket\", \"T-002\"); console.log(\"BAD:\", bad.status, bad.output.trim()); console.log(\"STILL_OPEN:\\n\" + lead(\"notes\").output.trim()); const race = b.run(\"/bin/bash\", [\"-c\", `CLAUDECODE=1 T3CODE_THREAD_ID=a \"${process.execPath}\" factory/cli.mjs notes --done 1 --ticket T-002 & CLAUDECODE=1 T3CODE_THREAD_ID=b \"${process.execPath}\" factory/cli.mjs notes --done 1,2 --ticket T-003 & wait`]).output; console.log(\"RACE_CLOSED:\", (race.match(/^Closed 1\\./gm) || []).length, \"RACE_REFUSED:\", (race.match(/1 is not an open note/g) || []).length); console.log(\"AFTER_RACE:\\n\" + lead(\"notes\").output.trim()); console.log(\"CLOSE_TWO:\", lead(\"notes\", \"--done\", \"2\", \"--ticket\", \"T-003\").output.trim()); console.log(\"LEDGER:\", JSON.stringify(readLedger(b.main).filter(e => e.type === \"notes-done\").map(({ notes, into }) => ({ notes, into })))); } finally { b.close(); }'",
+  "expect": [
+    "EMPTY: No notes for later.",
+    "BAD: 1 Nothing was closed. 99 is not an open note.",
+    "RACE_CLOSED: 1 RACE_REFUSED: 1",
+    "1. T-001: Trim name",
+    "2. T-001: Handle empty",
+    "Closed 2. T-003 takes over.",
+    "\"into\":\"T-002\"",
+    "\"into\":\"T-003\""
+  ],
+  "exit": 0,
+  "seconds": 23,
+  "output": "EMPTY: No notes for later.\nOPEN:\n1. T-001: Trim name\n  2. T-001: Handle empty\nBAD: 1 Nothing was closed. 99 is not an open note. Run: node factory/cli.mjs notes\nSTILL_OPEN:\n1. T-001: Trim name\n  2. T-001: Handle empty\nRACE_CLOSED: 1 RACE_REFUSED: 1\nAFTER_RACE:\n2. T-001: Handle empty\nCLOSE_TWO: Closed 2. T-003 takes over.\nLEDGER: [{\"notes\":[1],\"into\":\"T-002\"},{\"notes\":[2],\"into\":\"T-003\"}]\n"
+}
