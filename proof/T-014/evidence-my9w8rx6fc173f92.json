@@ -1,0 +1,20 @@
+{
+  "by": "antigravity",
+  "session": "6d18760707",
+  "fingerprint": "0118a303a1aa1fe9",
+  "at": "2026-12-30T08:49:15.624Z",
+  "covers": [
+    7
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e '\nimport assert from \"node:assert/strict\";\nimport { join } from \"node:path\";\nimport { makeSandbox } from \"./test/helpers/sandbox.mjs\";\nimport { CONFIG_FILE, readJson } from \"./factory/lib/config.mjs\";\n\nconst repoLimit = readJson(join(process.cwd(), CONFIG_FILE)).limits.parallel;\nconsole.log(\"repo-limit:\", repoLimit);\nassert.equal(repoLimit, 4);\n\nconst box = makeSandbox({ limits: {} });\ntry {\n  const installedLimit = readJson(join(box.main, CONFIG_FILE)).limits.parallel;\n  console.log(\"installed-limit:\", installedLimit);\n  assert.equal(installedLimit, 4);\n\n  for (const file of [\"src/a.mjs\", \"src/b.mjs\", \"src/c.mjs\", \"src/d.mjs\", \"src/e.mjs\"]) {\n    assert.equal(box.newTicket({ touch: file }).ok, true);\n  }\n  const taken = [\"T-001\", \"T-002\", \"T-003\", \"T-004\"].map((id) =>\n    box.factory(\"codex\", `b-${id}`)([\"take\", id, \"--as\", \"builder\"], { cwd: box.worktree(`${id}-b`) })\n  );\n  assert.deepEqual(taken.map((r) => r.ok), [true, true, true, true]);\n  console.log(\"four-taken:\", taken.every((r) => r.ok));\n\n  const fifth = box.factory(\"codex\", \"b-T-005\")([\"take\", \"T-005\", \"--as\", \"builder\"], { cwd: box.worktree(\"T-005-b\") });\n  assert.equal(fifth.status, 1);\n  console.log(\"fifth:\", fifth.output.trim());\n} finally {\n  box.close();\n}\n\nconst custom = makeSandbox({ limits: { parallel: 2 } });\ntry {\n  custom.run(\"git\", [\"branch\", \"-D\", \"factory-setup\"]);\n  const before = readJson(join(custom.main, CONFIG_FILE)).limits.parallel;\n  const res = custom.run(process.execPath, [join(process.cwd(), \"factory/cli.mjs\"), \"install\", custom.main]);\n  assert.equal(res.status, 0);\n  const after = readJson(join(custom.main, CONFIG_FILE)).limits.parallel;\n  console.log(\"reinstall-kept:\", before, \"->\", after);\n  assert.equal(after, 2);\n} finally {\n  custom.close();\n}\n'",
+  "expect": [
+    "repo-limit: 4",
+    "installed-limit: 4",
+    "T-001, T-002, T-003, T-004 are already being built. The limit is 4 at once.",
+    "reinstall-kept: 2 -> 2"
+  ],
+  "exit": 0,
+  "seconds": 6.6,
+  "output": "repo-limit: 4\ninstalled-limit: 4\nfour-taken: true\nfifth: T-001, T-002, T-003, T-004 are already being built. The limit is 4 at once.\nreinstall-kept: 2 -> 2\n"
+}
