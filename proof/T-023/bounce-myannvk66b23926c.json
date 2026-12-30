@@ -1,0 +1,9 @@
+{
+  "by": "codex",
+  "session": "933f8dc7e6",
+  "fingerprint": "69d475c00496af44",
+  "at": "2026-12-30T21:36:56.445Z",
+  "role": "reviewer",
+  "class": "check-time",
+  "why": "Result 4 regressed since 349a349. In factory/lib/timing.mjs a prior verifier now keeps checkStart alive across park or close and unpark. When a second take has recorded nothing, status and report count the entire parked gap as checking. Keep overlapping verifier work intact but exclude the gap on resumption. Shown by: Call timing(events,false,51*60000) with ISO timestamps at minutes 0 new, 1 codex builder take, 3 submit, 4 antigravity verifier take, 5 antigravity evidence, 6 park, 49 unpark, 50 antigravity verifier take. 349a349 shows checking 2 min, HEAD shows checking 47 min including 43 parked minutes. Same with close instead of park or a claude reviewer taking at 50. Both prior bounce cases now work."
+}
