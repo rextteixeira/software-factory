@@ -48,3 +48,34 @@ test("report uses whole lifetimes, overlapping checks, old bounces and incomplet
   assert.match(result.output, /T-005.*building 25 min.*checking 0 min.*waiting 5 min.*total 30 min/);
   assert.match(result.output, /T-006.*building 5 min.*checking unknown.*waiting unknown.*total 30 min/);
 });
+
+test("a replacement and late evidence preserve the first take and final record", (t) => {
+  const box = makeSandbox();
+  t.after(() => box.close());
+  for (const ticket of ["T-007", "T-008"]) {
+    const put = (minutes, type, role, by) => record({ ticket, type, role, by }, box.main, new Date(Date.now() - minutes * 60000));
+    put(60, "new");
+    put(60, "take", "builder");
+    put(50, "submit");
+    put(50, "take", ticket === "T-007" ? "checker" : "verifier", "antigravity");
+    if (ticket === "T-007") {
+      put(30, "take", "checker", "claude");
+      put(22, "evidence", undefined, "claude");
+      put(20, "review", undefined, "claude");
+      put(19, "finish");
+      put(10, "merge");
+    } else {
+      put(45, "take", "reviewer", "claude");
+      put(40, "bounce", undefined, "claude");
+      put(40, "park");
+      put(38, "unpark");
+      put(30, "take", "builder");
+      put(25, "evidence", undefined, "antigravity");
+      put(15, "submit");
+    }
+  }
+  const result = box.factory("claude")(["report"]);
+  accepted(result);
+  assert.match(result.output, /T-007.*building 10 min.*checking 30 min.*waiting 10 min.*total 50 min/);
+  assert.match(result.output, /T-008.*building 25 min.*checking 25 min.*waiting 10 min.*total 60 min.*2 rounds/);
+});

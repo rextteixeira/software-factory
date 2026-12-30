@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { record } from "../factory/lib/ledger.mjs";
+import { record, writeFlag } from "../factory/lib/ledger.mjs";
 import { accepted } from "./helpers/expect.mjs";
 import { makeSandbox } from "./helpers/sandbox.mjs";
 
 function setup(t) {
-  const box = makeSandbox({ limits: { parallel: 1 } });
+  const box = makeSandbox({ limits: { parallel: 1, bounces: 0 } });
   t.after(() => box.close());
   const lead = box.factory("claude", "lead");
   return { box, run: (...args) => {
@@ -62,4 +62,38 @@ test("fast checker stays active between evidence and review", (t) => {
   accepted(box.factory("antigravity", "checker")(["evidence", id, "--covers", "1", "--run", "node src/main.mjs Ada", "--expect", "Hello Ada!"], { cwd: folder }));
   assert.match(run("next"), /^T-001 checker antigravity started \d+ min ago$/);
   assert.match(run("next", "--all"), /take T-001 --as checker --replace/);
+});
+
+test("an expired night holds only builders during the two-hour cutoff", (t) => {
+  const { box, run } = setup(t);
+  accepted(box.newTicket());
+  accepted(box.build("T-001"));
+  accepted(box.newTicket({ touch: "src/free.mjs" }));
+  accepted(box.newTicket({ touch: "src/name.mjs" }));
+  run("park", "T-003", "--why", "pick a name");
+  const night = (hours) => writeFlag("night", { queue: [], until: new Date(Date.now() - hours * 3600000) }, box.main);
+  night(-1);
+  assert.ok(run("next").includes(run("brief", "T-002")));
+  night(1);
+  const late = run("next");
+  assert.match(late, /node factory\/cli.mjs report/);
+  assert.match(late, /T-003 .*rex.*pick a name/);
+  assert.ok(late.includes(run("brief", "T-001")));
+  assert.doesNotMatch(late, /"role": "builder"/);
+  night(9);
+  assert.ok(run("next").includes(run("brief", "T-002")));
+  accepted(box.take("T-002", "builder", "codex"));
+  assert.match(run("next"), /T-002 builder codex started/);
+});
+
+test("a limit park keeps the other check running after unpark", (t) => {
+  const { box, run } = setup(t);
+  accepted(box.newTicket({ risk: "high" }));
+  accepted(box.build("T-001"));
+  accepted(box.take("T-001", "verifier", "antigravity"));
+  const { folder } = box.take("T-001", "reviewer", "claude");
+  accepted(box.factory("claude", "reviewer")(["bounce", "T-001", "--class", "name", "--why", "Empty name", "--repro", "node src/main.mjs ''"], { cwd: folder }));
+  run("unpark", "T-001", "--rex-said", "continue");
+  assert.match(run("next"), /T-001 verifier antigravity started/);
+  assert.doesNotMatch(run("next"), /"role": "verifier"/);
 });

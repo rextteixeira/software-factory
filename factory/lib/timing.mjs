@@ -13,15 +13,11 @@ function timing(id, events, now, merged) {
   let checking = 0;
   let rounds = 0;
   let submitted = false;
-  let hasCheck = false;
   const taken = new Map();
   const pending = new Set();
 
-  function closeChecks(until, ongoing = false) {
-    if (checkStart !== undefined) {
-      const stop = pending.size && ongoing ? until : lastCheck;
-      checking += pending.size && !ongoing ? NaN : stop - checkStart;
-    }
+  function closeChecks() {
+    if (checkStart !== undefined) checking += lastCheck - checkStart;
     taken.clear();
     pending.clear();
     checkStart = lastCheck = undefined;
@@ -32,36 +28,33 @@ function timing(id, events, now, merged) {
     const at = Date.parse(event.at);
     if (type === "new") start = at;
     if (type === "take" && role === "builder") {
-      closeChecks(at);
+      pending.clear();
       buildStart ??= at;
-      submitted = false;
     } else if (type === "submit") {
-      closeChecks(at);
+      closeChecks();
       building += at - buildStart;
       buildStart = undefined;
       submitted = true;
-      hasCheck = false;
       rounds++;
     } else if (type === "take" || checked(event)) {
       if (!submitted) building = rounds = NaN;
       if (type === "take") {
         checkStart ??= at;
         taken.set(by, role);
-        pending.add(by);
+        pending.add(role);
       } else {
         if (!taken.has(by)) checking = NaN;
-        hasCheck = true;
         lastCheck = at;
-        if (type !== "evidence" || taken.get(by) !== "checker") pending.delete(by);
+        if (type !== "evidence" || taken.get(by) !== "checker") pending.delete(taken.get(by));
       }
     } else if (["park", "unpark", "finish", "merge"].includes(type)) {
       if (buildStart !== undefined) building = NaN;
-      buildStart = undefined;
       if (["finish", "merge"].includes(type)) {
-        if (!submitted) building = rounds = NaN;
-        if (!hasCheck) checking = NaN;
+        if (!submitted || buildStart !== undefined) building = rounds = NaN;
+        if (lastCheck === undefined) checking = NaN;
       }
-      closeChecks(at);
+      buildStart = undefined;
+      pending.clear();
       if (type === "merge") {
         end = at;
         break;
@@ -69,7 +62,8 @@ function timing(id, events, now, merged) {
     }
   }
   if (buildStart !== undefined) building += end - buildStart;
-  closeChecks(end, true);
+  if (pending.size) lastCheck = end;
+  closeChecks();
   const total = minutes(end - start);
   const build = minutes(building);
   const rounded = minutes(checking);
