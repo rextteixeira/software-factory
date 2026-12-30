@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "fb6fd15558",
+  "fingerprint": "9e022dd53ad25d1e",
+  "at": "2026-12-30T18:51:08.348Z",
+  "covers": [
+    7
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"\nimport { readFileSync } from \\\"node:fs\\\";\nconst design = readFileSync(\\\"docs/design.md\\\", \\\"utf8\\\");\nconst tickets = readFileSync(\\\"docs/features/tickets.md\\\", \\\"utf8\\\");\nconst has = (s, re) => re.test(s);\nconst ok = has(design, /undo restores, it doesn.t write/i) && has(design, /secret or home folder path/i) && has(tickets, /comments, timers, skipped tests or a file over the length limit/i) && has(tickets, /secret or home folder path/i) && has(tickets, /ordinary ticket called/i);\nconsole.log(\\\"DOCS=\\\" + (ok ? \\\"design+tickets_complete\\\" : \\\"missing\\\"));\n\"",
+  "expect": [
+    "DOCS=design+tickets_complete"
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": "DOCS=design+tickets_complete\n"
+}
