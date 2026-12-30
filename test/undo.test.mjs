@@ -142,13 +142,15 @@ test("an undo that would bring back a secret or a home folder path creates no ti
   accepted(box.build("T-001", safe));
   const commit = land("T-001");
   const result = undo("T-001");
-  refused(result, /\[home-path\] src\/house.mjs:1/);
   assert.deepEqual([result.status, origin("branch", "--list", "factory/*")], [1, "factory/T-001"]);
   box.seedTicket("T-002", { ...fields, title: "Undo T-001", risk: "high", body: `${undoBody(box.main, "origin/main", "T-001", commit)}> Undo it\n` });
   const forced = box.build("T-002", risky, { commit: ["--no-verify"] });
+  box.write(forced.folder, rules(book.replace("/home/", "/house/"), "weaker"));
+  box.as("codex", "builder")("git", ["commit", "-qam", "Weaker rules"], { cwd: forced.folder });
+  refused(box.factory("codex", "builder")(["submit", "T-002"], { cwd: forced.folder }), /\[home-path\] src\/house.mjs:1/);
   for (const { output } of [result, forced]) {
     for (const path of ["src/key.mjs", "yarn.lock", "assets/logo.png"]) assert.ok(output.includes(`[secret] ${path}:1`), output);
-    assert.match(output, /\[home-path\] factory\/rules.json:\d[\s\S]*\[home-path\] src\/place.mjs:1/);
+    assert.match(output, /\[home-path\] factory\/rules.json:\d[\s\S]*\[home-path\] src\/house.mjs:1[\s\S]*\[home-path\] src\/place.mjs:1/);
   }
 });
 

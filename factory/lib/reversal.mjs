@@ -1,4 +1,6 @@
 import { spawnSync } from "node:child_process";
+import { readRules } from "./config.mjs";
+import { returningLeaks } from "./rules.mjs";
 import { git, Stop } from "./shell.mjs";
 import { TICKET_HEADER } from "./ticket.mjs";
 
@@ -42,21 +44,23 @@ git commit -m "Undo ${id}"
 `;
 }
 
-export function bothSides(cwd, base, tree, paths) {
+export function restoredLeaks(cwd, base, tree, paths, book) {
   const read = (side, path) => git(["cat-file", "blob", `${side}:${path}`], { cwd, allowFail: true }) ?? "";
-  return paths.map((path) => ({ path, before: read(base, path), after: read(tree, path) }));
+  const files = paths.map((path) => ({ path, before: read(base, path), after: read(tree, path) }));
+  return [readRules(cwd, tree), book].map((rules) => returningLeaks(files, rules)).find((found) => found.length) ?? [];
 }
 
-export function restoredPaths({ cwd, mergeBase, headSha, firstCommit, ticket, ticketFile, work }) {
+export function restoredWork({ cwd, mergeBase, headSha, firstCommit, ticket, ticketFile, work }, book) {
   const id = ticket.kind === "chore" && ticket.risk === "high" && TITLE.exec(ticket.title)?.[1];
   const landed = ["log", "--no-show-signature", "--first-parent", "--min-parents=1", "--diff-filter=A", "--format=%H", mergeBase, "--", `tickets/${id}.md`];
   const commit = id && git(landed, { cwd }).split("\n")[0];
-  if (!commit) return new Set();
+  if (!commit) return { restored: [], leaks: [] };
   const body = git(["cat-file", "blob", ticketFile.newOid], { cwd }).replace(TICKET_HEADER, "");
   const steps = `\n\n${undoBody(cwd, `${firstCommit}^`, id, commit)}`;
   const onlySteps = body.startsWith(steps) && body.slice(steps.length).split("\n").every((line) => line.startsWith("> "));
   const { tree, clean } = reversal(cwd, mergeBase, commit);
-  if (!onlySteps || !clean) return new Set();
+  if (!onlySteps || !clean) return { restored: [], leaks: [] };
   const different = new Set(git(["diff-tree", "-r", "-z", "--name-only", "--no-renames", tree, headSha], { cwd }).split("\0"));
-  return new Set(work.map((file) => file.path).filter((path) => !different.has(path)));
+  const restored = work.map((file) => file.path).filter((path) => !different.has(path));
+  return { restored, leaks: restoredLeaks(cwd, mergeBase, tree, restored, book) };
 }

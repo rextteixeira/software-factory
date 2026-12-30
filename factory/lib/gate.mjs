@@ -1,6 +1,6 @@
 import { matchesAny } from "./glob.mjs";
-import { bothSides, restoredPaths } from "./reversal.mjs";
-import { returningLeaks, ruleProblems } from "./rules.mjs";
+import { restoredWork } from "./reversal.mjs";
+import { ruleProblems } from "./rules.mjs";
 import { existingTicketProblems, factoryOnly, needsFailingTest, protectedFile, TEMPLATE } from "./ticket.mjs";
 import { buildersOf, changedTests, leadOf } from "./change.mjs";
 import { AGENTS } from "./agent.mjs";
@@ -88,12 +88,9 @@ function scriptsIn(source) {
 
 function codeRules(change, config, book) {
   const { ticket, work } = change;
-  const restored = restoredPaths(change);
-  const textFiles = work
-    .filter((file) => file.before !== null && file.after !== null)
-    .map((file) => ({ ...file, restored: restored.has(file.path) }));
-  const found = ruleProblems(textFiles, book);
-  found.push(...returningLeaks(bothSides(change.cwd, change.mergeBase, change.headSha, [...restored]), book));
+  const { restored, leaks } = restoredWork(change, book);
+  const textFiles = work.filter((file) => file.before !== null && file.after !== null).map((file) => ({ ...file, restored: restored.includes(file.path) }));
+  const found = [...ruleProblems(textFiles, book), ...leaks];
   for (const file of textFiles) {
     const before = lineCount(file.before);
     const after = lineCount(file.after);
