@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "63bbabc438",
+  "fingerprint": "5873a4da0dfd9eb5",
+  "at": "2026-12-30T13:36:42.230Z",
+  "covers": [
+    4
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { makeSandbox } from \\\"./test/helpers/sandbox.mjs\\\"; const box = makeSandbox({ limits: { parallel: 1 } }); try { const r = box.factory(\\\"claude\\\", \\\"lead\\\"); box.newTicket({ touch: \\\"src/a.mjs\\\" }); box.newTicket({ touch: \\\"src/a.mjs\\\" }); box.newTicket({ touch: \\\"src/b.mjs\\\" }); console.log(r([\\\"next\\\"]).output.trim()); } finally { box.close(); }\"",
+  "expect": [
+    "\"title\": \"T-001 builder\"",
+    "Waiting for T-001, which changes the same files.",
+    "Builder limit reached by T-001."
+  ],
+  "exit": 0,
+  "seconds": 7.2,
+  "output": "{\n  \"role\": \"builder\",\n  \"agent\": \"codex\",\n  \"lane\": \"fast lane\",\n  \"title\": \"T-001 builder\",\n  \"isolation\": \"worktree\",\n  \"target\": {\n    \"providerInstanceId\": \"codex\",\n    \"model\": \"gpt-6.3-astra\",\n    \"options\": {\n      \"reasoningEffort\": \"medium\"\n    }\n  },\n  \"task\": \"You are the builder for T-001: Greet people politely.\\nGoal: The greeting ends with an exclamation mark for everyone.\\nFirst read AGENTS.md, then .agents/skills/factory-build/SKILL.md, and follow it exactly.\\nStart with: node factory/cli.mjs take T-001 --as builder\\nNever merge the pull request or anything into main. Never push to main. You may run git merge origin/main to bring main into your own branch.\\nNever ask Rex anything. If you are blocked, park the ticket and say why.\"\n}\nT-002 next: waiting  Waiting for T-001, which changes the same files.\nT-003 next: waiting  Builder limit reached by T-001.\n"
+}
