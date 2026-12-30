@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "39adfb8606",
+  "fingerprint": "eb623479e821f2b2",
+  "at": "2026-12-30T18:03:12.268Z",
+  "covers": [
+    4
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"\nimport { chmodSync, mkdtempSync, rmSync, writeFileSync } from \\\"node:fs\\\";\nimport { tmpdir } from \\\"node:os\\\";\nimport { join } from \\\"node:path\\\";\nimport { readChange } from \\\"./factory/lib/change.mjs\\\";\nimport { git } from \\\"./factory/lib/shell.mjs\\\";\nconst objPath = (cwd, oid) => join(cwd, \\\".git\\\", \\\"objects\\\", oid.slice(0, 2), oid.slice(2));\nconst make = (name) => {\n  const cwd = mkdtempSync(join(tmpdir(), \\\"ev4-\\\" + name + \\\"-\\\"));\n  const g = (...a) => git(a, { cwd });\n  g(\\\"init\\\", \\\"-qb\\\", \\\"main\\\", \\\"--object-format=sha1\\\");\n  g(\\\"config\\\", \\\"user.name\\\", \\\"A\\\"); g(\\\"config\\\", \\\"user.email\\\", \\\"a@example.org\\\");\n  writeFileSync(join(cwd, \\\"f\\\"), \\\"base\\\"); g(\\\"add\\\", \\\"-A\\\"); g(\\\"commit\\\", \\\"-qm\\\", \\\"init\\\");\n  g(\\\"switch\\\", \\\"-qc\\\", \\\"work\\\");\n  writeFileSync(join(cwd, \\\"f\\\"), \\\"changed\\\"); g(\\\"add\\\", \\\"-A\\\"); g(\\\"commit\\\", \\\"-qm\\\", \\\"edit\\\");\n  return { cwd, g };\n};\nconst cases = [\n  [\\\"missing-new\\\", () => { const r = make(\\\"new\\\"); rmSync(objPath(r.cwd, r.g(\\\"rev-parse\\\", \\\"HEAD:f\\\"))); return [r.cwd, \\\"HEAD\\\"]; }],\n  [\\\"missing-old\\\", () => { const r = make(\\\"old\\\"); rmSync(objPath(r.cwd, r.g(\\\"rev-parse\\\", \\\"main:f\\\"))); return [r.cwd, \\\"HEAD\\\"]; }],\n  [\\\"corrupt-blob\\\", () => { const r = make(\\\"bad\\\"); const p = objPath(r.cwd, r.g(\\\"rev-parse\\\", \\\"HEAD:f\\\")); chmodSync(p, 0o644); writeFileSync(p, \\\"corrupt\\\"); return [r.cwd, \\\"HEAD\\\"]; }],\n  [\\\"dangling-tree\\\", () => { const r = make(\\\"tree\\\"); const t = git([\\\"mktree\\\", \\\"--missing\\\"], { cwd: r.cwd, input: \\\"100644 blob \\\" + \\\"deadbeef\\\".repeat(5) + \\\"\\\\tmissing\\\\n\\\" }); const h = git([\\\"commit-tree\\\", t, \\\"-p\\\", \\\"HEAD\\\", \\\"-m\\\", \\\"bad\\\"], { cwd: r.cwd }); return [r.cwd, h]; }],\n];\nlet threw = 0;\nfor (const [label, setup] of cases) {\n  const [cwd, head] = setup();\n  try {\n    try { readChange({ cwd, base: \\\"main\\\", head }); console.log(label + \\\": NO_ERROR\\\"); }\n    catch (err) { threw++; console.log(label + \\\": STOPPED \\\" + err.message.slice(0, 80)); }\n  } finally { rmSync(cwd, { recursive: true, force: true }); }\n}\nconsole.log(\\\"threw=\\\" + threw + \\\"/\\\" + cases.length);\nif (threw !== cases.length) process.exit(1);\n\"",
+  "expect": [
+    "threw=4/4"
+  ],
+  "exit": 0,
+  "seconds": 1.5,
+  "output": "missing-new: STOPPED git diff --text --numstat failed: fatal: unable to read 21fb1eca31e64cd391402505\nmissing-old: STOPPED git diff --text --numstat failed: fatal: unable to read 8681f8b8f32615a16703053b\ncorrupt-blob: STOPPED git diff --text --numstat failed: error: inflate: data stream error (incorrect h\ndangling-tree: STOPPED git diff --text --numstat failed: fatal: unable to read deadbeefdeadbeefdeadbeef\nthrew=4/4\n"
+}
