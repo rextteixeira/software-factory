@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "39adfb8606",
+  "fingerprint": "eb623479e821f2b2",
+  "at": "2026-12-30T18:03:17.776Z",
+  "covers": [
+    5
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { readFileSync } from \\\"node:fs\\\"; console.log(readFileSync(\\\".agents/skills/factory-build/SKILL.md\\\", \\\"utf8\\\"));\"",
+  "expect": [
+    "Run only related tests while working.",
+    "runs the full suite once",
+    "If your own standing instructions require such a check before committing, follow them."
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": "---\nname: factory-build\ndescription: Build one factory ticket in its own worktree. Use when you were given a ticket id and the builder role.\n---\n\n# Builder\n\nOne ticket, one worktree, one pull request. Someone else will prove and review it.\n\n1. Run the `take` command from your brief. It loads the ticket and refuses if you're in the wrong folder.\n2. Say the outcome back in one sentence. Read the code you'll change and one level around it.\n3. Write the test first. Run the ticket's `verify` command and watch it fail for the right reason. If it fails for another reason, fix the test.\n4. Make the smallest change that passes. Remove what you no longer need. Follow the pattern the repo already uses once, not a second way of doing it.\n   Run only related tests while working. `submit` runs the full suite once, so you need no separate full run or full app check. If your own standing instructions require such a check before committing, follow them.\n5. For a feature, update its page in `docs/features/`: how a user reaches it, how to drive it, and what proves it works.\n6. Read your own diff as a stranger would. Then commit. The commit is signed with who you are.\n7. Run `node factory/cli.mjs submit <id>`. It runs every check and opens the draft pull request.\n\nIf `submit` refuses, read the reason and fix the cause. You get three tries, then the ticket is parked. Use `check <id>` to test without using a try.\n\nDon't start servers you leave running, don't add dependencies the ticket doesn't mention, and don't touch the ticket file.\n\nYour last message: what changed, the exact line `submit` printed, and anything a reviewer should look at first.\n\n"
+}
