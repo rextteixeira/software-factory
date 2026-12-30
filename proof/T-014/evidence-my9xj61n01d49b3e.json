@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "60246fa3a3",
+  "fingerprint": "a19bccfe17ee7677",
+  "at": "2026-12-30T09:25:20.235Z",
+  "covers": [
+    1
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { makeSandbox } from \\\"./test/helpers/sandbox.mjs\\\"; const b = makeSandbox({ limits: {} }); try { b.newTicket(); b.build(\\\"T-001\\\"); b.prove(\\\"T-001\\\"); const r = b.review(\\\"T-001\\\", \\\"claude\\\", [\\\"--later\\\", \\\"Tidy README spacing\\\", \\\"--later\\\", \\\"Rename temp helper\\\"]); console.log(r.output.trim()); const f = b.run(\\\"git\\\", [\\\"ls-tree\\\", \\\"--name-only\\\", \\\"origin/factory/T-001\\\", \\\"proof/T-001/\\\"]).output.split(\\\"\\\\n\\\").find(x => x.includes(\\\"review-\\\")); console.log(b.run(\\\"git\\\", [\\\"show\\\", \\\"origin/factory/T-001:\\\" + f]).output.trim()); console.log(b.gate(\\\"T-001\\\").output.trim()); } finally { b.close(); }\"",
+  "expect": [
+    "Left for later: 2.",
+    "\"later\": [",
+    "is proven for code"
+  ],
+  "exit": 0,
+  "seconds": 6.5,
+  "output": "Review saved for T-001. Left for later: 2.\n{\n  \"by\": \"claude\",\n  \"session\": \"fc345bbee8\",\n  \"fingerprint\": \"2eccb8064dd4bc5e\",\n  \"at\": \"2026-12-30T09:25:25.445Z\",\n  \"summary\": \"Read the change and ran it with odd names.\",\n  \"tried\": [\n    \"empty name prints Hello !\"\n  ],\n  \"later\": [\n    \"Tidy README spacing\",\n    \"Rename temp helper\"\n  ]\n}\nT-001 is proven for code 2eccb8064dd4bc5e.\n"
+}
