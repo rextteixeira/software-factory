@@ -1,0 +1,9 @@
+{
+  "by": "codex",
+  "session": "db6b73f085",
+  "fingerprint": "57a0917a3045d21c",
+  "at": "2026-12-30T14:41:32.169Z",
+  "role": "reviewer",
+  "class": "full-lane-replay",
+  "why": "Automatic evidence from a fast fix counts even after main moves it to the full lane. A separate review alone then proves the ticket without anyone doing the full verification. runAgain saves ordinary evidence and gate cannot distinguish it. Shown by: Use makeSandbox(), default newTicket() and build(\"T-001\"). Antigravity checker proves result 1 with node src/main.mjs Ada expecting Hello Ada! and bounces with summary and tried. Build a docs/features/greeting.md fix to \"# Hello Ada!\". Claude takes checker (1 of 1 replayed), then stops. Set fullLane to {greetings:\"hello\"} on main as in test/fast-lane.test.mjs. Checker take now refuses full lane. Run box.review(\"T-001\",\"antigravity\") then box.gate(\"T-001\") with no verifier. Got T-001 is proven for code 5b5708fc577756d4."
+}
