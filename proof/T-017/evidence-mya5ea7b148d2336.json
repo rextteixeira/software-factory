@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "b29ebf9c5a",
+  "fingerprint": "b7517beebc560596",
+  "at": "2026-12-30T13:05:34.770Z",
+  "covers": [
+    8
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e '\nimport assert from \"node:assert/strict\";\nimport { mkdirSync, readFileSync, writeFileSync } from \"node:fs\";\nimport { join } from \"node:path\";\nimport { makeSandbox } from \"./test/helpers/sandbox.mjs\";\nconst repo = process.cwd();\nconst box = makeSandbox();\ntry {\n  const target = join(box.root, \"proj\");\n  mkdirSync(target);\n  box.run(\"git\", [\"init\", \"-q\", \"-b\", \"main\"], { cwd: target });\n  writeFileSync(join(target, \"README.md\"), \"# P\\n\");\n  box.run(\"git\", [\"add\", \"-A\"], { cwd: target });\n  box.run(\"git\", [\"commit\", \"-qm\", \"init\"], { cwd: target });\n  box.run(process.execPath, [join(repo, \"factory/cli.mjs\"), \"install\", target]);\n  const kit = JSON.parse(readFileSync(join(repo, \"factory.config.json\"), \"utf8\"));\n  const cfg1 = JSON.parse(readFileSync(join(target, \"factory.config.json\"), \"utf8\"));\n  assert.deepEqual(cfg1.fullLane, kit.fullLane);\n  cfg1.fullLane = { receipts: \"receipt\" };\n  writeFileSync(join(target, \"factory.config.json\"), JSON.stringify(cfg1, null, 2) + \"\\n\");\n  box.run(\"git\", [\"add\", \"-A\"], { cwd: target });\n  box.run(\"git\", [\"commit\", \"-qm\", \"custom\"], { cwd: target });\n  box.run(\"git\", [\"switch\", \"-q\", \"main\"], { cwd: target });\n  box.run(\"git\", [\"merge\", \"-q\", \"factory-setup\"], { cwd: target });\n  box.run(\"git\", [\"branch\", \"-D\", \"factory-setup\"], { cwd: target });\n  box.run(process.execPath, [join(repo, \"factory/cli.mjs\"), \"install\", target]);\n  const cfg2 = JSON.parse(readFileSync(join(target, \"factory.config.json\"), \"utf8\"));\n  assert.deepEqual(cfg2.fullLane, { receipts: \"receipt\" });\n  console.log(`installedFullLane=match keptCustom=${Object.keys(cfg2.fullLane).join(\",\")}`);\n} finally { box.close(); }\n'",
+  "expect": [
+    "installedFullLane=match keptCustom=receipts"
+  ],
+  "exit": 0,
+  "seconds": 1,
+  "output": "installedFullLane=match keptCustom=receipts\n"
+}
