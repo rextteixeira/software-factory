@@ -11,10 +11,12 @@ import * as setup from "./commands/setup.mjs";
 import { install } from "./commands/install.mjs";
 import { notes } from "./commands/notes.mjs";
 import { hook } from "./commands/hooks.mjs";
+import { undo } from "./commands/undo.mjs";
 import { worktrees } from "./commands/worktrees.mjs";
 
 const COMMANDS = {
-  worktrees: [worktrees, "worktrees", "Lead: list finished agent worktrees for Rex to approve"],
+  undo: [undo, 'undo <id> --rex-said "..."', "Lead: create a ticket reversing a merged change"],
+  worktrees: [worktrees, "worktrees [--remove]", "Lead: list or remove finished agent worktrees"],
   next: [next, "next [--all]", "Lead: show every action, including replacement handoffs with --all"],
   status: [lead.status, "status", "Show every open ticket and what happens next"],
   report: [shift.report, "report [--hours 24]", "Decisions first, then what is ready to merge. Ends the night shift"],
@@ -50,7 +52,7 @@ const COMMANDS = {
 const text = { type: "string" };
 const list = { type: "string", multiple: true };
 const OPTIONS = {
-  all: { type: "boolean" }, as: text, agent: text, covers: text, run: text, expect: list, picture: text, note: text, local: text,
+  remove: { type: "boolean" }, all: { type: "boolean" }, as: text, agent: text, covers: text, run: text, expect: list, picture: text, note: text, local: text,
   summary: text, tried: list, later: list, done: text, class: text, why: text, repro: text, ticket: text, hours: text,
   base: text, head: text, "rex-said": text, start: { type: "boolean" }, replace: { type: "boolean" }, help: { type: "boolean" },
 };

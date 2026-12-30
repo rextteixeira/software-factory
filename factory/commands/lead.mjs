@@ -27,6 +27,10 @@ export function newTicket({ cwd, args: [draft] }) {
   const base = mainRef(cwd);
   if (!existsSync(draft)) throw new Stop(`There is no file at ${draft}.`);
   const source = readFileSync(draft, "utf8").replaceAll("\r\n", "\n");
+  return createTicket(cwd, base, source);
+}
+
+export function createTicket(cwd, base, source) {
   const events = readLedger(cwd);
   const id = nextId(cwd, events);
   const config = readConfig(cwd, base);
@@ -289,8 +293,8 @@ export function stop({ cwd, flags }) {
   return "Stopped. No new work can start until Rex restarts it. Cancel running agents in T3 Code.";
 }
 
-function rexSaid(flags) {
-  if (!flags["rex-said"]) throw new Stop("Only Rex can decide this. Add --rex-said with Rex's exact words.");
+export function rexSaid(flags) {
+  if (!flags["rex-said"]?.trim()) throw new Stop("Only Rex can decide this. Add --rex-said with Rex's exact words.");
   return flags["rex-said"];
 }
 

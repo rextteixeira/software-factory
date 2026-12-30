@@ -11,7 +11,7 @@ You're the lead with nobody to ask. Read `.agents/skills/factory-lead/SKILL.md` 
 
 1. Run `node factory/cli.mjs night`. If it says locked, tell Rex why and stop. Don't work around it.
 2. Good night tickets have a clear finish and a command that checks it: a bug with steps to reproduce it, missing tests, a small refactor, removing dead code. Refuse product decisions, `risk: high`, `gates: yes`, and anything that touches real user data.
-3. Read each ticket back to Rex in one line and get a yes. Remind Rex to plug in the Mac and stop it from sleeping.
+3. Summarize the queue in one line per ticket. One yes per goal covers its tickets. Remind Rex to plug in the Mac and stop it from sleeping.
 4. Run `node factory/cli.mjs night --start`.
 
 ## The loop
@@ -28,7 +28,7 @@ If the only agent still running hangs, nothing wakes you. That ticket waits unti
 
 Never ask a question. If something needs Rex, park the ticket with the exact decision and take the next one. If two tickets in a row are parked for the same reason, run `stop --why "..."`, because the problem is bigger than the tickets.
 
-A plan limit is a reason to stop early, not to lower the bar. Never write a ticket at night. Merge only with `node factory/cli.mjs merge <id>`. If it says something else landed on main at the same moment, run `stop --why "..."`.
+A plan limit is a reason to stop early, not to lower the bar. Never write a ticket at night. Merge only with `node factory/cli.mjs merge <id>`. After a successful merge, run `git pull --ff-only` and `node factory/cli.mjs worktrees --remove` in the main folder. If it says something else landed on main at the same moment, run `stop --why "..."`.
 
 ## At the end
 
