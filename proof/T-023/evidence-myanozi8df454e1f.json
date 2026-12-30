@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "63521abdb9",
+  "fingerprint": "69d475c00496af44",
+  "at": "2026-12-30T21:37:34.420Z",
+  "covers": [
+    2
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { makeSandbox, WORK } from \\\"./test/helpers/sandbox.mjs\\\"; import { readJson } from \\\"./factory/lib/config.mjs\\\"; const box = makeSandbox(); try { const emptyDefault = Object.keys(readJson(\\\"factory.config.json\\\").fullLane).length === 0; box.newTicket({ changes_tests: \\\"yes\\\" }); box.build(\\\"T-001\\\", { ...WORK, \\\"src/greet.mjs\\\": \\\"export function greet(name) { const password = 1; const sql = 2; return \\\\\\\"Hello \\\\\\\" + name + \\\\\\\"!\\\\\\\"; }\\\\n\\\" }); const st1 = box.run(process.execPath, [\\\"factory/cli.mjs\\\", \\\"status\\\"]).output; box.seedProject({ \\\"factory.config.json\\\": JSON.stringify({ ...readJson(box.main + \\\"/factory.config.json\\\"), fullLane: { payments: \\\"billing/\\\" } }) }); box.run(\\\"git\\\", [\\\"fetch\\\", \\\"-q\\\", \\\"origin\\\"]); box.newTicket({ title: \\\"Billing word only\\\", touch: \\\"src/other.mjs\\\" }); box.newTicket({ title: \\\"Billing path match\\\", touch: \\\"src/billing/pay.mjs, src/greet.mjs, test/polite.test.mjs, docs/features/**\\\" }); box.newTicket({ title: \\\"High risk ticket\\\", risk: \\\"high\\\", touch: \\\"src/hr.mjs\\\" }); box.newTicket({ title: \\\"Gates yes ticket\\\", gates: \\\"yes\\\", touch: \\\"src/gt.mjs\\\" }); box.seedTicket(\\\"T-006\\\", { riske: \\\"normal\\\", touch: \\\"src/bad.mjs\\\" }); box.run(\\\"git\\\", [\\\"fetch\\\", \\\"-q\\\", \\\"origin\\\"]); const st2 = box.run(process.execPath, [\\\"factory/cli.mjs\\\", \\\"status\\\"]).output; const ln = (id) => st2.split(\\\"\\\\n\\\").find(l => l.startsWith(id)) || \\\"\\\"; console.log(\\\"DEFAULT_EMPTY:\\\", emptyDefault, \\\"WORDS_FAST:\\\", st1.includes(\\\"T-001\\\") && st1.includes(\\\"(fast lane)\\\")); console.log(\\\"WORD_FAST:\\\", ln(\\\"T-002\\\").includes(\\\"(fast lane)\\\"), \\\"PATH_FULL:\\\", ln(\\\"T-003\\\").includes(\\\"full lane, src/billing/pay.mjs matches payments\\\"), \\\"RISK_FULL:\\\", ln(\\\"T-004\\\").includes(\\\"full lane, risk: high\\\"), \\\"GATES_FULL:\\\", ln(\\\"T-005\\\").includes(\\\"full lane, gates: yes\\\"), \\\"UNCLEAR_FULL:\\\", ln(\\\"T-006\\\").includes(\\\"full lane,\\\")); box.build(\\\"T-003\\\", { ...WORK, \\\"src/billing/pay.mjs\\\": \\\"export const pay = 1;\\\\n\\\" }); box.review(\\\"T-003\\\", \\\"claude\\\"); const g1 = box.gate(\\\"T-003\\\"); box.prove(\\\"T-003\\\", \\\"claude\\\"); const g2 = box.gate(\\\"T-003\\\"); box.prove(\\\"T-003\\\", \\\"antigravity\\\"); const g3 = box.gate(\\\"T-003\\\"); console.log(\\\"NEEDS_EV:\\\", !g1.ok && g1.output.includes(\\\"[evidence]\\\"), \\\"NEEDS_SECOND:\\\", !g2.ok && g2.output.includes(\\\"[second-agent]\\\"), \\\"PROVEN:\\\", g3.ok && g3.output.includes(\\\"T-003 is proven for code\\\")); } finally { box.close(); }\"",
+  "expect": [
+    "DEFAULT_EMPTY: true WORDS_FAST: true",
+    "WORD_FAST: true PATH_FULL: true RISK_FULL: true GATES_FULL: true UNCLEAR_FULL: true",
+    "NEEDS_EV: true NEEDS_SECOND: true PROVEN: true"
+  ],
+  "exit": 0,
+  "seconds": 13.8,
+  "output": "DEFAULT_EMPTY: true WORDS_FAST: true\nWORD_FAST: true PATH_FULL: true RISK_FULL: true GATES_FULL: true UNCLEAR_FULL: true\nNEEDS_EV: true NEEDS_SECOND: true PROVEN: true\n"
+}
