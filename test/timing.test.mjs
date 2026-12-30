@@ -7,6 +7,8 @@ import { accepted } from "./helpers/expect.mjs";
 test("report uses whole lifetimes, overlapping checks, old bounces and incomplete histories", (t) => {
   const box = makeSandbox();
   t.after(() => box.close());
+  box.seedProject({ "tickets/T-003.md": "Merged" });
+  for (const id of ["T-002", "T-004", "T-005", "T-006"]) box.seedTicket(id);
   const add = (ticket, minutes, type, role, by) =>
     record({ ticket, type, role, by }, box.main, new Date(Date.now() - minutes * 60000));
   const put = (...args) => add("T-001", ...args);
@@ -52,6 +54,7 @@ test("report uses whole lifetimes, overlapping checks, old bounces and incomplet
 test("a replacement and late evidence preserve the first take and final record", (t) => {
   const box = makeSandbox();
   t.after(() => box.close());
+  box.seedTicket("T-008");
   for (const ticket of ["T-007", "T-008"]) {
     const put = (minutes, type, role, by) => record({ ticket, type, role, by }, box.main, new Date(Date.now() - minutes * 60000));
     put(60, "new");
@@ -78,4 +81,34 @@ test("a replacement and late evidence preserve the first take and final record",
   accepted(result);
   assert.match(result.output, /T-007.*building 10 min.*checking 30 min.*waiting 10 min.*total 50 min/);
   assert.match(result.output, /T-008.*building 25 min.*checking 25 min.*waiting 10 min.*total 60 min.*2 rounds/);
+});
+
+test("report separates finished checks, parked builds and repeated submissions", (t) => {
+  const box = makeSandbox();
+  t.after(() => box.close());
+  box.seedProject({ "tickets/T-003.md": "Merged" });
+  for (const id of ["T-001", "T-002", "T-004"]) box.seedTicket(id);
+  const add = (ticket, minutes, type, role) =>
+    record({ ticket, type, role }, box.main, new Date(Date.now() - minutes * 60000));
+  for (const id of ["T-001", "T-002", "T-003", "T-004", "T-005"]) add(id, 90, "new");
+  add("T-001", 80, "take", "builder");
+  add("T-001", 75, "take", "builder");
+  add("T-001", 70, "submit");
+  add("T-001", 65, "submit");
+  for (const start of [60, 20]) {
+    add("T-001", start, "take", "reviewer");
+    add("T-001", start - 5, "review");
+    add("T-001", start - 6, "finish");
+  }
+  add("T-002", 75, "take", "builder");
+  add("T-002", 60, "park");
+  add("T-004", 50, "take", "verifier");
+  add("T-004", 45, "evidence");
+  const result = box.factory("claude")(["report"]);
+  accepted(result);
+  assert.doesNotMatch(result.output, /T-005/);
+  assert.match(result.output, /T-001.*building 10 min.*checking 10 min.*waiting 70 min.*1 round/);
+  assert.match(result.output, /T-002.*building 15 min.*waiting 75 min/);
+  assert.match(result.output, /T-003.*waiting unknown.*total unknown/);
+  assert.match(result.output, /T-004.*building unknown.*checking 5 min.*waiting unknown.*unknown rounds/);
 });

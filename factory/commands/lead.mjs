@@ -45,7 +45,7 @@ export function newTicket({ cwd, args: [draft] }) {
   }
   const text = draftText.replace(TICKET_HEADER, (original, header) => {
     if (ticket.namedBuilder) return original;
-    if (ticket.namedBuilder === "") return original.replace(/^builder:[ \t]*$/gm, `builder: ${builder}`);
+    if (ticket.namedBuilder === "") return original.replace(/^builder:[^\S\n]*$/gm, `builder: ${builder}`);
     return `---\n${header}builder: ${builder}\n---`;
   });
   const index = join(stateFolder(cwd), `index-${process.pid}`);
@@ -59,7 +59,7 @@ export function newTicket({ cwd, args: [draft] }) {
   const commit = git(["commit-tree", tree, "-p", base], { cwd, input: message });
   const target = `refs/heads/${branchOf(id)}`;
   git(["push", "-q", `--force-with-lease=${target}:`, "origin", `${commit}:${target}`], { cwd });
-  record({ type: "new", ticket: id, by: lead.name, title: ticket.title }, cwd);
+  record({ type: "new", ticket: id, by: lead.name, builder, title: ticket.title }, cwd);
   const why = builder === pick.agent ? pick.why : ticket.builderWhy;
   return `Created ${id} "${ticket.title}" on branch ${branchOf(id)}.\nBuilder: ${builder} (${why}).\nNext: node factory/cli.mjs brief ${id}`;
 }
