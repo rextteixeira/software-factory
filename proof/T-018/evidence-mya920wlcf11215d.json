@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "127d1d4e80",
+  "fingerprint": "57a0917a3045d21c",
+  "at": "2026-12-30T14:48:02.307Z",
+  "covers": [
+    6
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { readdirSync } from 'node:fs'; import { join } from 'node:path'; import { CONFIG_FILE, readJson } from './factory/lib/config.mjs'; import { makeSandbox, WORK } from './test/helpers/sandbox.mjs'; const NL = String.fromCharCode(10); const b = makeSandbox(); try { const cfg = readJson(join(b.main, CONFIG_FILE)); const body = ['## Outcome','','Greeting ends politely.','','## Done when','','1. Ada prints Hello Ada!'].join(NL)+NL; b.newTicket({ body }); b.build('T-001', WORK); const t1 = b.take('T-001', 'checker', 'antigravity'); b.factory('antigravity', 'checker')(['evidence','T-001','--covers','1','--run','node src/main.mjs Ada','--expect','Hello Ada!'], { cwd: t1.folder }); b.factory('antigravity', 'checker')(['bounce','T-001','--class','greeting','--why','Needs payment','--repro','node src/main.mjs','--summary','Checked every result and read the whole change.','--tried','no args'], { cwd: t1.folder }); b.seedProject({ [CONFIG_FILE]: JSON.stringify({ ...cfg, fullLane: { payments: 'payment' } }) }); b.build('T-001', { 'src/greet.mjs': WORK['src/greet.mjs'] + 'export const payment = 1;'+NL }); const c2 = b.take('T-001', 'checker', 'claude'); console.log('CHECKER_OK=' + c2.ok, c2.output); const v = b.take('T-001', 'verifier', 'claude'); b.factory('claude', 'verifier')(['evidence','T-001','--covers','1','--run','node src/main.mjs Ada','--expect','Hello Ada!'], { cwd: v.folder }); const r = b.take('T-001', 'reviewer', 'antigravity'); b.factory('antigravity', 'reviewer')(['review','T-001','--summary','Checked payment change thoroughly.','--tried','no args'], { cwd: r.folder }); const revs = readdirSync(join(r.folder, 'proof/T-001')).filter(n => n.startsWith('review-')).map(n => readJson(join(r.folder, 'proof/T-001', n))); console.log('REV_FOLLOWS=' + (revs[0].follows === undefined ? 'none' : revs[0].follows) + ' GATE_OK=' + b.gate('T-001').ok); } finally { b.close(); }\"",
+  "expect": [
+    "CHECKER_OK=false",
+    "REV_FOLLOWS=none GATE_OK=true",
+    "It needs a verifier and a reviewer, not one checker."
+  ],
+  "exit": 0,
+  "seconds": 14.9,
+  "output": "CHECKER_OK=false T-001 is in the full lane, a changed line matches payments. It needs a verifier and a reviewer, not one checker.\n\nREV_FOLLOWS=none GATE_OK=true\n"
+}
