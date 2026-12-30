@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "5d6961a4e5",
+  "fingerprint": "bc74926d3840b153",
+  "at": "2026-12-30T10:02:27.971Z",
+  "covers": [
+    1
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e '\nimport assert from \"node:assert/strict\";\nimport { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from \"node:fs\";\nimport { tmpdir } from \"node:os\";\nimport { join } from \"node:path\";\nimport { readChange } from \"./factory/lib/change.mjs\";\nimport { git } from \"./factory/lib/shell.mjs\";\nconst cwd = mkdtempSync(join(tmpdir(), \"ev1-\"));\nconst trace = join(cwd, \".git\", \"trace.jsonl\");\ntry {\n  const g = (...a) => git(a, { cwd });\n  g(\"init\", \"-qb\", \"main\", \"--object-format=sha1\");\n  g(\"config\", \"user.name\", \"T\"); g(\"config\", \"user.email\", \"t@e.org\");\n  mkdirSync(join(cwd, \"sub\"));\n  writeFileSync(join(cwd, \"sub/base.txt\"), \"base\\n\");\n  g(\"add\", \"-A\"); g(\"commit\", \"-qm\", \"init\");\n  g(\"switch\", \"-qc\", \"work\");\n  const count = () => {\n    writeFileSync(trace, \"\");\n    process.env.GIT_TRACE2_EVENT = trace;\n    let res;\n    try { res = readChange({ cwd, base: \"main\" }); } finally { delete process.env.GIT_TRACE2_EVENT; }\n    const n = readFileSync(trace, \"utf8\").trim().split(\"\\n\").filter(Boolean).map(JSON.parse).filter(r => r.event === \"start\").length;\n    return { n, commits: res.commits.length, files: res.work.length };\n  };\n  for (let i = 0; i < 3; i++) { writeFileSync(join(cwd, \"sub/f\" + i), \"x\" + i + \"\\n\"); g(\"add\", \"-A\"); g(\"commit\", \"-qm\", \"c\" + i); }\n  const a = count();\n  for (let i = 3; i < 30; i++) { writeFileSync(join(cwd, \"sub/f\" + i), \"x\" + i + \"\\n\"); g(\"add\", \"-A\"); g(\"commit\", \"-qm\", \"c\" + i); }\n  const b = count();\n  console.log(`c3=${a.n} c30=${b.n} commits=${b.commits} files=${b.files}`);\n  assert.equal(a.n, b.n);\n  assert.equal(b.commits, 30);\n  assert.equal(b.files, 30);\n} finally { rmSync(cwd, { recursive: true, force: true }); }\n'",
+  "expect": [
+    "c3=9 c30=9 commits=30 files=30"
+  ],
+  "exit": 0,
+  "seconds": 2.8,
+  "output": "c3=9 c30=9 commits=30 files=30\n"
+}

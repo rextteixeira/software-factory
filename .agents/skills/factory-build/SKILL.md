@@ -11,6 +11,7 @@ One ticket, one worktree, one pull request. Someone else will prove and review i
 2. Say the outcome back in one sentence. Read the code you'll change and one level around it.
 3. Write the test first. Run the ticket's `verify` command and watch it fail for the right reason. If it fails for another reason, fix the test.
 4. Make the smallest change that passes. Remove what you no longer need. Follow the pattern the repo already uses once, not a second way of doing it.
+   Run only related tests while working. `submit` runs the full suite once, so you need no separate full run or full app check. If your own standing instructions require such a check before committing, follow them.
 5. For a feature, update its page in `docs/features/`: how a user reaches it, how to drive it, and what proves it works.
 6. Read your own diff as a stranger would. Then commit. The commit is signed with who you are.
 7. Run `node factory/cli.mjs submit <id>`. It runs every check and opens the draft pull request.

@@ -14,7 +14,7 @@ export function isProofFile(path, id) {
 }
 
 function rawDiff(cwd, base, head) {
-  const parts = git(["diff", "--raw", "-z", "--no-renames", "--abbrev=64", base, head], { cwd }).split("\0");
+  const parts = git(["diff", "--raw", "-O/dev/null", "--ignore-submodules=none", "-z", "--no-renames", "--abbrev=64", base, head], { cwd }).split("\0");
   const files = [];
   for (let i = 0; i + 1 < parts.length; i += 2) {
     const [oldMode, mode, oldOid, newOid, status] = parts[i].slice(1).split(" ");
@@ -23,33 +23,58 @@ function rawDiff(cwd, base, head) {
   return files;
 }
 
-function readBlob(cwd, oid, mode) {
-  if (EMPTY.test(oid)) return "";
-  if (mode === SUBMODULE) return null;
-  const data = git(["cat-file", "blob", oid], { cwd, binary: true });
-  return data.includes(0) ? null : data.toString("utf8");
+function readBlobs(cwd, work, ticketFile) {
+  const ids = new Set();
+  for (const file of ticketFile ? [...work, ticketFile] : work) {
+    if (!EMPTY.test(file.oldOid) && file.oldMode !== SUBMODULE) ids.add(file.oldOid);
+    if (!EMPTY.test(file.newOid) && file.mode !== SUBMODULE) ids.add(file.newOid);
+  }
+  const data = git(["cat-file", "--batch"], { cwd, binary: true, input: [...ids].map(id => id + "\n").join("") });
+  const blobs = new Map();
+  let offset = 0;
+  for (const id of ids) {
+    const end = data.indexOf(10, offset);
+    const [oid, type, size] = data.toString("ascii", offset, end).split(" ");
+    if (end < 0 || oid !== id || type !== "blob" || !/^\d+$/.test(size)) throw new Stop(`Invalid or missing blob ${id}`);
+    offset = end + 1 + Number(size);
+    if (data[offset] !== 10) throw new Stop(`Incomplete blob ${id}`);
+    const bytes = data.subarray(end + 1, offset);
+    offset++;
+    blobs.set(id, bytes.includes(0) ? null : bytes.toString("utf8"));
+  }
+  return (oid, mode) => EMPTY.test(oid) ? "" : mode === SUBMODULE ? null : blobs.get(oid);
 }
 
 function numstat(cwd, base, head) {
   const counts = new Map();
-  for (const row of git(["diff", "--text", "--numstat", "-z", "--no-renames", base, head], { cwd }).split("\0")) {
+  for (const row of git(["diff", "--text", "--numstat", "-O/dev/null", "--diff-algorithm=myers", "--ignore-submodules=none", "-z", "--no-renames", base, head], { cwd }).split("\0")) {
     const match = /^(\d+)\t(\d+)\t([\s\S]+)$/.exec(row);
     if (match) counts.set(match[3], Number(match[1]) + Number(match[2]));
   }
   return counts;
 }
 
-function commitFacts(cwd, commit) {
-  const [parents, trailers] = git(
-    ["show", "-s", "--format=%P%x00%(trailers:key=Factory-Builder,valueonly)", commit],
-    { cwd },
-  ).split("\0");
-  const merge = parents.split(" ").length > 1;
-  const listing = merge
-    ? ["show", "--remerge-diff", "--name-only", "-z", "--format=", commit]
-    : ["diff-tree", "--root", "-r", "-z", "--no-commit-id", "--name-only", commit];
-  const [name = "", session = ""] = trailers.trim().split("\n").at(-1).trim().split(/\s+/);
-  return { commit, name, session, paths: git(listing, { cwd }).split("\0").filter(Boolean) };
+function commitFacts(cwd, range) {
+  const commits = new Map();
+  function log(...options) {
+    const format = "--format=%x00%x00commit %H%x00%(trailers:key=Factory-Builder,valueonly)%x00";
+    const output = git([
+      "-c", "diff.renames=true", "-c", "merge.renames=true", "-c", "diff.renameLimit=1000", "-c", "merge.renameLimit=7000",
+      "-c", "merge.directoryRenames=conflict", "-c", "merge.renormalize=false", "-c", "diff.algorithm=histogram", "-c", "trailer.separators=:",
+      "log", "-O/dev/null", "--ignore-submodules=none", "--no-show-signature", "--no-color", "--name-only", "-z", format, ...options, range,
+    ], { cwd });
+    for (const record of output.split("\0\0commit ").slice(1)) {
+      const match = /^([0-9a-f]+)\0([^\0]*)\0([\s\S]*)$/.exec(record);
+      if (!match) throw new Stop("Invalid git log record");
+      const [, commit, trailers, listing] = match;
+      const [name = "", session = ""] = trailers.trim().split("\n").at(-1).trim().split(/\s+/);
+      const paths = listing.replace(/^\0?\n/, "").replace(/\n$/, "").split("\0").filter(Boolean);
+      commits.set(commit, { commit, name, session, paths });
+    }
+  }
+  log("--root", "--no-diff-merges", "--no-renames");
+  log("--merges", "--remerge-diff", "--find-renames");
+  return [...commits.values()];
 }
 
 function sharedMainCommits(cwd, start, end, paths) {
@@ -73,17 +98,18 @@ export function readChange({ cwd = process.cwd(), base, head = "HEAD" }) {
   const tickets = files.filter((file) => TICKET.test(file.path) && file.status === "A");
   const ticketFile = tickets.length === 1 ? tickets[0] : null;
   const id = ticketFile ? TICKET.exec(ticketFile.path)[1] : null;
-  const ticket = ticketFile ? parseTicket(readBlob(cwd, ticketFile.newOid, ticketFile.mode) ?? "") : null;
   const counts = numstat(cwd, mergeBase, headSha);
   const work = files.filter((file) => file.path !== ticketFile?.path && !isProofFile(file.path, id));
+  const readBlob = readBlobs(cwd, work, ticketFile);
+  const ticket = ticketFile ? parseTicket(readBlob(ticketFile.newOid, ticketFile.mode) ?? "") : null;
   for (const file of work) {
-    file.before = readBlob(cwd, file.oldOid, file.oldMode);
-    file.after = readBlob(cwd, file.newOid, file.mode);
+    file.before = readBlob(file.oldOid, file.oldMode);
+    file.after = readBlob(file.newOid, file.mode);
     file.changed = counts.get(file.path) ?? 0;
   }
-  const newCommits = (...order) => git(["rev-list", ...order, `${mergeBase}..${headSha}`], { cwd }).split("\n").filter(Boolean);
-  const [firstCommit = null] = newCommits("--first-parent", "--reverse");
-  const commits = newCommits().map((commit) => commitFacts(cwd, commit));
+  const range = `${mergeBase}..${headSha}`;
+  const [firstCommit = null] = git(["rev-list", "--first-parent", "--reverse", range], { cwd }).split("\n").filter(Boolean);
+  const commits = commitFacts(cwd, range);
   const ticketPaths = [...files.map((file) => file.path), ...commits.flatMap((commit) => commit.paths)];
   const mainCommits = ticketPaths.length ? sharedMainCommits(cwd, `${firstCommit}^`, mergeBase, ticketPaths) : [];
   return {
