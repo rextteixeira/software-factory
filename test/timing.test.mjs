@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { record } from "../factory/lib/ledger.mjs";
+import { timing } from "../factory/lib/timing.mjs";
 import { makeSandbox } from "./helpers/sandbox.mjs";
 import { accepted } from "./helpers/expect.mjs";
 
@@ -106,6 +107,21 @@ test("status counts a second check only from its own take, and only until it is 
     assert.match(status, new RegExp(`${id} .*\\n.*\\n +${times}\\n`));
     assert.ok(report.includes(`- ${id}: ${times}, waiting`), report);
   }
+});
+
+test("a later take keeps a working verifier's time and the minutes already known", () => {
+  const checking = (now, ...later) => {
+    const built = [[0, "new"], [1, "take", "builder", "codex"], [3, "submit"]];
+    const events = [...built, ...later].map(([at, type, role, by]) => ({ at: new Date(at * 60000).toISOString(), type, role, by }));
+    return timing(events, false, now * 60000)[0];
+  };
+  const verified = [[4, "take", "verifier", "antigravity"], [5, "evidence", undefined, "antigravity"]];
+  const reviewed = [[10, "take", "reviewer", "claude"], [11, "review", undefined, "claude"]];
+  assert.equal(checking(22, ...verified, ...reviewed, [20, "evidence", undefined, "antigravity"], [21, "finish"]), "building 2 min, checking 16 min");
+  const checks = [[4, "take", "checker", "claude"], [9, "review", undefined, "claude"], [15, "take", "checker", "antigravity"]];
+  assert.equal(checking(18, ...checks), "building 2 min, checking 8 min");
+  assert.equal(checking(22, ...checks, [21, "finish"]), "building 2 min, checking 5 min");
+  assert.equal(checking(22, [4, "take", "checker", "claude"], [21, "finish"]), "building 2 min, checking unknown");
 });
 
 test("report separates finished checks, parked builds and repeated submissions", (t) => {

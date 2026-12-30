@@ -13,7 +13,7 @@ export function timing(events, merged = false, now = Date.now()) {
   let checking = 0;
   let rounds = 0;
   let submitted = false;
-  let finished = false;
+  let recorded = false;
   const taken = new Map();
   const pending = new Set();
 
@@ -33,7 +33,7 @@ export function timing(events, merged = false, now = Date.now()) {
       buildStart ??= at;
     } else if (type === "submit") {
       if (submitted && buildStart === undefined) continue;
-      finished = false;
+      recorded = false;
       closeChecks();
       taken.clear();
       building += at - buildStart;
@@ -43,22 +43,22 @@ export function timing(events, merged = false, now = Date.now()) {
     } else if (type === "take" || checked(event)) {
       if (!submitted) building = rounds = NaN;
       if (type === "take") {
-        if (!pending.size) closeChecks();
+        if (!pending.size && ![...taken.values()].includes("verifier")) closeChecks();
         checkStart ??= at;
         taken.set(by, role);
         pending.add(role);
       } else {
         if (!taken.has(by)) checking = NaN;
         lastCheck = at;
+        recorded = true;
         if (type !== "evidence" || taken.get(by) !== "checker") pending.delete(taken.get(by));
       }
     } else if (["park", "unpark", "finish", "merge"].includes(type)) {
       if (buildStart !== undefined) building += type === "park" ? at - buildStart : NaN;
       if (["finish", "merge"].includes(type)) {
         if (!submitted || buildStart !== undefined) building = rounds = NaN;
-        if (!finished && lastCheck === undefined) checking = NaN;
+        if (!recorded) checking = NaN;
         closeChecks();
-        finished = true;
       }
       buildStart = undefined;
       pending.clear();
