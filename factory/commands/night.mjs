@@ -55,18 +55,24 @@ export function night({ cwd, flags }) {
 function workload(events, since) {
   const agents = new Map(AGENTS.map((name) => [name, { built: new Set(), checks: new Set(), returns: 0 }]));
   const submissions = new Map();
+  const latest = new Map();
   const rejected = new Set();
   for (const event of events) {
     const { ticket, type, by, fingerprint } = event;
-    const key = `${ticket}/${fingerprint}`;
-    if (type === "submit") submissions.set(key, by);
+    if (type === "submit") {
+      submissions.set(`${ticket}/${fingerprint}`, by);
+      latest.set(ticket, event);
+    }
     if (Date.parse(event.at) < since) continue;
     const agent = agents.get(by);
     if (type === "submit") agent?.built.add(ticket);
     if (checked(event)) agent?.checks.add(ticket);
-    if (type === "bounce" && !rejected.has(key)) {
+    if (type !== "bounce") continue;
+    const last = latest.get(ticket);
+    const key = `${ticket}/${fingerprint ?? last?.fingerprint ?? last?.at ?? event.at}`;
+    if (!rejected.has(key)) {
       rejected.add(key);
-      const builder = agents.get(submissions.get(key));
+      const builder = agents.get(submissions.get(key) ?? last?.by);
       if (builder) builder.returns += 1;
     }
   }

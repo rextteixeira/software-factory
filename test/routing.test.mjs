@@ -106,3 +106,20 @@ test("report counts distinct tickets and attributes each rejected version to its
   assert.match(result.output, /antigravity.*0 built.*0 checked.*1 sent back/);
   assert.match(result.output, /2 submitted, 0 failed attempts, 2 sent back/);
 });
+
+for (const [name, versions, expected] of [
+  ["legacy send-backs use the preceding submission", [["a"], ["b"]], 2],
+  ["updated code retains its builder", [["a", "after-update"]], 1],
+]) {
+  test(name, (t) => {
+    const { box, lead } = project(t);
+    for (const [fingerprint, updated] of versions) {
+      record({ type: "submit", ticket: "T-001", by: "claude", fingerprint }, box.main);
+      record({ type: "bounce", ticket: "T-001", by: "codex", fingerprint: updated }, box.main);
+    }
+    const result = lead(["report"]);
+    accepted(result);
+    assert.ok(result.output.includes(`0 failed attempts, ${expected} sent back`), result.output);
+    assert.ok(result.output.includes(`claude: 1 built, 0 checked, ${expected} sent back`), result.output);
+  });
+}
