@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "97d42cf5be",
+  "fingerprint": "7f9daf55807d8f60",
+  "at": "2026-12-30T19:24:13.983Z",
+  "covers": [
+    7
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"\nimport { readFileSync } from \\\"node:fs\\\";\nconst design = readFileSync(\\\"docs/design.md\\\", \\\"utf8\\\");\nconst tickets = readFileSync(\\\"docs/features/tickets.md\\\", \\\"utf8\\\");\nconst dOk = /skips the code rules for a file that is exactly what the reversal gives/.test(design)\n  && /same function as `undo`/.test(design)\n  && /One extra edit brings every rule back/.test(design)\n  && /removed secret or home folder path is always refused, also in lockfiles and binary files/.test(design);\nconst tOk = /comments, timers, skipped tests or a file over the length limit/.test(tickets)\n  && /only files that match the exact reversal/.test(tickets)\n  && /ordinary ticket called \\\"Undo T-014\\\" gets no allowance/.test(tickets)\n  && /A secret or home folder path that was removed never comes back, also when another one replaced it/.test(tickets)\n  && /including lockfiles and pictures/.test(tickets)\n  && /also one that moved to another file, or if the text after one on the same line would change/.test(tickets)\n  && /exits 1, names the file and creates no ticket/.test(tickets)\n  && /Listed files, protected files, tests, proof, review and the full lane/.test(tickets);\nconsole.log(\\\"DESIGN=\\\" + dOk + \\\" TICKETS=\\\" + tOk);\n\"",
+  "expect": [
+    "DESIGN=true TICKETS=true"
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": "DESIGN=true TICKETS=true\n/bin/bash: undo: command not found\n"
+}
