@@ -142,20 +142,25 @@ export function independent(record, builders) {
   );
 }
 
-function signedByItsAuthor(change, record) {
-  const path = `proof/${change.id}/${record.name}`;
-  const touching = change.commits.filter((item) => item.paths.includes(path));
-  return touching.length === 1 && touching[0].name === record.by && touching[0].session === record.session;
+export function canReview(change, record) {
+  const planned = record.session !== "none" && record.session === leadOf(change).session;
+  return isKnown(record.by) && !planned && independent(record, buildersOf(change));
 }
 
-export function proofProblems(change, proof, lane) {
+export function commitOf(change, record) {
+  const path = `proof/${change.id}/${record.name}`;
+  const touching = change.commits.filter((item) => item.paths.includes(path));
+  const signed = touching.length === 1 && touching[0].name === record.by && touching[0].session === record.session;
+  return signed ? touching[0].commit : null;
+}
+
+export function proofProblems(change, proof, lane, recheckProblem) {
   const { ticket, fingerprint } = change;
   if (!ticket) return [];
   const builders = buildersOf(change);
-  const lead = leadOf(change);
   const found = proof.broken.map((message) => problem("broken-proof", message));
   for (const record of [...proof.evidence, ...proof.reviews, ...proof.bounces, ...proof.overrules]) {
-    if (!signedByItsAuthor(change, record)) {
+    if (!commitOf(change, record)) {
       found.push(problem("forged-proof", `${record.name} says ${record.by} made it, but its commit is not signed by that agent, or it was edited later.`, "Remove it and record the proof again with the factory command."));
     }
   }
@@ -167,11 +172,15 @@ export function proofProblems(change, proof, lane) {
   ticket.doneWhen.forEach((text, index) => {
     if (evidence.some((record) => record.covers.includes(index + 1))) return;
     const why = own ? " The builder can't prove its own work." : stale ? " Older evidence is for different code." : "";
-    found.push(problem("evidence", `No current evidence for "${text}".${why}`, `A verifier or checker runs: node factory/cli.mjs evidence ${change.id} --covers ${index + 1} ...`));
+    found.push({ ...problem("evidence", `No current evidence for "${text}".${why}`, `A verifier or checker runs: node factory/cli.mjs evidence ${change.id} --covers ${index + 1} ...`), result: index + 1 });
   });
-  const reviews = proof.reviews.filter((record) => usable(record) && (record.session === "none" || record.session !== lead.session));
+  const approvals = proof.reviews.filter((record) => current(record) && canReview(change, record));
+  const refusals = approvals.map((record) => (record.follows === undefined ? null : recheckProblem(record)));
+  const reviews = approvals.filter((_, index) => refusals[index] === null);
   if (reviews.length === 0) {
-    found.push(problem("review", "No current review by an agent that did not build or plan it.", `A reviewer or checker runs: node factory/cli.mjs review ${change.id} ...`));
+    const [refusal] = refusals;
+    const why = refusal ? `The review covers only a fix, and ${refusal}. A full check is needed.` : "No current review by an agent that did not build or plan it.";
+    found.push(problem("review", why, `A reviewer or checker runs: node factory/cli.mjs review ${change.id} ...`));
   }
   const provenWithout = (reviewer) =>
     ticket.doneWhen.every((_, index) => evidence.some((record) => record.by !== reviewer && record.covers.includes(index + 1)));

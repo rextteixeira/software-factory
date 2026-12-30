@@ -43,7 +43,7 @@ function evidenceProblem(record, readFile) {
   return "has an unknown kind";
 }
 
-function reviewProblem(record) {
+export function reviewProblem(record) {
   if (!text(record.summary) || record.summary.trim().length < 20) return "needs a summary of what was checked";
   if (!texts(record.tried)) return "lists no attempts to break the change";
   return null;

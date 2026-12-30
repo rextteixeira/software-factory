@@ -67,7 +67,8 @@ function evidenceRow(entry, slug, sha, id) {
 
 function reviewRow(entry) {
   const tried = entry.tried.map((item) => `- ${item}`).join("\n");
-  return `**${entry.by}:** ${entry.summary}\n\nTried to break it with:\n${tried}`;
+  const follows = entry.follows ? `\n\nThis checked a fix. It builds on the whole check in \`${entry.follows}\`.` : "";
+  return `**${entry.by}:** ${entry.summary}${follows}\n\nTried to break it with:\n${tried}`;
 }
 
 export function pullBody({ change, proof, lane, problems, slug, builders }) {
