@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readChange } from "../factory/lib/change.mjs";
+import { buildersOf, readChange } from "../factory/lib/change.mjs";
 import { git } from "../factory/lib/shell.mjs";
 
 function repo(t) {
@@ -104,6 +104,42 @@ test("commit paths, signatures, file contents and fingerprint survive a conflict
   run("config", "diff.renames", "false");
   assert.deepEqual(read(), expected);
   run("config", "diff.renames", "true");
+  assert.deepEqual(read(), expected);
+});
+
+test("merging a main rename of an edited file never credits the merger as a builder", (t) => {
+  const { cwd, run, commit, read } = repo(t);
+  commit({ ticket: "start" });
+  commit({ edit: "work", extra: "added" }, "edit\n\nFactory-Builder: codex abc");
+  run("switch", "-q", "main");
+  run("mv", "edit", "moved");
+  commit({}, "rename");
+  run("switch", "-q", "work");
+  run("merge", "-m", "sync\n\nFactory-Builder: claude lead", "main");
+  const expected = read();
+  assert.deepEqual(expected.commits[0].paths, []);
+  assert.deepEqual(buildersOf(expected).map(item => item.name), ["codex"]);
+  writeFileSync(join(cwd, ".git/order"), "extra\n");
+  for (const key of ["diff.renames", "merge.renames", "diff.orderFile"]) {
+    run("config", key, key === "diff.orderFile" ? ".git/order" : "false");
+    assert.deepEqual(read(), expected, key);
+    run("config", "--unset", key);
+  }
+});
+
+test("a directory rename on main is replayed consistently", (t) => {
+  const { cwd, run, commit, read } = repo(t);
+  mkdirSync(join(cwd, "dir"));
+  commit({ "dir/base": "base" });
+  run("branch", "-f", "main");
+  commit({ "dir/new": "new" });
+  run("switch", "-q", "main");
+  run("mv", "dir", "moved");
+  commit({}, "rename");
+  run("switch", "-q", "work");
+  run("-c", "merge.directoryRenames=true", "merge", "--no-edit", "main");
+  const expected = read();
+  run("config", "merge.directoryRenames", "false");
   assert.deepEqual(read(), expected);
 });
 

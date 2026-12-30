@@ -14,7 +14,7 @@ export function isProofFile(path, id) {
 }
 
 function rawDiff(cwd, base, head) {
-  const parts = git(["diff", "--raw", "-z", "--no-renames", "--abbrev=64", base, head], { cwd }).split("\0");
+  const parts = git(["diff", "--raw", "-O/dev/null", "-z", "--no-renames", "--abbrev=64", base, head], { cwd }).split("\0");
   const files = [];
   for (let i = 0; i + 1 < parts.length; i += 2) {
     const [oldMode, mode, oldOid, newOid, status] = parts[i].slice(1).split(" ");
@@ -51,7 +51,7 @@ function readBlobs(cwd, work, ticketFile) {
 
 function numstat(cwd, base, head) {
   const counts = new Map();
-  for (const row of git(["diff", "--text", "--numstat", "-z", "--no-renames", base, head], { cwd }).split("\0")) {
+  for (const row of git(["diff", "--text", "--numstat", "-O/dev/null", "-z", "--no-renames", base, head], { cwd }).split("\0")) {
     const match = /^(\d+)\t(\d+)\t([\s\S]+)$/.exec(row);
     if (match) counts.set(match[3], Number(match[1]) + Number(match[2]));
   }
@@ -61,7 +61,10 @@ function numstat(cwd, base, head) {
 function commitFacts(cwd, range) {
   function log(...options) {
     const format = "--format=%x00%H%x00%(trailers:key=Factory-Builder,valueonly)";
-    const fields = git(["log", "--no-show-signature", "--no-color", "--name-only", "-z", format, ...options, range], { cwd }).split("\0");
+    const fields = git([
+      "-c", "diff.renames=true", "-c", "merge.renames=true", "-c", "merge.directoryRenames=conflict",
+      "log", "-O/dev/null", "--no-show-signature", "--no-color", "--name-only", "-z", format, ...options, range,
+    ], { cwd }).split("\0");
     const records = new Map();
     for (let i = 0; i < fields.length - 1;) {
       if (fields[i++] !== "") throw new Stop("Invalid git log record");
