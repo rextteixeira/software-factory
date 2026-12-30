@@ -1,0 +1,21 @@
+{
+  "by": "antigravity",
+  "session": "904caf173d",
+  "fingerprint": "66703ae20dea8655",
+  "at": "2026-12-30T15:26:06.925Z",
+  "covers": [
+    4
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { readdirSync, readFileSync } from \"node:fs\"; import { join } from \"node:path\"; import { CONFIG_FILE } from \"./factory/lib/config.mjs\"; import { makeSandbox, WORK } from \"./test/helpers/sandbox.mjs\"; const box = makeSandbox(); try { box.newTicket(); box.build(\"T-001\"); const c1 = box.take(\"T-001\", \"checker\", \"antigravity\"); box.factory(\"antigravity\", \"checker\")([\"evidence\", \"T-001\", \"--covers\", \"1\", \"--run\", \"node src/main.mjs Ada\", \"--expect\", \"Hello Ada!\"], { cwd: c1.folder }); box.factory(\"antigravity\", \"checker\")([\"bounce\", \"T-001\", \"--class\", \"doc\", \"--why\", \"Unclear\", \"--repro\", \"cat docs/features/greeting.md\", \"--summary\", \"Checked result and read the whole change.\", \"--tried\", \"Empty name\"], { cwd: c1.folder }); box.build(\"T-001\", { ...WORK, \"docs/features/greeting.md\": \"# Hello Ada!\\n\" }); const c2 = box.take(\"T-001\", \"checker\", \"claude\"); box.factory(\"claude\", \"checker\")([\"review\", \"T-001\", \"--summary\", \"Read the fix diff and repeated the repro.\", \"--tried\", \"Checked greeting\"], { cwd: c2.folder }); const dir = join(c2.folder, \"proof/T-001\"); const b = readdirSync(dir).find((n) => n.startsWith(\"bounce-\")); const r = JSON.parse(readFileSync(join(dir, readdirSync(dir).find((n) => n.startsWith(\"review-\"))), \"utf8\")); console.log(JSON.stringify({ followsMatches: r.follows === b })); console.log(\"OK:\", box.gate(\"T-001\").output.trim()); const cfg = JSON.parse(box.run(\"git\", [\"show\", `origin/main:${CONFIG_FILE}`]).output); box.seedProject({ [CONFIG_FILE]: JSON.stringify({ ...cfg, fullLane: { greetings: \"hello\" } }, null, 2) + \"\\n\" }); console.log(\"FULL:\", box.gate(\"T-001\").output.trim()); box.seedProject({ [CONFIG_FILE]: JSON.stringify(cfg, null, 2) + \"\\n\", \"docs/features/greeting.md\": \"# Main changed\\n\" }); console.log(\"MAIN:\", box.gate(\"T-001\").output.trim()); } finally { box.close(); }'",
+  "expect": [
+    "\"followsMatches\":true",
+    "is proven for code",
+    "the ticket is in the full lane now. A full check is needed.",
+    "What the script repeated after a fix no longer counts, because the ticket is in the full lane now.",
+    "main changed the ticket's files since"
+  ],
+  "exit": 0,
+  "seconds": 44.1,
+  "output": "{\"followsMatches\":true}\nOK: T-001 is proven for code 5b5708fc577756d4.\nFULL: Not proven, so this can't merge:\n  x [evidence] No current evidence for \"Running the app with Ada prints Hello Ada!\". What the script repeated after a fix no longer counts, because the ticket is in the full lane now.\n      A verifier or checker runs: node factory/cli.mjs evidence T-001 --covers 1 ...\n  x [review] The review covers only a fix, and the ticket is in the full lane now. A full check is needed.\n      A reviewer or checker runs: node factory/cli.mjs review T-001 ...\nMAIN: Not proven, so this can't merge:\n  x [evidence] No current evidence for \"Running the app with Ada prints Hello Ada!\". What the script repeated after a fix no longer counts, because main changed the ticket's files since bounce-myaafac21346f80c.json.\n      A verifier or checker runs: node factory/cli.mjs evidence T-001 --covers 1 ...\n  x [review] The review covers only a fix, and main changed the ticket's files since review-myaafm1r35ee70c5.json. A full check is needed.\n      A reviewer or checker runs: node factory/cli.mjs review T-001 ...\n"
+}
