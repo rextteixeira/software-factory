@@ -18,7 +18,7 @@ After proof and review, run `node factory/cli.mjs finish T-001`, then `node fact
 
 Builders can work on four tickets at once (`limits.parallel`). Tickets whose `touch` lists could match the same file run one after the other. Run `node --test test/parallel.test.mjs` to check both.
 
-**Lanes.** `status` ends each ticket's first line with `(fast lane)` or, for example, `(full lane, risk: high)`. `brief` shows the lane too. A fast ticket needs one checker, a full one needs a verifier and a reviewer. A ticket is full with `risk: high`, `gates: yes` or `changes_tests: yes`, or when a listed file, changed file or changed line matches `fullLane` in `factory.config.json` on main. No field in the ticket asks for the fast lane, and a mistyped or repeated `risk`, `gates` or `changes_tests` line makes it full.
+**Lanes.** `status` ends each ticket's first line with `(fast lane)` or, for example, `(full lane, risk: high)`. `brief` shows the lane too. A fast ticket needs one checker, a full one needs a verifier and a reviewer. A ticket is full with `risk: high`, `gates: yes` or `changes_tests: yes`, or when a listed file, changed file or changed line matches `fullLane` in `factory.config.json` on main. No field in the ticket asks for the fast lane, and a header line that is repeated, misspelled or can't be read makes it full.
 
 `fullLane` holds one search pattern per topic, and capital letters don't matter. A project that leaves a topic out gets the default from `factory/lib/config.mjs`. `selfcheck` names a pattern that can't be used, and until it is fixed every ticket is full.
 

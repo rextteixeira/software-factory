@@ -30,7 +30,10 @@ function project(t, changes) {
   return { box, lead, shows, brief, sendBack };
 }
 
-const header = (fields) => parseTicket(`---\ntitle: Greet people\nkind: chore\ntouch: src/greet.mjs\n${fields}\n---\n`);
+const header = (fields) => {
+  const touch = fields.startsWith("touch:") ? "" : "touch: src/greet.mjs\n";
+  return parseTicket(`---\ntitle: Greet people\nkind: chore\n${touch}${fields}\n---\n`);
+};
 const planned = (fields, config = DEFAULTS) => laneOf({ ticket: header(fields), work: [] }, config);
 
 test("the ticket's own facts pick the lane, and nothing in it can ask for the fast one", () => {
@@ -59,7 +62,8 @@ test("ordinary words stay in the fast lane, and risky ones in any spelling don't
 
 test("when the script can't tell, it picks the full lane", () => {
   assert.equal(laneOf({ ticket: null, work: [] }, DEFAULTS).name, "full");
-  for (const fields of ["risk: low", "Risk: high", "gates: yes, tell Rex", "changes_tests: y", "changes-tests: yes", "gates: yes\ngates: no", "risk: high\nrisk: normal"]) {
+  for (const fields of ["risk: low", "Risk: high", "gates: yes, tell Rex", "changes_tests: y", "changes-tests: yes", "gates: yes\ngates: no", "risk: high\nrisk: normal",
+    "touch: src/payments.mjs\ntouch: docs/a.md", "Touch: src/payments.mjs", "touch : src/payments.mjs", "  src/payments.mjs", "- src/payments.mjs", "touches: src/payments.mjs", "risk: high\r"]) {
     assert.equal(planned(fields).name, "full", fields);
   }
   for (const pattern of ["(", null, 5]) {
@@ -144,6 +148,14 @@ test("in the full lane both checkers finish before the builder gets every proble
   assert.equal(readLedger(box.main).filter((event) => event.type === "park").length, 1);
   accepted(lead("unpark", id, "--rex-said", "once more"));
   assert.match(brief().task, /Third time[\s\S]*Found with it/);
+});
+
+test("a repeated touch line can't hide a listed file from the full lane", (t) => {
+  const { box, shows } = project(t, { touch: `src/payments.mjs\ntouch: ${TICKET.touch}` });
+  accepted(box.build(id));
+  shows(/T-001.*next: verifier.*\(full lane, "touch: .*" is unclear\)/, "status");
+  for (const step of [box.prove, box.review]) accepted(step(id, "claude"));
+  refused(box.gate(id), /\[second-agent\]/);
 });
 
 test("a full ticket needs another agent for the proof even at normal risk", (t) => {
