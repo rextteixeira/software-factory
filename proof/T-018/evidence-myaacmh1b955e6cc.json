@@ -1,0 +1,21 @@
+{
+  "by": "antigravity",
+  "session": "904caf173d",
+  "fingerprint": "66703ae20dea8655",
+  "at": "2026-12-30T15:23:55.857Z",
+  "covers": [
+    1
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { readdirSync, readFileSync } from \"node:fs\"; import { join } from \"node:path\"; import { makeSandbox, WORK } from \"./test/helpers/sandbox.mjs\"; const box = makeSandbox(); try { box.newTicket(); box.build(\"T-001\"); const c1 = box.take(\"T-001\", \"checker\", \"antigravity\"); box.factory(\"antigravity\", \"checker\")([\"evidence\", \"T-001\", \"--covers\", \"1\", \"--run\", \"node src/main.mjs Ada\", \"--expect\", \"Hello Ada!\"], { cwd: c1.folder }); console.log(\"HALF:\", box.factory(\"antigravity\", \"checker\")([\"bounce\", \"T-001\", \"--class\", \"doc\", \"--why\", \"Unclear\", \"--repro\", \"cat docs/features/greeting.md\", \"--summary\", \"Checked everything carefully across the change.\"], { cwd: c1.folder }).output.trim()); console.log(\"PLAIN:\", box.factory(\"antigravity\", \"checker\")([\"bounce\", \"T-001\", \"--class\", \"doc\", \"--why\", \"Unclear\", \"--repro\", \"cat docs/features/greeting.md\"], { cwd: c1.folder }).output.trim()); box.build(\"T-001\", { ...WORK, \"docs/features/greeting.md\": \"# Greeting\\n\\nFix 1.\\n\" }); const c2 = box.take(\"T-001\", \"checker\", \"claude\"); console.log(\"AFTER_PLAIN:\", c2.output.trim().split(\"\\n\").slice(-1)[0]); box.factory(\"claude\", \"checker\")([\"evidence\", \"T-001\", \"--covers\", \"1\", \"--run\", \"node src/main.mjs Ada\", \"--expect\", \"Hello Ada!\"], { cwd: c2.folder }); console.log(\"WHOLE:\", box.factory(\"claude\", \"checker\")([\"bounce\", \"T-001\", \"--class\", \"doc\", \"--why\", \"Still unclear\", \"--repro\", \"cat docs/features/greeting.md\", \"--summary\", \"Checked everything carefully across the change.\", \"--tried\", \"Empty name\"], { cwd: c2.folder }).output.trim()); box.build(\"T-001\", { ...WORK, \"docs/features/greeting.md\": \"# Greeting\\n\\nFix 2.\\n\" }); const c3 = box.take(\"T-001\", \"checker\", \"antigravity\"); console.log(\"AFTER_WHOLE:\", c3.output.split(\"\\n\").find((l) => l.startsWith(\"This checks\"))); const dir = join(c3.folder, \"proof/T-001\"); for (const f of readdirSync(dir).filter((n) => n.startsWith(\"bounce-\")).sort()) { const r = JSON.parse(readFileSync(join(dir, f), \"utf8\")); console.log(\"REC:\", Object.keys(r).sort().join(\"|\")); } } finally { box.close(); }'",
+  "expect": [
+    "Add --tried",
+    "does not say that a checker checked the whole ticket.",
+    "This checks a fix. It builds on the whole check claude saved as bounce-",
+    "at|by|class|fingerprint|role|session|summary|tried|why",
+    "at|by|class|fingerprint|role|session|why"
+  ],
+  "exit": 0,
+  "seconds": 20.6,
+  "output": "HALF: Add --tried \"input you used to try to break it, and what happened\", once per attempt.\nPLAIN: T-001 goes back to the builder.\nAFTER_PLAIN: Do a full check, because bounce-myaacbz2228ae15e.json does not say that a checker checked the whole ticket.\nWHOLE: T-001 goes back to the builder.\nAFTER_WHOLE: This checks a fix. It builds on the whole check claude saved as bounce-myaacgfq75ec05e1.json. Commands run again and saved as your evidence: 1 of 1.\nREC: at|by|class|fingerprint|role|session|why\nREC: at|by|class|fingerprint|role|session|summary|tried|why\n"
+}
