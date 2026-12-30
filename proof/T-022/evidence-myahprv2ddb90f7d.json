@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "fb6fd15558",
+  "fingerprint": "9e022dd53ad25d1e",
+  "at": "2026-12-30T18:50:20.714Z",
+  "covers": [
+    3
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"\nimport { join } from \\\"node:path\\\";\nimport { makeSandbox } from \\\"./test/helpers/sandbox.mjs\\\";\nconst OLD = { \\\"src/old.mjs\\\": \\\"// old menu\\\\nexport const wait = (f) => setTimeout(f, 50);\\\\n\\\", \\\"src/other.mjs\\\": \\\"export const x = 1;\\\\n\\\", \\\"test/old.test.mjs\\\": \\\"import test from \\\\\\\"node:test\\\\\\\";\\\\ntest.skip(\\\\\\\"old\\\\\\\", () => {});\\\\n\\\" };\nconst CLEAN = { \\\"src/old.mjs\\\": \\\"export const wait = (f) => f();\\\\n\\\", \\\"src/other.mjs\\\": \\\"export const x = 2;\\\\n\\\", \\\"test/old.test.mjs\\\": \\\"import test from \\\\\\\"node:test\\\\\\\";\\\\ntest(\\\\\\\"old\\\\\\\", () => {});\\\\n\\\" };\nconst box = makeSandbox();\ntry {\n  const origin = (...a) => box.run(\\\"git\\\", [\\\"--git-dir\\\", join(box.root, \\\"origin.git\\\"), ...a]).output.trim();\n  box.seedProject(OLD);\n  box.newTicket({ kind: \\\"refactor\\\", verify: \\\"\\\", changes_tests: \\\"yes\\\", touch: \\\"src/old.mjs, src/other.mjs, test/old.test.mjs\\\" });\n  box.build(\\\"T-001\\\", CLEAN);\n  const c = origin(\\\"commit-tree\\\", \\\"factory/T-001^{tree}\\\", \\\"-p\\\", \\\"main\\\", \\\"-m\\\", \\\"Merge T-001 (#1)\\\");\n  origin(\\\"update-ref\\\", \\\"refs/heads/main\\\", c);\n  box.run(\\\"git\\\", [\\\"fetch\\\", \\\"-q\\\", \\\"origin\\\"]);\n  box.factory(\\\"claude\\\", \\\"lead\\\")([\\\"undo\\\", \\\"T-001\\\", \\\"--rex-said\\\", \\\"undo T-001\\\"]);\n  const src = origin(\\\"show\\\", \\\"factory/T-002:tickets/T-002.md\\\");\n  const script = src.split(\\\"\\`\\`\\`sh\\\\n\\\")[1].split(\\\"\\`\\`\\`\\\")[0];\n  const t = box.take(\\\"T-002\\\", \\\"builder\\\", \\\"codex\\\");\n  box.as(\\\"codex\\\", \\\"builder\\\")(\\\"/bin/bash\\\", [\\\"-ec\\\", script], { cwd: t.folder });\n  box.write(t.folder, { \\\"src/old.mjs\\\": OLD[\\\"src/old.mjs\\\"] + \\\"export const extra = 1;\\\\n\\\" });\n  box.as(\\\"codex\\\", \\\"builder\\\")(\\\"git\\\", [\\\"commit\\\", \\\"-qam\\\", \\\"extra\\\"], { cwd: t.folder });\n  const r1 = box.factory(\\\"codex\\\", \\\"builder\\\")([\\\"submit\\\", \\\"T-002\\\"], { cwd: t.folder });\n  const whole = !r1.ok && /\\[comment\\] src\\/old\\.mjs/.test(r1.output) && /\\[timers\\] src\\/old\\.mjs/.test(r1.output) && !/skipped-test/.test(r1.output);\n  box.as(\\\"codex\\\", \\\"builder\\\")(\\\"git\\\", [\\\"reset\\\", \\\"--hard\\\", \\\"HEAD~1\\\"], { cwd: t.folder });\n  box.write(t.folder, { \\\"src/other.mjs\\\": \\\"// new note\\\\nexport const x = 1;\\\\n\\\" });\n  box.as(\\\"codex\\\", \\\"builder\\\")(\\\"git\\\", [\\\"commit\\\", \\\"-qam\\\", \\\"other\\\"], { cwd: t.folder });\n  const r2 = box.factory(\\\"codex\\\", \\\"builder\\\")([\\\"submit\\\", \\\"T-002\\\"], { cwd: t.folder });\n  const other = !r2.ok && /\\[comment\\] src\\/other\\.mjs/.test(r2.output) && !/src\\/old\\.mjs/.test(r2.output) && !/test\\/old\\.test\\.mjs/.test(r2.output);\n  console.log(\\\"WHOLE=\\\" + (whole ? \\\"comment+timers\\\" : \\\"bad\\\") + \\\" OTHER=\\\" + (other ? \\\"comment_only\\\" : \\\"bad\\\"));\n} finally { box.close(); }\n\"",
+  "expect": [
+    "WHOLE=comment+timers OTHER=comment_only"
+  ],
+  "exit": 0,
+  "seconds": 6.5,
+  "output": "WHOLE=comment+timers OTHER=comment_only\n"
+}

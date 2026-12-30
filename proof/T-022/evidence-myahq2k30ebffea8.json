@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "fb6fd15558",
+  "fingerprint": "9e022dd53ad25d1e",
+  "at": "2026-12-30T18:50:30.252Z",
+  "covers": [
+    4
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"\nimport { join } from \\\"node:path\\\";\nimport { makeSandbox } from \\\"./test/helpers/sandbox.mjs\\\";\nconst lines = (a, b) => Array.from({ length: b - a }, (_, i) => \\\"export const n\\\" + (a + i) + \\\" = 1;\\\\n\\\").join(\\\"\\\");\nconst box = makeSandbox();\ntry {\n  const origin = (...a) => box.run(\\\"git\\\", [\\\"--git-dir\\\", join(box.root, \\\"origin.git\\\"), ...a]).output.trim();\n  box.seedProject({ \\\"src/data.mjs\\\": lines(0, 510) });\n  box.newTicket({ kind: \\\"refactor\\\", verify: \\\"\\\", touch: \\\"src/data.mjs, src/more.mjs\\\", lines: 800 });\n  box.build(\\\"T-001\\\", { \\\"src/data.mjs\\\": lines(0, 400), \\\"src/more.mjs\\\": lines(400, 510) });\n  const c = origin(\\\"commit-tree\\\", \\\"factory/T-001^{tree}\\\", \\\"-p\\\", \\\"main\\\", \\\"-m\\\", \\\"Merge T-001 (#1)\\\");\n  origin(\\\"update-ref\\\", \\\"refs/heads/main\\\", c);\n  box.run(\\\"git\\\", [\\\"fetch\\\", \\\"-q\\\", \\\"origin\\\"]);\n  box.factory(\\\"claude\\\", \\\"lead\\\")([\\\"undo\\\", \\\"T-001\\\", \\\"--rex-said\\\", \\\"undo T-001\\\"]);\n  const src = origin(\\\"show\\\", \\\"factory/T-002:tickets/T-002.md\\\");\n  const script = src.split(\\\"\\`\\`\\`sh\\\\n\\\")[1].split(\\\"\\`\\`\\`\\\")[0];\n  const t = box.take(\\\"T-002\\\", \\\"builder\\\", \\\"codex\\\");\n  box.as(\\\"codex\\\", \\\"builder\\\")(\\\"/bin/bash\\\", [\\\"-ec\\\", script], { cwd: t.folder });\n  const sub = box.factory(\\\"codex\\\", \\\"builder\\\")([\\\"submit\\\", \\\"T-002\\\"], { cwd: t.folder });\n  const v = box.take(\\\"T-002\\\", \\\"verifier\\\", \\\"antigravity\\\");\n  box.factory(\\\"antigravity\\\", \\\"verifier\\\")([\\\"evidence\\\", \\\"T-002\\\", \\\"--covers\\\", \\\"1,2\\\", \\\"--run\\\", \\\"node src/main.mjs Ada\\\", \\\"--expect\\\", \\\"Hello Ada\\\"], { cwd: v.folder });\n  box.review(\\\"T-002\\\");\n  const g = box.gate(\\\"T-002\\\");\n  box.write(t.folder, { \\\"src/data.mjs\\\": lines(0, 511) });\n  box.as(\\\"codex\\\", \\\"builder\\\")(\\\"git\\\", [\\\"commit\\\", \\\"-qam\\\", \\\"one more\\\"], { cwd: t.folder });\n  const bad = box.factory(\\\"codex\\\", \\\"builder\\\")([\\\"submit\\\", \\\"T-002\\\"], { cwd: t.folder });\n  console.log(\\\"SPLIT_UNDO=\\\" + (sub.ok && g.ok ? \\\"proven\\\" : \\\"bad\\\") + \\\" PLUS_ONE=\\\" + (!bad.ok && /\\[huge-file\\] src\\/data\\.mjs/.test(bad.output) ? \\\"huge-file\\\" : \\\"bad\\\"));\n} finally { box.close(); }\n\"",
+  "expect": [
+    "SPLIT_UNDO=proven PLUS_ONE=huge-file"
+  ],
+  "exit": 0,
+  "seconds": 10.9,
+  "output": "SPLIT_UNDO=proven PLUS_ONE=huge-file\n"
+}

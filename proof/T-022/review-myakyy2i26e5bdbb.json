@@ -1,0 +1,15 @@
+{
+  "by": "codex",
+  "session": "b70112945d",
+  "fingerprint": "16bc8a95640bec98",
+  "at": "2026-12-30T20:21:34.064Z",
+  "summary": "The gate independently reconstructs the reversal and compares each path and mode. Both leak rule sets apply to exact restores. Scope, test, lane and proof checks remain in place. All 30 undo, merge and unit tests passed.",
+  "tried": [
+    "Put a home path in a binary PNG detectable only by the restored rules. Forced an undo submission without restoring the rules file. Both undo and submit refused the PNG.",
+    "Repeated the binary test with only main detecting the path. Both commands refused it again.",
+    "Ran the undo suite with extra text, a mode change, imitation tickets and a split 510-line file. The exact restore succeeded and the altered files triggered normal rules."
+  ],
+  "later": [
+    "In factory/lib/reversal.mjs, restoredLeaks returns only the first rule set with findings. When each set catches a different file, the undo is blocked but the second file is omitted. Combine and deduplicate the diagnostics."
+  ]
+}

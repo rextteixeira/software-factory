@@ -43,10 +43,29 @@ function takeOne(counts, text) {
   return count > 0;
 }
 
+function leaksIn(rule, text) {
+  return [...text.matchAll(compiled(rule))].map((match) => {
+    const end = match[0].startsWith("-----BEGIN") ? "-----END" : "\n";
+    return { value: text.slice(match.index).split(end)[0].trimEnd(), line: text.slice(0, match.index).split("\n").length };
+  });
+}
+
+export function returningLeaks(files, book) {
+  return files.flatMap(({ path, before, after }) =>
+    leakRules(book).flatMap((rule) => {
+      const left = new Map();
+      for (const { value } of leaksIn(rule, before)) left.set(value, (left.get(value) ?? 0) + 1);
+      const back = leaksIn(rule, after).find(({ value }) => !takeOne(left, value));
+      return back ? [{ code: rule.id, message: `${path}:${back.line} would come back.`, fix: rule.fix }] : [];
+    }),
+  );
+}
+
 export function ruleProblems(files, book, today = new Date()) {
   const problems = [];
   const moved = movedLines(files, book);
-  for (const { path, before, after } of files) {
+  const restoredFirst = [...files].sort((a, b) => Boolean(b.restored) - Boolean(a.restored));
+  for (const { path, before, after, restored } of restoredFirst) {
     for (const rule of rulesFor(path, book)) {
       const extra = countMatches(rule, after) - countMatches(rule, before);
       if (extra <= 0) continue;
@@ -58,7 +77,7 @@ export function ruleProblems(files, book, today = new Date()) {
       const hits = matchingLines(rule, after);
       const fresh = hits.filter((candidate) => !known.has(candidate.text) && !takeOne(moved.get(rule.id), candidate.text));
       const arrived = hits.filter((candidate) => !known.has(candidate.text)).length - fresh.length;
-      if (extra <= arrived) continue;
+      if (extra <= arrived || restored) continue;
       const hit = fresh[0] ?? hits.at(-1);
       problems.push({
         code: rule.id,

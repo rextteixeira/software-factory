@@ -1,4 +1,5 @@
 import { matchesAny } from "./glob.mjs";
+import { restoredWork } from "./reversal.mjs";
 import { ruleProblems } from "./rules.mjs";
 import { existingTicketProblems, factoryOnly, needsFailingTest, protectedFile, TEMPLATE } from "./ticket.mjs";
 import { buildersOf, changedTests, leadOf } from "./change.mjs";
@@ -87,13 +88,14 @@ function scriptsIn(source) {
 
 function codeRules(change, config, book) {
   const { ticket, work } = change;
-  const textFiles = work.filter((file) => file.before !== null && file.after !== null);
-  const found = ruleProblems(textFiles, book);
+  const { restored, leaks } = restoredWork(change, book);
+  const textFiles = work.filter((file) => file.before !== null && file.after !== null).map((file) => ({ ...file, restored: restored.includes(file.path) }));
+  const found = [...ruleProblems(textFiles, book), ...leaks];
   for (const file of textFiles) {
     const before = lineCount(file.before);
     const after = lineCount(file.after);
     const counted = CODE_FILE.test(file.path) && !matchesAny(file.path, config.uncounted);
-    if (counted && after > config.limits.fileLines && after > before) {
+    if (counted && !file.restored && after > config.limits.fileLines && after > before) {
       found.push(problem("huge-file", `${file.path} grew to ${after} lines.`, `Split it. ${config.limits.fileLines} lines is the most a file may have.`));
     }
   }

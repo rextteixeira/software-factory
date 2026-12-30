@@ -1,0 +1,9 @@
+{
+  "by": "codex",
+  "session": "f201f03521",
+  "fingerprint": "50d6037a5850727d",
+  "at": "2026-12-30T20:00:20.499Z",
+  "role": "reviewer",
+  "class": "undo-leak-rules",
+  "why": "gate.mjs checks exact restorations only with main rules. A home path detected only by the restored rules can be submitted and proven even though undo correctly refuses it. Check both rule books as undo does. The forced test omits the src/house.mjs assertion. Shown by: In test/undo.test.mjs project(t), seedUnchecked only factory/rules.json with a top-level note equal to [\"\",\"home\",\"someone\",\"notes\"].join(\"/\"). Land T-001 removing note and replacing /home/ with /house/ in the pattern. undo refuses [home-path] factory/rules.json. Use box.newTicket with title Undo T-001, kind chore, risk high, gates yes, touch factory/rules.json, empty verify and body undoBody(box.main,\"origin/main\",\"T-001\",commit)+\"> Undo it\\n\". box.build T-002 restoring that old file with hooks enabled submits. Add evidence covering 1,2 and review as in the first test. box.gate returned T-002 is proven for code 912995c4e2bd2b4c."
+}

@@ -1,0 +1,17 @@
+{
+  "by": "antigravity",
+  "session": "b6663c9057",
+  "fingerprint": "16bc8a95640bec98",
+  "at": "2026-12-30T20:24:50.422Z",
+  "covers": [
+    7
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { readFileSync } from \\\"node:fs\\\"; import assert from \\\"node:assert/strict\\\"; const tickets = readFileSync(\\\"docs/features/tickets.md\\\", \\\"utf8\\\"); const design = readFileSync(\\\"docs/design.md\\\", \\\"utf8\\\"); for (const p of [\\\"comments, timers, skipped tests or a file over the length limit\\\", \\\"exact reversal\\\", \\\"Both use main's rules and the restored rules\\\", \\\"Dated exceptions don't count here\\\", \\\"exits 1, names the file and creates no ticket\\\"]) assert.ok(tickets.includes(p), p); assert.ok(design.includes(\\\"An undo restores, it doesn't write.\\\"), \\\"design.md\\\"); console.log(tickets.split(\\\"\\\\n\\\").find((l) => l.startsWith(\\\"An undo may bring back\\\"))); console.log(design.split(\\\"\\\\n\\\").find((l) => l.includes(\\\"An undo restores\\\")));\"",
+  "expect": [
+    "Both use main's rules and the restored rules, so what either one catches in an exactly restored file is refused."
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": "An undo may bring back old code that today's code rules refuse, such as comments, timers, skipped tests or a file over the length limit. This covers only files that match the exact reversal, which the gate works out itself from the merged commit and main. Change anything else in such a file and `submit` applies every code rule to the whole file, for example `[comment] src/old.mjs:1`. Only a ticket whose text is word for word what `undo` writes gets the allowance. An ordinary ticket called \"Undo T-014\" gets none, even if it quotes the undo commands. A secret or home folder path that was removed never comes back, also when another one replaced it. `undo` and the gate compare each file with main on its own, including lockfiles, pictures and `factory/rules.json`. Both use main's rules and the restored rules, so what either one catches in an exactly restored file is refused. Dated exceptions don't count here. If a file would gain a secret or a home folder path, also one that moved to another file, or if the text after one on the same line would change, `undo` exits 1, names the file and creates no ticket. If that happens, write a normal ticket that restores the rest without them. Listed files, protected files, tests, proof, review and the full lane work as for any other ticket. Run `node --test test/undo.test.mjs test/merge.test.mjs` to exercise both hand merges and factory merges.\n- **An undo restores, it doesn't write.** Old code may break newer rules, so the gate skips the code rules for a file that is exactly what the reversal gives. It computes that with the same function as `undo`, so neither the ticket's words nor the builder can widen it. One extra edit brings every rule back for that file. Bringing back a removed secret or home folder path is always refused, also in lockfiles, binary files, the rules file and files with a dated exception.\n"
+}
