@@ -1,0 +1,9 @@
+{
+  "by": "codex",
+  "session": "60a3ef4eba",
+  "fingerprint": "7f9daf55807d8f60",
+  "at": "2026-12-30T19:19:56.664Z",
+  "role": "reviewer",
+  "class": "undo-identity",
+  "why": "restoredPaths accepts an ordinary refactor if its body mentions the merge-tree command anywhere. Result 6 requires ordinary tickets to keep the rules even when the old bytes match. The title-only test misses this case. Shown by: In cleanedProject(t) use box.newTicket({...CLEANUP,risk:\"high\",title:\"Undo T-001\",body:TICKET.body+\"\\nReference: \"+reversalCommand(origin(\"rev-parse\",\"main\"))+\"\\n\"}). Then box.build(\"T-002\",OLD) prints T-002 is submitted despite the comment, timer and skipped test. This was a normal refactor with greeting criteria and no undo steps."
+}
