@@ -1,0 +1,9 @@
+{
+  "by": "codex",
+  "session": "6b63f10fc4",
+  "fingerprint": "34a1f8ab4b07a3f1",
+  "at": "2026-12-30T21:20:42.097Z",
+  "role": "reviewer",
+  "class": "check-time",
+  "why": "Result 4 regresses in factory/lib/timing.mjs. Closing the interval on a take whenever pending is empty drops time between a verifier's first evidence and a later reviewer take, even when the verifier keeps working. It also erases known minutes if a second check records nothing before the first finish. Shown by: Use timing(events,false,22*60000) with ISO timestamps at these minutes: 0 new, 1 builder take, 3 submit, 4 antigravity verifier take, 5 antigravity evidence, 10 claude reviewer take, 11 claude review, 20 antigravity evidence, 21 finish. Main reports 16 checking minutes, branch reports 11. Replace the events after submit with 4 claude checker take, 9 claude review, 15 antigravity checker take, 21 finish. Main shows 5 checking minutes, branch shows unknown in both status and report."
+}
