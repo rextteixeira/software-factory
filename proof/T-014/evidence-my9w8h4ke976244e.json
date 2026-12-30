@@ -1,0 +1,25 @@
+{
+  "by": "antigravity",
+  "session": "6d18760707",
+  "fingerprint": "0118a303a1aa1fe9",
+  "at": "2026-12-30T08:49:08.232Z",
+  "covers": [
+    5,
+    6,
+    10
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e '\nimport { readdirSync, readFileSync, statSync } from \"node:fs\";\nimport { join } from \"node:path\";\n\nconst review = readFileSync(\".agents/skills/factory-review/SKILL.md\", \"utf8\");\nconst prove = readFileSync(\".agents/skills/factory-prove/SKILL.md\", \"utf8\");\nconst lead = readFileSync(\".agents/skills/factory-lead/SKILL.md\", \"utf8\");\nconst night = readFileSync(\".agents/skills/factory-night/SKILL.md\", \"utf8\");\n\nconsole.log(\"=== review ===\");\nconsole.log(review.split(\"\\n\").filter((l) => /realistically|lose someone|unproven code|break normal|result of the ticket|goes in/i.test(l)).join(\"\\n\"));\nconsole.log(\"=== prove ===\");\nconsole.log(prove.split(\"\\n\").filter((l) => /realistically|lose someone|less likely/i.test(l)).join(\"\\n\"));\nconsole.log(\"=== lead ===\");\nconsole.log(lead.split(\"\\n\").filter((l) => /cli\\.mjs notes|Gather small|notes --done|four tickets/i.test(l)).join(\"\\n\"));\nconsole.log(\"=== night ===\");\nconsole.log(night.split(\"\\n\").filter((l) => /four tickets/i.test(l)).join(\"\\n\"));\n\nfunction walk(dir) {\n  const out = [];\n  for (const name of readdirSync(dir)) {\n    const full = join(dir, name);\n    if (statSync(full).isDirectory()) out.push(...walk(full));\n    else out.push(full);\n  }\n  return out;\n}\nconst files = [...walk(\".agents\"), ...walk(\"factory\"), ...walk(\"docs\"), \"README.md\", \"factory.config.json\"];\nconst stale = [];\nfor (const file of files) {\n  const text = readFileSync(file, \"utf8\");\n  for (const [i, line] of text.split(\"\\n\").entries()) {\n    if (/at most (two|2)\\b|(two|2) (tickets?|builders?) at once|\"parallel\"\\s*:\\s*2\\b/i.test(line)) {\n      stale.push(`${file}:${i + 1}: ${line.trim()}`);\n    }\n  }\n}\nconsole.log(\"stale-count:\", stale.length);\nif (stale.length) console.log(stale.join(\"\\n\"));\n'",
+  "expect": [
+    "lose someone's work",
+    "let unproven code merge",
+    "break normal use",
+    "leave a result of the ticket untrue",
+    "Everything less likely or less harmful goes in `--later`",
+    "Work on up to four tickets at once",
+    "stale-count: 0"
+  ],
+  "exit": 0,
+  "seconds": 0,
+  "output": "=== review ===\nOnly for a problem you can show with a command or an exact input, and that could realistically do one of these:\n- lose someone's work\n- let unproven code merge\n- break normal use\n- leave a result of the ticket untrue\nReuse a class name from `node factory/cli.mjs mistakes` when it fits, so repeats get noticed. Everything less likely or less harmful goes in `--later` when you approve. It must not restart the ticket.\n=== prove ===\nReproduce it twice. Send it back only if it could realistically lose someone's work, let unproven code merge, break normal use, or leave a result of the ticket untrue:\nPut anything less likely or less harmful in your last message, so the lead can plan it for later.\n=== lead ===\n3. Run `node factory/cli.mjs notes` to see the small problems reviewers left for later. Gather small ones into one ticket. After `new`, close them with `node factory/cli.mjs notes --done 1,2 --ticket <id>`.\nWork on up to four tickets at once, as long as they don't change the same files. `status` shows `next: waiting` for a ticket that has to wait, and names the one it waits for.\n=== night ===\n2. For builder, verifier or reviewer steps, use `brief` and `delegate_task` as in the lead skill. For `next: lead`, run the `finish`, `update` or `merge` command it shows, following the lead skill's finish steps, or handle failed checks as below. Work on up to four tickets at once. After starting agents, end your turn and wait for them to report.\nstale-count: 0\n"
+}
