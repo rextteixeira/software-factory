@@ -1,0 +1,18 @@
+{
+  "by": "antigravity",
+  "session": "d221f00e24",
+  "fingerprint": "d0d79283d82c6e40",
+  "at": "2026-12-30T14:52:21.690Z",
+  "covers": [
+    3
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e 'import { makeSandbox } from \"./test/helpers/sandbox.mjs\"; import { writeFlag } from \"./factory/lib/ledger.mjs\"; const box = makeSandbox({ limits: { parallel: 1 } }); try { const lead = box.factory(\"claude\", \"lead\"); box.newTicket({ touch: \"src/a.mjs\" }); box.newTicket({ touch: \"src/b.mjs\" }); writeFlag(\"night\", { queue: [\"T-002\"], until: new Date(Date.now() + 3600000) }, box.main); console.log(lead([\"next\"]).output.trim()); } finally { box.close(); }'",
+  "expect": [
+    "T-001 next: waiting  Outside the night queue.",
+    "\"title\": \"T-002 builder\""
+  ],
+  "exit": 0,
+  "seconds": 3.3,
+  "output": "T-001 next: waiting  Outside the night queue.\n{\n  \"role\": \"builder\",\n  \"agent\": \"codex\",\n  \"lane\": \"fast lane\",\n  \"title\": \"T-002 builder\",\n  \"isolation\": \"worktree\",\n  \"target\": {\n    \"providerInstanceId\": \"codex\",\n    \"model\": \"gpt-6.3-astra\",\n    \"options\": {\n      \"reasoningEffort\": \"medium\"\n    }\n  },\n  \"task\": \"You are the builder for T-002: Greet people politely.\\nGoal: The greeting ends with an exclamation mark for everyone.\\nFirst read AGENTS.md, then .agents/skills/factory-build/SKILL.md, and follow it exactly.\\nStart with: node factory/cli.mjs take T-002 --as builder\\nNever merge the pull request or anything into main. Never push to main. You may run git merge origin/main to bring main into your own branch.\\nNever ask Rex anything. If you are blocked, park the ticket and say why.\"\n}\n"
+}
