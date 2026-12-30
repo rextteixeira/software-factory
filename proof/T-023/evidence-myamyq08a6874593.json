@@ -1,0 +1,21 @@
+{
+  "by": "antigravity",
+  "session": "1eb7d0c180",
+  "fingerprint": "34a1f8ab4b07a3f1",
+  "at": "2026-12-30T21:17:09.179Z",
+  "covers": [
+    6
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e \"import { makeSandbox } from \\\"./test/helpers/sandbox.mjs\\\"; const box = makeSandbox({ limits: {} }); try { box.newTicket({ title: \\\"First ticket\\\", touch: \\\"src/greet.mjs, test/polite.test.mjs, docs/features/**\\\" }); box.newTicket({ title: \\\"Second ticket\\\", touch: \\\"src/greet.mjs\\\" }); console.log(\\\"CLOSE:\\\", box.factory(\\\"claude\\\", \\\"lead\\\")([\\\"close\\\", \\\"T-001\\\", \\\"--why\\\", \\\"not needed\\\"]).output.trim()); const st = box.run(process.execPath, [\\\"factory/cli.mjs\\\", \\\"status\\\"]).output; const nx = box.run(process.execPath, [\\\"factory/cli.mjs\\\", \\\"next\\\"]).output; console.log(\\\"HIDDEN:\\\", !st.includes(\\\"T-001\\\") && !nx.includes(\\\"T-001\\\"), \\\"FREE:\\\", st.includes(\\\"T-002  to build       next: builder\\\")); console.log(\\\"BRANCH:\\\", Boolean(box.run(\\\"git\\\", [\\\"ls-remote\\\", \\\"--heads\\\", \\\"origin\\\", \\\"factory/T-001\\\"]).output.trim())); const tk = box.take(\\\"T-001\\\", \\\"builder\\\", \\\"codex\\\"); console.log(\\\"TAKE_REFUSED:\\\", !tk.ok && tk.output.includes(\\\"T-001 is closed\\\")); box.factory(\\\"claude\\\", \\\"lead\\\")([\\\"unpark\\\", \\\"T-001\\\", \\\"--rex-said\\\", \\\"bring back\\\"]); console.log(\\\"BACK:\\\", box.run(process.execPath, [\\\"factory/cli.mjs\\\", \\\"status\\\"]).output.includes(\\\"T-001\\\")); } finally { box.close(); }\"",
+  "expect": [
+    "CLOSE: T-001 is closed and its files are free. Its branch stays, and unpark brings it back.",
+    "HIDDEN: true FREE: true",
+    "BRANCH: true",
+    "TAKE_REFUSED: true",
+    "BACK: true"
+  ],
+  "exit": 0,
+  "seconds": 13.6,
+  "output": "CLOSE: T-001 is closed and its files are free. Its branch stays, and unpark brings it back.\nHIDDEN: true FREE: true\nBRANCH: true\nTAKE_REFUSED: true\nBACK: true\n"
+}
