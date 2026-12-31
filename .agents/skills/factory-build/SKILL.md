@@ -18,7 +18,7 @@ One ticket, one worktree, one pull request. Another agent checks it.
    git commit --allow-empty -m "Add a file" --trailer 'Factory-Adds: src/menu.js because the new button is shown there'
    ```
 
-   The checker and the pull request show the reason. It can't open the factory's own files, `tickets/`, `proof/`, or a file another open ticket lists or added.
+   The checker and the pull request show the reason. It can't open the factory's own files, `tickets/`, `proof/`, or a file another open ticket lists or added. If a reason is refused for a secret, a cleaner commit on top still publishes it. Run the `git reset --soft` command the refusal prints, then commit again.
 5. For a feature, update its page in `docs/features/`: how a user reaches it, how to drive it, and what proves it works.
 6. Read your own diff as a stranger would. Then commit. The commit is signed with who you are.
 7. Run `node factory/cli.mjs submit <id>`. It runs every check and opens the draft pull request.

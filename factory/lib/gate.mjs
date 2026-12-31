@@ -52,7 +52,7 @@ function scopeRules(change, config) {
     if (protectedFile(path, config) && !ticket.gates) {
       found.push(problem("protected", `${path} is part of the factory's own rules.`, "Only a ticket with gates: yes may change it."));
     } else if (changesFactoryPart(file) && !ticket.gates) {
-      found.push(problem("protected", `${path} has a part that belongs to the factory, and this changes, moves, hides or removes it.`, "Put that part back exactly where it was. The rest of the file is free to edit. Only a ticket with gates: yes may do more."));
+      found.push(problem("protected", `${path} has a part that belongs to the factory, and this changes, moves, hides or removes it.`, "Put that part back exactly where it was. If you only added notes above it, move them below, or keep them to plain text and ``` blocks that start at the left edge, with an empty line before the part. To mention @AGENTS.md, put it in backticks. Only a ticket with gates: yes may do more."));
     }
     if (template) {
       if (status !== "M") found.push(problem("scope", `${path} may only be edited.`, "Keep the existing template in place."));
@@ -129,10 +129,13 @@ export function staticProblems(change, config, book) {
   return [...found, ...scopeRules(change, config), ...codeRules(change, config, book), ...reasonLeaks(change, book), ...builderRules(change)];
 }
 
-function reasonLeaks({ added }, book) {
-  return added.flatMap(({ path, reason }) => leakRules(book)
-    .filter((rule) => countMatches(rule, reason) > 0)
-    .map((rule) => problem(rule.id, `The reason for ${path} contains something this rule blocks.`, `Commit a new reason without it. ${rule.fix}`)));
+function reasonLeaks({ commits }, book) {
+  const leaked = ({ adds }) => leakRules(book).find((rule) => countMatches(rule, adds.join("\n")) > 0);
+  const oldest = commits.findLast(leaked);
+  if (!oldest) return [];
+  const { id, fix } = leaked(oldest);
+  const short = oldest.commit.slice(0, 12);
+  return [problem(id, `A Factory-Adds line in commit ${short} contains something this rule blocks.`, `A newer commit would still publish it, so take that commit apart: git reset --soft ${short}^ keeps your files. Then commit again, with every Factory-Adds line you still need, and merge main again if you had merged it since. ${fix}`)];
 }
 
 function builderRules(change) {

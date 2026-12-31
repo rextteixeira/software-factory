@@ -75,7 +75,7 @@ function commitFacts(cwd, range) {
       const [, commit, trailers, reasons, listing] = match;
       const [name = "", session = ""] = trailers.trim().split("\n").at(-1).trim().split(/\s+/);
       const paths = listing.replace(/^\0?\n/, "").replace(/\n$/, "").split("\0").filter(Boolean);
-      const adds = reasons.split("\n").map((line) => ADDS.exec(line)).filter(Boolean).map(([, path, reason]) => ({ path, reason: reason.trim() }));
+      const adds = reasons.split("\n").filter(Boolean).reverse();
       commits.set(commit, { commit, name, session, paths, adds });
     }
   }
@@ -90,7 +90,7 @@ function sharedMainCommits(cwd, start, end, paths) {
 }
 
 function addedFiles(work, ticket, commits) {
-  const reasons = commits.flatMap((commit) => commit.adds);
+  const reasons = commits.flatMap((commit) => commit.adds).map((line) => ADDS.exec(line)).filter(Boolean).map(([, path, reason]) => ({ path, reason: reason.trim() }));
   const forgotten = work.filter(({ path }) => ticket && path !== TEMPLATE && !factoryOnly(path) && !listed(path, ticket.touch));
   return forgotten.map(({ path }) => reasons.find((item) => item.path === path)).filter(Boolean);
 }

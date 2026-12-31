@@ -98,9 +98,12 @@ test("a forgotten file needs a reason in the branch, and the checker and pull re
   const key = ["AKIA", "IOSFODNN7EXAMPLE"].join("");
   commit(folder, {}, ...adds(EXTRA, `of ${key}`));
   const leaked = box.factory("codex", "builder")(["check", id], { cwd: folder });
-  refused(leaked, /\[secret\] The reason for src\/main\.mjs/);
+  refused(leaked, /\[secret\] A Factory-Adds line in commit/);
   assert.ok(!leaked.output.includes(key));
-  box.run("git", ["reset", "-q", "--hard", "HEAD^"], { cwd: folder });
+  commit(folder, {}, ...because.commit);
+  const covered = submit(id, folder);
+  refused(covered, /\[secret\] A Factory-Adds line in commit/);
+  box.run("git", /git (reset --soft [0-9a-f]+\^)/.exec(covered.output)[1].split(" "), { cwd: folder });
   for (const options of [adds(EXTRA, ""), adds(EXTRA, "..."), adds("src", "the default name lives there"), adds("src/*.mjs", "all of it")]) {
     commit(folder, {}, ...options);
     refused(box.factory("codex", "builder")(["check", id], { cwd: folder }), /\[scope\] src\/main\.mjs/);
@@ -111,6 +114,7 @@ test("a forgotten file needs a reason in the branch, and the checker and pull re
   const shown = /src\/main\.mjs`?: the default name lives there/;
   assert.match(readFileSync(join(box.root, "body"), "utf8"), shown);
   assert.match(JSON.parse(lead("brief", id).output).task, shown);
+  assert.ok(!box.run("git", ["log", "--format=%B", `origin/factory/${id}`]).output.includes(key));
   accepted(box.review(id));
   accepted(box.gate(id));
   box.run("git", ["fetch", "-q", "origin"], { cwd: folder });
@@ -121,6 +125,25 @@ test("a forgotten file needs a reason in the branch, and the checker and pull re
   accepted(submit(id, folder, github));
   refused(box.gate(id), /older review is for different code/);
   assert.match(JSON.parse(lead("brief", id).output).task, /src\/main\.mjs: of another reason/);
+});
+
+test("the last reason in one commit counts, and every line in it is checked for secrets", (t) => {
+  const { box, lead, submit, commit } = project(t);
+  const key = ["AKIA", "IOSFODNN7EXAMPLE"].join("");
+  accepted(box.newTicket());
+  const { folder } = box.take(id, "builder", "codex");
+  commit(folder, MORE, ...because.commit);
+  const clean = adds(EXTRA, "of the first reason");
+  for (const lines of [[...clean, ...adds(EXTRA, `of ${key}`)], [...adds(EXTRA, `of ${key}`), ...clean], [...clean, "--trailer", `Factory-Adds: ${key}`]]) {
+    commit(folder, {}, ...lines);
+    const leaked = box.factory("codex", "builder")(["check", id], { cwd: folder });
+    refused(leaked, /\[secret\] A Factory-Adds line in commit/);
+    assert.ok(!leaked.output.includes(key));
+    box.run("git", ["reset", "-q", "--hard", "HEAD^"], { cwd: folder });
+  }
+  commit(folder, {}, ...clean, ...adds(EXTRA, "of the second reason"));
+  accepted(submit(id, folder));
+  assert.match(JSON.parse(lead("brief", id).output).task, /src\/main\.mjs: of the second reason/);
 });
 
 test("whoever records the reason counts as a builder", (t) => {
@@ -313,6 +336,12 @@ test("only the factory's part of AGENTS.md and CLAUDE.md is protected", async ()
     ["CLAUDE.md", `${LOADS}\nBe brief.\n`, `Hello.\n\n${LOADS}\nBe kind.\n`],
     ["CLAUDE.md", "Be brief.\n", "Be kind.\n"],
     ["CLAUDE.md", LOADS, `<!-- a \` note -->\nRun \`make\`.\n\n~~~\nmake\n~~~\n${LOADS}\n\`\`\`\nmake\n\`\`\`\n`],
+    ["CLAUDE.md", LOADS, `${LOADS}\nSee \`@AGENTS.md\` for details.\n`],
+    ["CLAUDE.md", LOADS, `${LOADS}\n\`\`\`md\n${LOADS}\`\`\`\n\n~~~\n\`\`\`\n${LOADS}~~~\n\n    ${LOADS}\n<!-- ${LOADS.trim()} -->\n`],
+    ["CLAUDE.md", LOADS, `See \`@AGENTS.md\`:\n\n\`\`\`md\n${LOADS}\`\`\`\n\n${LOADS}`],
+    ["CLAUDE.md", LOADS, `${LOADS}\nAn odd \` and a <!-- stay below.\n\n\`\`\`\n`],
+    ["CLAUDE.md", `<div>\n\n${LOADS}`, `<div>\n\n${LOADS}\nBe brief.\n`],
+    ["CLAUDE.md", "Be brief.\n", `See \`@AGENTS.md\`.\n\n\`\`\`\n${LOADS}\`\`\`\n`],
     ["docs/AGENTS.md", PART, ""],
     ["constructor", "a", "b"],
   ];
@@ -336,6 +365,24 @@ test("only the factory's part of AGENTS.md and CLAUDE.md is protected", async ()
     ["AGENTS.md", GUIDE, `${ABOVE}\`\`\`\n${PART}\`\`\`\n${BELOW}`],
     ...["```", "````md", "~~~", "`"].map((fence) => ["CLAUDE.md", LOADS, `${fence}\n${LOADS}${fence.replace("md", "")}\n`]),
     ["CLAUDE.md", LOADS, `<!--\n${LOADS}-->\n`],
+    ["CLAUDE.md", LOADS, `\`\`\`sh\necho "\`\`\`"\n${LOADS}\`\`\`\n`],
+    ["CLAUDE.md", LOADS, `\`\`\`\`\n\`\`\`\n${LOADS}\`\`\`\`\n`],
+    ["CLAUDE.md", LOADS, `~~~\n\`\`\`\n${LOADS}~~~\n`],
+    ["CLAUDE.md", LOADS, `\`\`\`\n    \`\`\`\n${LOADS}\`\`\`\n`],
+    ["CLAUDE.md", LOADS, `    \`\`\`\n\n\`\`\`\n${LOADS}\`\`\`\n`],
+    ["CLAUDE.md", LOADS, `<div>\n\`\`\`\n</div>\n\n\`\`\`\n${LOADS}\`\`\`\n`],
+    ["CLAUDE.md", LOADS, `<pre>\n\n${LOADS}</pre>\n`],
+    ["CLAUDE.md", LOADS, `---\n${LOADS}---\n`],
+    ["CLAUDE.md", LOADS, `${LOADS}|---|\n`],
+    ["CLAUDE.md", LOADS, `Rule\n:--\n${LOADS}`],
+    ["CLAUDE.md", LOADS, `[a]:\n\`\`\`\n\`\`\`\n${LOADS}\`\`\`\n`],
+    ["CLAUDE.md", LOADS, `- <pre>\n\n  more\n${LOADS}`],
+    ["CLAUDE.md", LOADS, `[a](\n${LOADS})\n`],
+    ["CLAUDE.md", LOADS, `\`${LOADS.trim()}\`\n`],
+    ["CLAUDE.md", LOADS, `See \`@AGENTS.md\`.\n`],
+    ["CLAUDE.md", LOADS, `${LOADS}\nSee @AGENTS.md too.\n`],
+    ["CLAUDE.md", `<div>\n\n${LOADS}`, "<div>\n"],
+    ["CLAUDE.md", `<!--\n${LOADS}-->\n\n${LOADS}`, `<!--\n${LOADS}-->\n`],
   ];
   for (const [path, before, after] of free) assert.equal(edit(path, before, after), false, `${path}\n${after}`);
   for (const [path, before, after] of guarded) assert.equal(edit(path, before, after), true, `${path}\n${after}`);
