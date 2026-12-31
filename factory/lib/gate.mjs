@@ -52,7 +52,7 @@ function scopeRules(change, config) {
     if (protectedFile(path, config) && !ticket.gates) {
       found.push(problem("protected", `${path} is part of the factory's own rules.`, "Only a ticket with gates: yes may change it."));
     } else if (changesFactoryPart(file) && !ticket.gates) {
-      found.push(problem("protected", `${path} has a part that belongs to the factory, and this changes, moves, hides or removes it.`, "Put that part back exactly where it was. If you only added notes above it, move them below, or keep them to plain text and ``` blocks that start at the left edge, with an empty line before the part. To mention @AGENTS.md, put it in backticks. Only a ticket with gates: yes may do more."));
+      found.push(problem("protected", `${path} has a part that belongs to the factory, and this changes, moves, hides or removes it.`, "Put that part back exactly where it was. If you only added notes above it, move them below, or keep them to plain text and closed ``` blocks indented by at most three spaces, with an empty line before the part. To mention @AGENTS.md, put it in backticks that open and close on the same line. Only a ticket with gates: yes may do more."));
     }
     if (template) {
       if (status !== "M") found.push(problem("scope", `${path} may only be edited.`, "Keep the existing template in place."));

@@ -6,44 +6,64 @@ const MARKED = new RegExp(`${MARKER}(?:[\\s\\S]*${MARKER})?`);
 const LOADER = "@AGENTS.md";
 const LINK = /^1[26]0000$/;
 const NOTE = /^(?!```).*[\p{L}\p{N}]/u;
-const CODE = /(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)/g;
+const CODE = /(?<![`\\])(`+)(?!`).*?(?<!`)\1(?!`)/g;
+const TICKS = /`+/g;
 const COMMENT = /^<!--(?!.*<!--).*-->$/;
-const FENCE = /^(?:`{3,}(?=[^`]*$)|~{3,}(?=.*$))/;
+const FENCE = /^( {0,3})(`{3,}(?=[^`]*$)|~{3,})/;
+const FENCED = /^ {0,3}(?:```|~~~)/;
 const CLOSES = /^(?:`+|~+)[ \t]*$/;
-const RISKY = /```|~~~|<!--|^[^\p{L}]*</u;
+const RISKY = /```|~~~|<!--|^[^\p{L}]*<(?:pre|script|style|textarea|[^a-z/])/iu;
+const TAG = /^[^\p{L}\n]*</mu;
 const NAMELESS = /\]:[ \t]*$/;
 const UNFINISHED = /[`<[|]|:-|-:/;
 const TABLE = /^\r?\n(?=.*[|:])[ \t|:-]+(?:\r?\n|$)/;
-const INDENTED = /^(?: {4}|\t)/;
 
 const linesOf = (text) => text.split("\n").map((line) => line.trim());
 
-function placeAfter(above) {
+const plain = (line) => line.replace(CODE, "");
+const closes = (line, { indent, mark }) => line.startsWith(indent + mark) && CLOSES.test(line.slice(indent.length));
+
+function placeOf(above, part, below) {
   const lines = above.split(/\r\n?|\n/);
   if (lines.pop() || lines[0]?.startsWith("---")) return "unsure";
-  let fence = "";
+  let fence = null;
   let paragraph = "";
   for (const line of lines) {
     if (fence) {
-      if (!line.trim().startsWith(fence)) continue;
-      if (!CLOSES.test(line)) return "unsure";
-      fence = "";
+      if (line.trim() && !line.startsWith(fence.indent)) return "unsure";
+      if (!line.trim().startsWith(fence.mark)) continue;
+      if (!closes(line, fence)) return "unsure";
+      fence = null;
       continue;
     }
     if (COMMENT.test(line)) continue;
-    const [opened = ""] = FENCE.exec(line) ?? [];
-    if (opened ? NAMELESS.test(paragraph) : RISKY.test(line)) return "unsure";
-    fence = opened;
-    paragraph = opened || /^[ \t]*$/.test(line) ? "" : paragraph + line;
+    const [, indent, mark] = FENCE.exec(line) ?? [];
+    if (mark) {
+      if (NAMELESS.test(paragraph) || TAG.test(paragraph)) return "unsure";
+      fence = { indent, mark };
+    } else if (RISKY.test(line)) return "unsure";
+    paragraph = mark || /^[ \t]*$/.test(line) ? "" : `${paragraph}\n${plain(line)}`;
   }
-  if (fence) return "example";
-  return UNFINISHED.test(paragraph) ? "unsure" : "open";
+  if (fence) {
+    const closed = part.startsWith(fence.indent) && below.split(/\r\n?|\n/).some((line) => closes(line, fence));
+    return closed ? "example" : "unsure";
+  }
+  return UNFINISHED.test(paragraph) || TABLE.test(below) ? "unsure" : "open";
 }
 
 function split(text, start, part) {
   const above = text.slice(0, start);
   const below = text.slice(start + part.length);
-  return { above, part, below, place: TABLE.test(below) ? "unsure" : placeAfter(above) };
+  return { above, part, below, place: placeOf(above, part, below) };
+}
+
+function quoted({ above, part }) {
+  if (plain(part).includes(LOADER)) return false;
+  const marks = part.match(TICKS);
+  const opens = (line) => plain(line).match(TICKS)?.some((mark) => marks.includes(mark));
+  const lines = above.split("\n").slice(0, -1);
+  const lastBreak = lines.findLastIndex((line) => !line.trim() || FENCED.test(line));
+  return !lines.slice(lastBreak + 1).some(opens);
 }
 
 function markedPart(text) {
@@ -53,14 +73,8 @@ function markedPart(text) {
 
 function loaders(text) {
   return [...text.matchAll(/^.*@AGENTS\.md.*$/gm)]
-    .filter(([line]) => !COMMENT.test(line) && line.replace(CODE, "").includes(LOADER))
     .map((match) => split(text, match.index, match[0]))
-    .filter(({ place }) => place !== "example");
-}
-
-function repeats(text) {
-  const loading = loaders(text).filter(({ place, part }) => place === "open" && !INDENTED.test(part));
-  return JSON.stringify(loading.map(({ part }) => part));
+    .filter((loader) => loader.place !== "example" && !quoted(loader));
 }
 
 function crossed(old, now) {
@@ -80,8 +94,9 @@ function differs(old, now) {
 }
 
 function loaderDiffers(before, after) {
-  const [[old], [now]] = [loaders(before), loaders(after)];
-  return differs(old, now) || (Boolean(old) && repeats(old.below) !== repeats(now.below));
+  const [old, now] = [loaders(before), loaders(after)];
+  const lines = (found) => JSON.stringify(found.map(({ part }) => part));
+  return differs(old[0], now[0]) || lines(old) !== lines(now);
 }
 
 export function changesFactoryPart({ path, status, oldMode, mode, before, after }) {
