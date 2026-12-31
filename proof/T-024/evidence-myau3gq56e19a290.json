@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "01cc4ad239",
+  "fingerprint": "019e4cf54626858c",
+  "at": "2026-12-31T00:37:00.754Z",
+  "covers": [
+    6
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e '\nimport { execFileSync } from \"node:child_process\";\nimport { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from \"node:fs\";\nimport { tmpdir } from \"node:os\";\nimport { join } from \"node:path\";\nconst tmp = mkdtempSync(join(tmpdir(), \"factory-upg-\"));\nconst oldKit = join(tmp, \"old-kit\");\nconst app = join(tmp, \"app\");\nconst env = { ...process.env, GIT_AUTHOR_NAME: \"T\", GIT_AUTHOR_EMAIL: \"t@e.invalid\", GIT_COMMITTER_NAME: \"T\", GIT_COMMITTER_EMAIL: \"t@e.invalid\", GIT_CONFIG_GLOBAL: \"/dev/null\" };\ntry {\n  execFileSync(\"git\", [\"worktree\", \"add\", \"-q\", \"--detach\", oldKit, \"origin/main\"]);\n  mkdirSync(app);\n  const g = (...a) => execFileSync(\"git\", a, { cwd: app, encoding: \"utf8\", env });\n  g(\"init\", \"-q\", \"-b\", \"main\");\n  writeFileSync(join(app, \"README.md\"), \"hi\\n\");\n  g(\"add\", \"-A\");\n  g(\"commit\", \"-qm\", \"init\");\n  execFileSync(process.execPath, [join(oldKit, \"factory/cli.mjs\"), \"install\", app], { encoding: \"utf8\", env });\n  const rp = join(app, \"factory/rules.json\");\n  const custom = \"Edited by project\";\n  const r = JSON.parse(readFileSync(rp, \"utf8\"));\n  r.rules = r.rules.map((x) => x.id === \"comment\" ? { ...x, fix: custom } : x);\n  writeFileSync(rp, JSON.stringify(r, null, 2) + \"\\n\");\n  g(\"add\", \"-A\");\n  g(\"commit\", \"-qm\", \"old\");\n  g(\"switch\", \"-q\", \"main\");\n  g(\"merge\", \"-q\", \"factory-setup\");\n  g(\"branch\", \"-qD\", \"factory-setup\");\n  const out = execFileSync(process.execPath, [\"factory/cli.mjs\", \"install\", app], { encoding: \"utf8\", env });\n  console.log(out.split(\"\\n\")[0]);\n  const u = JSON.parse(readFileSync(rp, \"utf8\"));\n  const ids = u.rules.map((x) => x.id);\n  console.log([\"timers\", \"hash-comment\", \"comment\"].map((id) => id + \"=\" + ids.includes(id)).join(\" \"));\n  console.log(\"FIX_KEPT:\", u.rules.find((x) => x.id === \"comment\")?.fix === custom);\n} finally {\n  execFileSync(\"git\", [\"worktree\", \"remove\", \"--force\", oldKit]);\n  rmSync(tmp, { recursive: true, force: true });\n}\n'",
+  "expect": [
+    "Installed on the new branch factory-setup.",
+    "timers=false hash-comment=false comment=true",
+    "FIX_KEPT: true"
+  ],
+  "exit": 0,
+  "seconds": 0.6,
+  "output": "Installed on the new branch factory-setup. Nothing is committed yet.\ntimers=false hash-comment=false comment=true\nFIX_KEPT: true\n"
+}
