@@ -1,0 +1,9 @@
+{
+  "by": "antigravity",
+  "session": "6014089ed1",
+  "fingerprint": "f8befcd27a75cfc1",
+  "at": "2026-12-31T00:03:12.930Z",
+  "role": "verifier",
+  "class": "adds-trailer-order",
+  "why": "When a single commit has two Factory-Adds trailers for the same path, the factory keeps the first (older) reason instead of the newest one, contradicting docs/features/tickets.md ('The newest reason for a path counts'). A secret in the second trailer in the same commit also bypasses reasonLeaks so check passes. Reversing the parsed adds list per commit in factory/lib/change.mjs fixes it. Shown by: node --input-type=module -e \"import { makeSandbox } from \\\"./test/helpers/sandbox.mjs\\\"; const b = makeSandbox(); try { b.newTicket({ kind: \\\"chore\\\", verify: \\\"\\\", touch: \\\"src/greet.mjs\\\" }); const f = b.worktree(\\\"T-001\\\"); b.factory(\\\"codex\\\", \\\"builder\\\")([\\\"take\\\", \\\"T-001\\\", \\\"--as\\\", \\\"builder\\\"], { cwd: f }); b.write(f, { \\\"src/greet.mjs\\\": \\\"export const g = 1;\\\\n\\\", \\\"src/main.mjs\\\": \\\"console.log(1);\\\\n\\\" }); b.as(\\\"codex\\\", \\\"builder\\\")(\\\"git\\\", [\\\"add\\\", \\\"-A\\\"], { cwd: f }); b.as(\\\"codex\\\", \\\"builder\\\")(\\\"git\\\", [\\\"commit\\\", \\\"-q\\\", \\\"-m\\\", \\\"add\\\", \\\"--trailer\\\", \\\"Factory-Adds: src/main.mjs because FIRST\\\", \\\"--trailer\\\", \\\"Factory-Adds: src/main.mjs because SECOND\\\"], { cwd: f }); b.factory(\\\"codex\\\", \\\"builder\\\")([\\\"submit\\\", \\\"T-001\\\"], { cwd: f }); console.log(JSON.parse(b.factory(\\\"claude\\\", \\\"lead\\\")([\\\"brief\\\", \\\"T-001\\\"]).output).task); } finally { b.close(); }\""
+}
