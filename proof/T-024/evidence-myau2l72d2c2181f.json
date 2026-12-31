@@ -1,0 +1,22 @@
+{
+  "by": "antigravity",
+  "session": "01cc4ad239",
+  "fingerprint": "019e4cf54626858c",
+  "at": "2026-12-31T00:36:14.248Z",
+  "covers": [
+    2
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e '\nimport { makeSandbox } from \"./test/helpers/sandbox.mjs\";\nimport { open } from \"./factory/lib/context.mjs\";\nimport { pullBody } from \"./factory/lib/github.mjs\";\nconst b = makeSandbox();\ntry {\n  b.newTicket({ kind: \"chore\", verify: \"\", touch: \"src/greet.mjs\" });\n  const f = b.worktree(\"T-001\");\n  b.factory(\"codex\", \"builder\")([\"take\", \"T-001\", \"--as\", \"builder\"], { cwd: f });\n  b.write(f, { \"src/greet.mjs\": \"export function greet(n) { return `Hello ${n}!`; }\\n\", \"src/main.mjs\": \"import { greet } from \\\"./greet.mjs\\\";\\nconsole.log(greet(process.argv[2] ?? \\\"you\\\"));\\n\" });\n  b.as(\"codex\", \"builder\")(\"git\", [\"add\", \"-A\"], { cwd: f });\n  b.as(\"codex\", \"builder\")(\"git\", [\"commit\", \"-qm\", \"noreason\"], { cwd: f });\n  console.log(\"NONE:\", b.factory(\"codex\", \"builder\")([\"check\", \"T-001\"], { cwd: f }).output.trim());\n  b.as(\"codex\", \"builder\")(\"git\", [\"commit\", \"-q\", \"--allow-empty\", \"-m\", \"empty\", \"--trailer\", \"Factory-Adds: src/main.mjs because   \"], { cwd: f });\n  console.log(\"EMPTY:\", b.factory(\"codex\", \"builder\")([\"check\", \"T-001\"], { cwd: f }).output.trim());\n  b.run(\"git\", [\"reset\", \"-q\", \"--hard\", \"HEAD~1\"], { cwd: f });\n  b.as(\"codex\", \"builder\")(\"git\", [\"commit\", \"-q\", \"--allow-empty\", \"-m\", \"two\", \"--trailer\", \"Factory-Adds: src/main.mjs because FIRST\", \"--trailer\", \"Factory-Adds: src/main.mjs because SECOND\"], { cwd: f });\n  console.log(\"SUBMIT:\", b.factory(\"codex\", \"builder\")([\"submit\", \"T-001\"], { cwd: f }).output.trim());\n  const brief = JSON.parse(b.factory(\"claude\", \"lead\")([\"brief\", \"T-001\"]).output).task;\n  console.log(\"BRIEF_HAS:\", brief.includes(\"src/main.mjs: SECOND\") && !brief.includes(\"FIRST\"));\n  b.run(\"git\", [\"fetch\", \"-q\", \"origin\"]);\n  const v = open({ cwd: b.main, base: \"origin/main\", head: \"origin/factory/T-001\" });\n  const body = pullBody({ change: v.change, proof: v.proof, lane: v.lane, warning: v.warning, problems: v.missing, slug: \"a/b\", builders: [\"codex\"] });\n  console.log(\"PR_HAS:\", body.includes(\"src/main.mjs\") && body.includes(\"SECOND\") && !body.includes(\"FIRST\"));\n  b.review(\"T-001\", \"antigravity\");\n  console.log(\"GATE:\", b.gate(\"T-001\").output.trim());\n  b.run(\"git\", [\"fetch\", \"-q\", \"origin\"], { cwd: f });\n  b.run(\"git\", [\"merge\", \"-q\", \"--no-edit\", \"origin/factory/T-001\"], { cwd: f });\n  const k = [\"sk\", \"proj\", \"A\".repeat(32)].join(\"-\");\n  b.as(\"codex\", \"builder\")(\"git\", [\"commit\", \"-q\", \"--allow-empty\", \"-m\", \"leak\", \"--trailer\", `Factory-Adds: src/main.mjs because ${k}`], { cwd: f });\n  b.as(\"codex\", \"builder\")(\"git\", [\"commit\", \"-q\", \"--allow-empty\", \"-m\", \"clean\", \"--trailer\", \"Factory-Adds: src/main.mjs because THIRD\"], { cwd: f });\n  console.log(\"OLD_LEAK:\", b.factory(\"codex\", \"builder\")([\"check\", \"T-001\"], { cwd: f }).output.split(\"\\n\").slice(0, 2).join(\" | \"));\n} finally { b.close(); }\n'",
+  "expect": [
+    "is not listed under touch",
+    "commit the reason:",
+    "BRIEF_HAS: true",
+    "PR_HAS: true",
+    "is proven for code",
+    "contains something this rule blocks"
+  ],
+  "exit": 0,
+  "seconds": 6.3,
+  "output": "NONE: Not ready:\n  x [scope] src/main.mjs is not listed under touch.\n      Undo that change. If this ticket needs it, commit the reason: git commit --allow-empty -m \"Add a file\" --trailer 'Factory-Adds: src/main.mjs because ...'\nEMPTY: Not ready:\n  x [scope] src/main.mjs is not listed under touch.\n      Undo that change. If this ticket needs it, commit the reason: git commit --allow-empty -m \"Add a file\" --trailer 'Factory-Adds: src/main.mjs because ...'\nSUBMIT: T-001 is submitted.\nrunning: npm run test\nBRIEF_HAS: true\nPR_HAS: true\nGATE: T-001 is proven for code 411c875d8f371be5.\nOLD_LEAK: Not ready: |   x [secret] A Factory-Adds line in commit 2dceb60a3ef5 contains something this rule blocks.\n"
+}
