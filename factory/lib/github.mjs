@@ -70,14 +70,15 @@ function reviewRow(entry) {
   return `**${entry.by}:** ${entry.summary}\n\nWhat was run, and what happened:\n${tried}`;
 }
 
-export function pullBody({ change, proof, lane, problems, slug, builders }) {
-  const { ticket, id, headSha, fingerprint } = change;
+export function pullBody({ change, proof, lane, warning, problems, slug, builders }) {
+  const { ticket, id, headSha, fingerprint, added } = change;
   const current = (entry) => entry.fingerprint === fingerprint;
   const evidence = proof.evidence.filter(current);
   const reviews = proof.reviews.filter(current);
   const overrules = proof.overrules.filter(current);
   const later = [...new Set(proof.reviews.flatMap((entry) => entry.later ?? []))];
   const flags = [
+    warning && `**${warning}**`,
     ticket.gates && "**This changes the factory's own rules. The lead reads the whole diff before merging.**",
     ticket.changesTests && "**This changes existing tests. Check that they still test the right thing.**",
     lane.name === "full" && `**This is in the ${showLane(lane)}.** It needs proof from one agent and a review from another.`,
@@ -87,6 +88,7 @@ export function pullBody({ change, proof, lane, problems, slug, builders }) {
     problems.length ? `## Not proven yet\n\n${problems.map((item) => `- ${item.message}`).join("\n")}` : "## Local proof complete",
     flags.join("\n\n"),
     `## What changes\n\n${ticket.outcome}`,
+    added.length && `## Files the builder added to the ticket\n\n${added.map(({ path, reason }) => `- \`${path}\`: ${reason}`).join("\n")}`,
     `## Results to check\n\n${ticket.doneWhen.map((item, index) => `${index + 1}. ${item}`).join("\n")}`,
     evidence.length && `## Evidence\n\n${evidence.map((entry) => evidenceRow(entry, slug, headSha, id)).join("\n\n")}`,
     reviews.length && `## Review\n\n${reviews.map(reviewRow).join("\n\n")}`,

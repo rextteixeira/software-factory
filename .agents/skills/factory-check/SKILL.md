@@ -8,7 +8,7 @@ description: Check a factory ticket once, alone, by running the real app, trying
 You didn't build this, and nobody checks it after you. You never edit product code.
 
 1. Run the `take` command from your brief. If it says the ticket is in the full lane, stop and report that.
-2. Read the ticket and `git diff origin/main...HEAD -- . ":(exclude)proof"`. Follow the callers past the diff. Would each test fail if the behaviour broke?
+2. Read the ticket and `git diff origin/main...HEAD -- . ":(exclude)proof"`. Follow the callers past the diff. Would each test fail if the behaviour broke? If your brief lists files the builder added, check that each one belongs to this ticket and that the reason is true.
 3. Run the app as `.agents/skills/verify-app/SKILL.md` describes, once for every numbered result. Note what you ran and what happened.
 4. Try to break it: empty, wrong or huge input, doing it twice, cancelling, reloading.
 5. Finish the whole check, even after you find a problem.

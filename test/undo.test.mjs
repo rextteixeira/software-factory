@@ -51,8 +51,9 @@ function submitUndo(box, next, source, builder) {
   return steps;
 }
 
+const HUSH = ["eslint", "disable"].join("-");
 const OLD = {
-  "src/old.mjs": "// kept for the old menu\nexport const later = (run) => setTimeout(run, 50);\n\nexport const one = 1;\nexport const two = 2;\nexport const three = 3;\n",
+  "src/old.mjs": `// ${HUSH}\nexport const later = (run) => { try { run(); } catch ${"{}"} };\n\nexport const one = 1;\nexport const two = 2;\nexport const three = 3;\n`,
   "test/old.test.mjs": 'import test from "node:test";\n\ntest.skip("the old menu opens", () => {});\n',
 };
 const CLEANED = {
@@ -93,7 +94,7 @@ test("anything the builder adds to a restored file puts every rule back on that 
   const { cwd, submit, commit } = followSteps(box, "T-002", ticketOf("T-002"), "codex");
   commit({ "src/old.mjs": OLD["src/old.mjs"] + "export const four = 4;\n" });
   const result = submit();
-  refused(result, /\[timers\] src\/old.mjs[\s\S]*\[comment\] src\/old.mjs/);
+  refused(result, /\[silenced-check\] src\/old.mjs[\s\S]*\[empty-catch\] src\/old.mjs/);
   assert.doesNotMatch(result.output, /skipped-test/);
   box.run("chmod", ["+x", "test/old.test.mjs"], { cwd });
   commit({});
@@ -109,7 +110,7 @@ test("undo words in the title or text give nothing, even with the exact old code
   for (const [index, body] of bodies.entries()) {
     const id = `T-00${index + 2}`;
     box.seedTicket(id, { ...CLEANUP, kind: "chore", risk: "high", title: "Undo T-001", body });
-    refused(box.build(id, OLD), /\[timers\][\s\S]*\[comment\][\s\S]*\[skipped-test\]/);
+    refused(box.build(id, OLD), /\[silenced-check\][\s\S]*\[empty-catch\][\s\S]*\[skipped-test\]/);
   }
 });
 

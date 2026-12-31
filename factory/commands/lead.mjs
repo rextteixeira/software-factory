@@ -173,7 +173,7 @@ export function status({ cwd }) {
   const stop = readFlag("STOP", cwd);
   const events = readLedger(cwd);
   const rows = allTickets(cwd, { fetchError, events });
-  const lines = rows.map((row) => `${row.id}  ${row.state.padEnd(14)} next: ${row.next.padEnd(9)} ${row.title} (${showLane(row.lane)})${row.detail ? `\n       ${row.detail}` : ""}\n       ${timing(events.filter((event) => event.ticket === row.id))[0]}`);
+  const lines = rows.map((row) => `${row.id}  ${row.state.padEnd(14)} next: ${row.next.padEnd(9)} ${row.title} (${showLane(row.lane)})${row.detail ? `\n       ${row.detail}` : ""}${row.view?.warning ? `\n       ${row.view.warning}` : ""}\n       ${timing(events.filter((event) => event.ticket === row.id))[0]}`);
   const night = readFlag("night", cwd);
   const head = [
     ...(fetchError ? [fetchError] : []),
@@ -216,7 +216,7 @@ export function handoff(row, view, events, flags) {
   const agent = pickAgent(role, view, events, flags.agent);
   const settings = view.config.agents[agent];
   if (!settings) throw new Stop(`factory.config.json has no settings for ${agent}.`);
-  const { ticket } = view.change;
+  const { ticket, added } = view.change;
   const back = view.missing.filter((item) => item.code === "bounced").map((item) => item.message);
   const look = lastLook(role, view);
   const task = [
@@ -229,6 +229,7 @@ export function handoff(row, view, events, flags) {
     ...(back.length ? [role === "builder" ? "This code was sent back. Fix every problem:" : "This code was already sent back. Finish your whole check anyway:"] : []),
     ...back.map((message) => `- ${message}`),
     ...(look ? [`${look.by} already looked at an earlier version.${look.findings.length ? " Confirm that each of these is fixed:" : ""}`, ...look.findings.map((item) => `- ${item.why}`), "Read only what changed since then, and record a new review:", look.diff] : []),
+    ...(added.length && role !== "builder" ? ["The builder added files the ticket does not list. Check that each one belongs:", ...added.map(({ path, reason }) => `- ${path}: ${reason}`)] : []),
     role === "builder"
       ? "Never merge the pull request or anything into main. Never push to main. You may run git merge origin/main to bring main into your own branch."
       : "Never merge. Never push to main.",
@@ -246,7 +247,7 @@ export function finish({ cwd, args: [id] }) {
   const pull = slug && currentPull(slug, id, view.change.headSha);
   if (pull) {
     gh(["pr", "edit", String(pull.number), "-R", slug, "--body-file", "-"], {
-      input: pullBody({ change: view.change, proof: view.proof, lane: view.lane, problems, slug, builders }),
+      input: pullBody({ change: view.change, proof: view.proof, lane: view.lane, warning: view.warning, problems, slug, builders }),
     });
   }
   if (problems.length) throw new Stop(`${id} is not proven:\n${show(problems)}`);

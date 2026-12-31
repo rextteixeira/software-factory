@@ -88,10 +88,10 @@ test("commit paths, signatures, file contents and fingerprint survive a conflict
     oldOid: status === "A" ? zero : blob(before), newOid: status === "D" ? zero : blob(after ?? "a\0b"),
   });
   const expected = {
-    cwd, headSha, mergeBase, firstCommit, tickets: [], ticketFile: null, id: null, ticket: null, fingerprint: "6aed121677beb76f",
+    cwd, headSha, mergeBase, firstCommit, tickets: [], ticketFile: null, id: null, ticket: null, added: [], fingerprint: "6aed121677beb76f",
     commits: [
-      { commit: headSha, name: "codex", session: "abc", paths: ["edit", "renamed"] },
-      { commit: firstCommit, name: "", session: "", paths: ["a ñ", "bin", "edit", "empty", "gone", "new", "old"] },
+      { commit: headSha, name: "codex", session: "abc", paths: ["edit", "renamed"], adds: [] },
+      { commit: firstCommit, name: "", session: "", paths: ["a ñ", "bin", "edit", "empty", "gone", "new", "old"], adds: [] },
     ],
     work: [
       file("a ñ", "A", "", "café\n", 1), file("bin", "A", "", null, 0), file("edit", "M", "main", "both", 2),
@@ -169,5 +169,5 @@ for (const kind of ["modify/delete", "octopus"]) test(`${kind} merge preserves t
   }
   const change = read();
   assert.deepEqual(change.commits[0].paths, run("show", "--remerge-diff", "--name-only", "-z", "--format=", "HEAD").split("\0").filter(Boolean));
-  assert.deepEqual(buildersOf(change).find(item => item.commit === older), { commit: older, name: "codex", session: "abc", paths: ["added"] });
+  assert.deepEqual(buildersOf(change).find(item => item.commit === older), { commit: older, name: "codex", session: "abc", paths: ["added"], adds: [] });
 });

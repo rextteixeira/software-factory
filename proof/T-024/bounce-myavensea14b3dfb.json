@@ -1,0 +1,9 @@
+{
+  "by": "codex",
+  "session": "a2e14030d5",
+  "fingerprint": "fe6815cea00d3490",
+  "at": "2026-12-31T01:13:43.396Z",
+  "role": "reviewer",
+  "class": "guide-markdown",
+  "why": "Result 7. A closed Markdown example is refused as a repeated loader when the closing fence is indented two spaces. closes() requires identical indentation even for a top-level block. The revised allowed test also dropped the indented example and HTML comment, both now refused. Shown by: Call changesFactoryPart with path CLAUDE.md, status M, mode and oldMode 100644, before \"@AGENTS.md\\n\", after \"@AGENTS.md\\n\\n```md\\n@AGENTS.md\\n  ```\\n\". Returns true. Removing the two spaces before the closing fence returns false. Both are closed examples. Same difference with before \"Be brief.\\n\" and the same example appended."
+}

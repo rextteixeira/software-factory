@@ -20,13 +20,13 @@ Copy `tickets/TEMPLATE.md` to a temporary file outside the repo and fill it in.
 
 - **Outcome** is a state, not an activity.
 - **Done when** lists results someone can check. For an app, write what the user sees. For a script, write what it prints. Include the failure case, not only the happy one.
-- **touch** lists the exact files or folders. Keep it tight.
+- **touch** lists the exact files or folders. Keep it tight. A builder can add a file you forgot by recording a reason, unless another open ticket has it.
 - **verify** is one command that runs a test, fails today, and passes when the work is done. Required for `feature` and `fix`.
 - **risk: high** is for payments, sign-in, secrets, and code that deletes or overwrites user data. Say why in the ticket. Choose difficulty separately.
 - **difficulty** is `small` for a quick, clear change, `normal` for well-defined work, or `hard` for tricky logic, a design decision or a costly subtle mistake.
 - Leave **builder** out so `new` picks by difficulty and breaks ties using recent work. Name another builder only for a concrete reason such as a usage limit. Include that reason in **builder_why**. Check the choice in `brief`.
-- **gates: yes** is only for changing the factory's own rules. Tell Rex when you use it.
-- Leave **lines** out. The project's own limit applies.
+- **gates: yes** is only for changing the factory's own rules. Tell Rex when you use it. A project's own notes in `AGENTS.md` and `CLAUDE.md` don't need it. The part between the `factory` markers and the line that loads `AGENTS.md` do.
+- Leave **lines** out. The project's own limit applies, and going over it only prints a warning.
 
 Normally one other agent checks the ticket once, and you merge it. That's the fast lane. The full lane, with a verifier and a separate reviewer, is only for `risk: high`, `gates: yes`, an unreadable header or a file path that matches `fullLane` in `factory.config.json`. `status` shows the lane, why, and the minutes spent building and checking.
 
@@ -56,7 +56,7 @@ If a plan limit stops an agent, run `brief <id> --agent <name>` to use another o
 2. Look at each picture. If it doesn't show the result it claims, say so.
 3. After `finish`, run `node factory/cli.mjs next`. At `next: github`, watch the pull request with T3 Code's `watch_pull_request` and end the turn. Don't poll. When T3 Code wakes you, run `next` again.
 4. If a check fails, read its log with `ci_logs`. Only for a GitHub or network failure, rerun it once with `ci_rerun` and watch again. For any other cause or a second failure, run `node factory/cli.mjs park <id> --why "..."` with the check name and what failed.
-5. When `next` shows `node factory/cli.mjs merge <id>`, run it in the main folder. It saves restore points on GitHub, then merges. Merge one ticket, run `git pull --ff-only` there, then tell Rex what changed, what the checker ran, anything odd, and that Rex can always go back.
+5. When `next` shows `node factory/cli.mjs merge <id>`, run it in the main folder. It saves restore points on GitHub, then merges. Merge one ticket, run `git pull --ff-only` there, then tell Rex what changed, what the checker ran, any files the builder added, any size warning, anything odd, and that Rex can always go back.
 
 When next asks for `node factory/cli.mjs update <id>`, run it, then check `next` and watch the pull request again at `next: github`. Hand conflicts to the builder and expired proof to the agent `next` names. At `next: waiting`, leave that branch alone. Never ask Rex to press Update branch.
 

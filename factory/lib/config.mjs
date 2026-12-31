@@ -16,8 +16,6 @@ export const DEFAULTS = {
     ".claude/**",
     ".codex/**",
     ".agents/**",
-    "AGENTS.md",
-    "CLAUDE.md",
   ],
   uncounted: ["**/package-lock.json", "**/pnpm-lock.yaml", "**/yarn.lock", "**/uv.lock"],
   featureMap: "docs/features",

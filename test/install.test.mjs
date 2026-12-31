@@ -70,7 +70,7 @@ test("an upgrade brings new versions and keeps the project's own changes", () =>
   box.write(project, { "factory.config.json": JSON.stringify(config) });
   const rules = JSON.parse(read("factory/rules.json"));
   rules.rules.push({ id: "ours", files: ["**"], pattern: "zzz", fix: "no", bad: ["zzz"], good: ["a"] });
-  rules.exceptions.push({ rule: "timers", file: "a.js", reason: "clock", expires: "2027-01-01" });
+  rules.exceptions.push({ rule: "use-effect", file: "a.js", reason: "clock", expires: "2027-01-01" });
   box.write(project, { "factory/rules.json": JSON.stringify(rules, null, 2), ".agents/skills/factory-lead/SKILL.md": `${read(".agents/skills/factory-lead/SKILL.md")}\nCall me Rex.\n` });
   commit();
   const newer = join(box.root, "newer");

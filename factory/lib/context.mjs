@@ -4,10 +4,11 @@ import { readConfig, readRules } from "./config.mjs";
 import { readChange } from "./change.mjs";
 import { readProof } from "./proof.mjs";
 import { leakRules } from "./rules.mjs";
-import { proofProblems, staticProblems } from "./gate.mjs";
+import { proofProblems, sizeWarning, staticProblems } from "./gate.mjs";
 import { laneOf } from "./lane.mjs";
 import { historyOf, readFlag, readLedger } from "./ledger.mjs";
 import { overlap } from "./glob.mjs";
+import { listed } from "./ticket.mjs";
 
 export const branchOf = (id) => `factory/${id}`;
 
@@ -47,7 +48,7 @@ export function open({ cwd, base = mainRef(cwd), head = "HEAD" }) {
   const code = staticProblems(change, config, book);
   const lane = laneOf(change, config);
   const missing = change.work.length ? proofProblems(change, proof, lane) : [];
-  return { config, book, change, proof, code, missing, lane };
+  return { config, book, change, proof, code, missing, lane, warning: sizeWarning(change, config) };
 }
 
 export function openTicket(cwd, id) {
@@ -62,12 +63,18 @@ export function openTicket(cwd, id) {
 export function claimOf(id, { change }, events) {
   const { began, reopened } = historyOf(events, id);
   const withoutTake = change.work.length ? Date.parse(reopened) || 0 : Infinity;
-  return { id, touch: change.ticket?.touch ?? [], began: began ? Date.parse(began) : withoutTake };
+  return { id, touch: change.ticket?.touch ?? [], added: change.added.map((item) => item.path), began: began ? Date.parse(began) : withoutTake };
+}
+
+const addedClash = (one, other) => one.added.some((path) => other.added.includes(path) || listed(path, other.touch));
+
+export function shareFiles(one, other) {
+  return overlap(one.touch, other.touch) || addedClash(one, other) || addedClash(other, one);
 }
 
 export function blockerOf(claim, claims) {
   const order = (a, b) => a.began - b.began || Number(a.id.slice(2)) - Number(b.id.slice(2));
-  return claims.filter((other) => order(other, claim) < 0 && overlap(other.touch, claim.touch)).sort(order)[0];
+  return claims.filter((other) => order(other, claim) < 0 && shareFiles(other, claim)).sort(order)[0];
 }
 
 export function openIds(cwd) {

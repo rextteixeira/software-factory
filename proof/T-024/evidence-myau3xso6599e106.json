@@ -1,0 +1,26 @@
+{
+  "by": "antigravity",
+  "session": "01cc4ad239",
+  "fingerprint": "019e4cf54626858c",
+  "at": "2026-12-31T00:37:04.078Z",
+  "covers": [
+    7
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e '\nimport { makeSandbox } from \"./test/helpers/sandbox.mjs\";\nimport { readFileSync, unlinkSync, symlinkSync } from \"node:fs\";\nimport { join } from \"node:path\";\nconst b = makeSandbox();\ntry {\n  const agents = readFileSync(join(b.main, \"AGENTS.md\"), \"utf8\");\n  const claude = readFileSync(join(b.main, \"CLAUDE.md\"), \"utf8\");\n  const runCase = (label, files, touch = \"AGENTS.md, CLAUDE.md\") => {\n    const n = b.newTicket({ kind: \"chore\", verify: \"\", touch });\n    const id = /Created (T-\\d+)/.exec(n.output)[1];\n    const f = b.worktree(id);\n    b.factory(\"codex\", \"builder\")([\"take\", id, \"--as\", \"builder\"], { cwd: f });\n    if (typeof files === \"function\") files(f); else b.write(f, files);\n    b.as(\"codex\", \"builder\")(\"git\", [\"add\", \"-A\"], { cwd: f });\n    b.as(\"codex\", \"builder\")(\"git\", [\"commit\", \"-qm\", label], { cwd: f });\n    const r = b.factory(\"codex\", \"builder\")([\"check\", id], { cwd: f });\n    const tag = r.ok ? \"pass\" : (r.output.includes(\"[protected]\") ? \"prot\" : \"fail\");\n    console.log(label + \":\" + tag);\n    b.factory(\"claude\", \"lead\")([\"park\", id, \"--why\", \"done\"]);\n  };\n  runCase(\"notes\", { \"AGENTS.md\": \"Top\\n\\n\" + agents + \"\\nBottom\\n\", \"CLAUDE.md\": claude + \"\\nSee `@AGENTS.md`.\\n\" });\n  runCase(\"echo-hide\", { \"CLAUDE.md\": \"```sh\\necho \\\"```\\\"\\n@AGENTS.md\\n```\\n\" }, \"CLAUDE.md\");\n  runCase(\"repeat\", { \"CLAUDE.md\": claude + \"\\n@AGENTS.md\\n\" }, \"CLAUDE.md\");\n  runCase(\"del\", (f) => unlinkSync(join(f, \"CLAUDE.md\")), \"CLAUDE.md\");\n  runCase(\"sym\", (f) => { unlinkSync(join(f, \"AGENTS.md\")); symlinkSync(\"README.md\", join(f, \"AGENTS.md\")); }, \"AGENTS.md\");\n  runCase(\"edit-in\", { \"AGENTS.md\": agents.replace(\"Rex decides\", \"Nobody\") }, \"AGENTS.md\");\n  b.seedProject({ \"AGENTS.md\": \"Above\\n\\n\" + agents });\n  b.run(\"git\", [\"fetch\", \"-q\", \"origin\"]);\n  runCase(\"move\", { \"AGENTS.md\": agents + \"\\nAbove\\n\" }, \"AGENTS.md\");\n  b.seedProject({ \"CLAUDE.md\": \"# Only notes\\n\" });\n  b.run(\"git\", [\"fetch\", \"-q\", \"origin\"]);\n  runCase(\"nopart-ok\", { \"CLAUDE.md\": \"# Only notes\\n\\nMore notes\\n\" }, \"CLAUDE.md\");\n  runCase(\"nopart-add\", { \"CLAUDE.md\": \"# Only notes\\n\\n@AGENTS.md\\n\" }, \"CLAUDE.md\");\n  runCase(\"nopart-mark\", { \"CLAUDE.md\": \"# Only notes\\n\\n<!-- factory:start -->\\nx\\n<!-- factory:end -->\\n\" }, \"CLAUDE.md\");\n} finally { b.close(); }\n'",
+  "expect": [
+    "notes:pass",
+    "echo-hide:prot",
+    "repeat:prot",
+    "del:prot",
+    "sym:prot",
+    "edit-in:prot",
+    "move:prot",
+    "nopart-ok:pass",
+    "nopart-add:prot",
+    "nopart-mark:prot"
+  ],
+  "exit": 0,
+  "seconds": 19.4,
+  "output": "notes:pass\necho-hide:prot\nrepeat:prot\ndel:prot\nsym:prot\nedit-in:prot\nmove:prot\nnopart-ok:pass\nnopart-add:prot\nnopart-mark:prot\n"
+}

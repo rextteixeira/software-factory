@@ -24,7 +24,7 @@ test("only the factory writes tickets and proof even with gates enabled", () => 
 });
 
 test("the exact template and protected paths need gates", () => {
-  const entries = ["tickets/TEMPLATE.md", "factory/cli.mjs", "factory/**", "AGENTS.md"];
+  const entries = ["tickets/TEMPLATE.md", "factory/cli.mjs", "factory/**", "factory.config.json"];
   for (const entry of entries) reject(entry, /gates: yes/);
   accepted(box.newTicket({ touch: entries.join(", "), gates: "yes" }));
 });
@@ -41,10 +41,10 @@ test("new uses the project's protected list and always protects the template", (
 
 test("every alternative in a brace list must be forbidden to refuse the entry", () => {
   reject("{tickets,proof}/**", /only the factory writes/i, "yes");
-  for (const entry of ["{AGENTS,CLAUDE}.md", "{factory,.github}/**", "{factory/cli.mjs,AGENTS.md}", "{proof,factory}/**"]) {
+  for (const entry of ["{factory.config,.claude/settings}.json", "{factory,.github}/**", "{factory/cli.mjs,.githooks/pre-push}", "{proof,factory}/**"]) {
     reject(entry, /gates: yes/);
   }
-  accepted(box.newTicket({ touch: "{proof,src}/**, {AGENTS,README}.md" }));
+  accepted(box.newTicket({ touch: "{proof,src}/**, {factory/cli.mjs,README.md}, {AGENTS,CLAUDE}.md" }));
 });
 
 test("protected globs cover narrower wildcards at any depth", () => {

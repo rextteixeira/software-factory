@@ -1,0 +1,14 @@
+{
+  "by": "codex",
+  "session": "d48ca76cc2",
+  "fingerprint": "fe6815cea00d3490",
+  "at": "2026-12-31T02:15:56.276Z",
+  "summary": "Reviewed the changes since 2b01539d3f7b. Comparing all unquoted loader lines now catches both previously missed duplicates. Closed inline code no longer makes the following loader uncertain. Ticket tests reported 13 passed and 0 failed. Rex accepted the mismatched fence indentation limitation.",
+  "tried": [
+    "Appended a second @AGENTS.md after # Run `make` and separately after <div>Note</div> and a blank line. changesFactoryPart returned true for both, including the reverse edits.",
+    "Put See `@AGENTS.md` for details. immediately above the loader. It returned false. Added a real loader after a closed fenced example quoting the same loader and it returned true."
+  ],
+  "later": [
+    "docs/features/proof.md says closed examples indented up to three spaces are safe. Clarify that opening and closing fences must use matching indentation for guide.mjs to recognize the example."
+  ]
+}

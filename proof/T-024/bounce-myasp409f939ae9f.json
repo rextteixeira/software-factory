@@ -1,0 +1,9 @@
+{
+  "by": "codex",
+  "session": "839d6ac1c3",
+  "fingerprint": "f8befcd27a75cfc1",
+  "at": "2026-12-30T23:57:52.127Z",
+  "role": "reviewer",
+  "class": "guide-markdown",
+  "why": "Result 7. guide.mjs mistakes inline text for Markdown delimiters and imports. A shell example can hide the actual CLAUDE.md loader without gates, while a project note quoting the loader is refused. Distinguish active imports from examples and require a real closing fence. Shown by: In an installed sandbox, chore touching CLAUDE.md without gates, replace the single @AGENTS.md line with these four lines separated by newlines: ```sh | echo \"```\" | @AGENTS.md | ```. Submit succeeds with the loader inside a code block. Conversely keep the original loader and append See `@AGENTS.md` for details. Check reports [protected]."
+}
