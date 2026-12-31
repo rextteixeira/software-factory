@@ -1,0 +1,18 @@
+{
+  "by": "antigravity",
+  "session": "d56b4d4d8c",
+  "fingerprint": "fe6815cea00d3490",
+  "at": "2026-12-31T02:18:07.500Z",
+  "covers": [
+    8
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e '\nimport { readFileSync } from \"node:fs\";\nimport { execFileSync } from \"node:child_process\";\nconsole.log(execFileSync(process.execPath, [\"factory/cli.mjs\", \"selfcheck\"], { encoding: \"utf8\" }).trim());\nconst checks = [\n  [\"AGENTS.md\", /Factory-Adds/, /warning/i, /Comments and timers are fine/, /between the two `factory` markers/],\n  [\".agents/skills/factory-build/SKILL.md\", /Factory-Adds/, /warning about changed lines/i],\n  [\".agents/skills/factory-check/SKILL.md\", /files the builder added/],\n  [\".agents/skills/factory-lead/SKILL.md\", /recording a reason/, /prints a warning/, /project\\x27s own notes in `AGENTS\\.md` and `CLAUDE\\.md`/],\n  [\"README.md\", /warning, not a refusal/, /adds it with a reason/, /Comments and timers are fine/, /factory\\x27s part of them is protected/],\n  [\"docs/design.md\", /warns instead of refusing/, /Factory-Adds/, /project\\x27s notes belong to the project/],\n  [\"docs/features/tickets.md\", /A change over it still passes/, /Factory-Adds/],\n  [\"docs/features/proof.md\", /Editing a project\\x27s notes/],\n  [\"docs/features/control.md\", /removes the old `timers`, `comment` and `hash-comment` rules/],\n];\nconst stale = [\n  [\"AGENTS.md\", /Only listed files change, within the size limit/],\n  [\"AGENTS.md\", /No timers, silenced checks/],\n  [\".agents/skills/factory-build/SKILL.md\", /without using a try\\.\\n/],\n  [\"docs/features/tickets.md\", /A ticket may change 1500 lines/],\n];\nconst missing = checks.flatMap(([f, ...res]) => { const t = readFileSync(f, \"utf8\"); return res.filter((r) => !r.test(t)).map((r) => f + \":\" + r); });\nconst old = stale.filter(([f, r]) => r.test(readFileSync(f, \"utf8\"))).map(([f, r]) => f + \":\" + r);\nconsole.log(\"DOCS_OK=\" + (missing.length === 0 && old.length === 0), \"MISSING=\" + missing.length, \"OLD=\" + old.length);\n'",
+  "expect": [
+    "The factory's own files are valid.",
+    "DOCS_OK=true MISSING=0 OLD=0"
+  ],
+  "exit": 0,
+  "seconds": 0.1,
+  "output": "The factory's own files are valid.\nDOCS_OK=true MISSING=0 OLD=0\n"
+}
