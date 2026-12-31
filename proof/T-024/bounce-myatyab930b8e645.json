@@ -1,0 +1,9 @@
+{
+  "by": "codex",
+  "session": "68a825e864",
+  "fingerprint": "019e4cf54626858c",
+  "at": "2026-12-31T00:32:59.819Z",
+  "role": "reviewer",
+  "class": "guide-markdown",
+  "why": "Result 7. The original shell fence and quoted example are fixed, but repeats() discards every uncertain loader. A normal heading with inline code or a closed HTML block lets a second active loader through. The same uncertainty refuses a closed inline quote directly above the first loader. Shown by: Installed sandbox, chore touching CLAUDE.md without gates, initially just @AGENTS.md. Append these lines (| means newline): blank | <div>Note</div> | blank | @AGENTS.md. Commit and submit printed T-001 is submitted. Appending blank | # Run `make` | @AGENTS.md also passed check. Conversely prepend See `@AGENTS.md` for details. directly above the original loader and check gives [protected]."
+}
