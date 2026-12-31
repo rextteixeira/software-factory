@@ -1,0 +1,19 @@
+{
+  "by": "antigravity",
+  "session": "01cc4ad239",
+  "fingerprint": "019e4cf54626858c",
+  "at": "2026-12-31T00:36:54.920Z",
+  "covers": [
+    5
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e '\nimport { makeSandbox } from \"./test/helpers/sandbox.mjs\";\nconst b = makeSandbox();\ntry {\n  b.newTicket({ kind: \"chore\", verify: \"\", touch: \"src/**\" });\n  const f = b.worktree(\"T-001\");\n  b.factory(\"codex\", \"builder\")([\"take\", \"T-001\", \"--as\", \"builder\"], { cwd: f });\n  b.write(f, {\n    \"src/a.js\": \"// js\\n/* block */\\nsetTimeout(() => {}, 1);\\nsetInterval(() => {}, 1);\\nsetImmediate(() => {});\\nrequestAnimationFrame(() => {});\\nrequestIdleCallback(() => {});\\n\",\n    \"src/a.mjs\": \"// mjs\\nsetTimeout(() => {}, 1);\\n\",\n    \"src/a.cjs\": \"// cjs\\nsetInterval(() => {}, 1);\\n\",\n    \"src/a.ts\": \"// ts\\nrequestAnimationFrame(() => {});\\n\",\n    \"src/a.tsx\": \"// tsx\\nrequestIdleCallback(() => {});\\n\",\n    \"src/a.jsx\": \"/* jsx */\\nsetImmediate(() => {});\\n\",\n    \"src/a.vue\": \"setTimeout(() => {}, 1);\\n\",\n    \"src/a.svelte\": \"setInterval(() => {}, 1);\\n\",\n    \"src/a.go\": \"// go\\n\",\n    \"src/a.rs\": \"// rs\\n\",\n    \"src/a.java\": \"/* java */\\n\",\n    \"src/a.swift\": \"// swift\\n\",\n    \"src/a.kt\": \"// kt\\n\",\n    \"src/a.py\": \"# py\\n\",\n    \"src/a.rb\": \"# rb\\n\",\n    \"src/a.sh\": \"# sh\\n\",\n  });\n  b.as(\"codex\", \"builder\")(\"git\", [\"add\", \"-A\"], { cwd: f });\n  b.as(\"codex\", \"builder\")(\"git\", [\"commit\", \"-qm\", \"ok\"], { cwd: f });\n  console.log(\"OK:\", b.factory(\"codex\", \"builder\")([\"check\", \"T-001\"], { cwd: f }).output.trim());\n  const k = [\"sk\", \"proj\", \"B\".repeat(32)].join(\"-\");\n  b.write(f, { \"src/bad.mjs\": `const k = \"${k}\";\\n// eslint-disable-next-line\\ntest.skip(\"x\", () => {});\\ntry { foo(); } catch (e) {}\\n` });\n  b.as(\"codex\", \"builder\")(\"git\", [\"add\", \"-A\"], { cwd: f });\n  b.as(\"codex\", \"builder\")(\"git\", [\"commit\", \"--no-verify\", \"-qm\", \"bad\"], { cwd: f });\n  const r = b.factory(\"codex\", \"builder\")([\"check\", \"T-001\"], { cwd: f });\n  console.log(\"BAD_OK:\", r.ok, \"TAGS:\", [...new Set(r.output.match(/\\[[a-z-]+\\]/g) ?? [])].sort().join(\" \"));\n} finally { b.close(); }\n'",
+  "expect": [
+    "passes every check",
+    "BAD_OK: false",
+    "[empty-catch] [secret] [silenced-check] [skipped-test]"
+  ],
+  "exit": 0,
+  "seconds": 3.2,
+  "output": "OK: T-001 passes every check. Next: node factory/cli.mjs submit T-001\nrunning: npm run test\nBAD_OK: false TAGS: [empty-catch] [secret] [silenced-check] [skipped-test] [unsigned]\n"
+}
