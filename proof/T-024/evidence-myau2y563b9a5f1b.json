@@ -1,0 +1,18 @@
+{
+  "by": "antigravity",
+  "session": "01cc4ad239",
+  "fingerprint": "019e4cf54626858c",
+  "at": "2026-12-31T00:36:32.981Z",
+  "covers": [
+    4
+  ],
+  "kind": "command",
+  "command": "node --input-type=module -e '\nimport { makeSandbox } from \"./test/helpers/sandbox.mjs\";\nimport { readFileSync } from \"node:fs\";\nimport { join } from \"node:path\";\nconst b = makeSandbox();\ntry {\n  const cfg = JSON.parse(readFileSync(join(b.main, \"factory.config.json\"), \"utf8\"));\n  b.seedProject({ \"factory.config.json\": JSON.stringify({ ...cfg, fullLane: { billing: \"src/billing/\" } }) });\n  b.run(\"git\", [\"fetch\", \"-q\", \"origin\"]);\n  b.newTicket({ kind: \"chore\", verify: \"\", touch: \"src/greet.mjs\" });\n  const f = b.worktree(\"T-001\");\n  b.factory(\"codex\", \"builder\")([\"take\", \"T-001\", \"--as\", \"builder\"], { cwd: f });\n  b.write(f, { \"src/greet.mjs\": \"export function greet(n) { return `Hello ${n}!`; }\\n\", \"src/billing/pay.mjs\": \"export const pay = () => 1;\\n\" });\n  b.as(\"codex\", \"builder\")(\"git\", [\"add\", \"-A\"], { cwd: f });\n  b.as(\"codex\", \"builder\")(\"git\", [\"commit\", \"-qm\", \"bill\", \"--trailer\", \"Factory-Adds: src/billing/pay.mjs because hook\"], { cwd: f });\n  b.factory(\"codex\", \"builder\")([\"submit\", \"T-001\"], { cwd: f });\n  console.log(\"STATUS:\", b.factory(\"claude\", \"lead\")([\"status\"]).output.trim());\n  const fc = b.worktree(\"chk\");\n  console.log(\"CHECKER:\", b.factory(\"antigravity\", \"checker\")([\"take\", \"T-001\", \"--as\", \"checker\"], { cwd: fc }).output.trim());\n} finally { b.close(); }\n'",
+  "expect": [
+    "full lane, src/billing/pay.mjs matches billing",
+    "It needs a verifier and a reviewer, not one checker."
+  ],
+  "exit": 0,
+  "seconds": 4.3,
+  "output": "STATUS: T-001  needs proof    next: verifier  Greet people politely (full lane, src/billing/pay.mjs matches billing)\n       No current evidence for \"Running the app with Ada prints Hello Ada!\".\n       building 0 min, checking 0 min\n0 tickets merged so far.\nCHECKER: T-001 is in the full lane, src/billing/pay.mjs matches billing. It needs a verifier and a reviewer, not one checker.\n"
+}
